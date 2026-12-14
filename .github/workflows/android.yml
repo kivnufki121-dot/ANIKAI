@@ -37,19 +37,29 @@ jobs:
           grep 'Number of signers: 1' "$RUNNER_TEMP/certificate"
           zipalign -c -p 4 "$apk"
           aapt dump badging "$apk" | grep "name='app.anikai.mobile' versionCode='80100'"
-      - name: Start Android 15 emulator
+      - name: Prepare Android 15 system image
         run: |
           set -eu
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo chown "$USER" /dev/kvm
           sdkmanager --install 'system-images;android-35;google_apis;x86_64' emulator > "$RUNNER_TEMP/sdk.log"
           echo no | avdmanager create avd --name AnikaiTest --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
-          emulator -avd AnikaiTest -no-snapshot -no-boot-anim -no-window -gpu swiftshader_indirect -noaudio -camera-back none -camera-front none -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 150 adb wait-for-device || { tail -25 "$RUNNER_TEMP/emulator.log"; exit 1; }
+      - name: Start Android 15 emulator
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
+          emulator -accel-check
+          emulator -avd AnikaiTest -no-snapshot -no-boot-anim -no-window -gpu swiftshader -noaudio -camera-back none -camera-front none -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          sleep 5
+          kill -0 "$emulator_pid" || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 120 adb wait-for-device || { tail -25 "$RUNNER_TEMP/emulator.log"; exit 1; }
           for i in {1..100}; do
             if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]]; then break; fi
             sleep 2
           done
+          if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; fi
           adb shell input keyevent 82
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0

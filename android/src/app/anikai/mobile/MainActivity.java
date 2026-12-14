@@ -97,11 +97,21 @@ public final class MainActivity extends Activity {
                 return source.serve(r);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (isRoom && v == guest && r.isForMainFrame() && "anikai://leave".equals(r.getUrl().toString())) {
+                    closeRoom();
+                    return true;
+                }
                 if (r.isForMainFrame() && !isRoom && v==home && guest==null && video==null &&
                     "anikai".equals(r.getUrl().getScheme())) action(r.getUrl());
                 return true;
             }
             @Override public void onPageFinished(WebView v,String url) {
+                if (v==guest) {
+                    v.evaluateJavascript("(function(){const back=()=>{location.href='anikai://leave'};"+
+                        "for(const id of ['leave','cancel'])document.getElementById(id).addEventListener('click',back);"+
+                        "const b=document.createElement('button');b.textContent='Назад';b.onclick=back;"+
+                        "document.querySelector('header').replaceChild(b,document.querySelector('header img'));})()",null);
+                }
                 if (v==home && !ready) {
                     ready=true;
                     if (pendingLink!=null) showLink(pendingLink);
@@ -226,7 +236,12 @@ public final class MainActivity extends Activity {
             chooser.onReceiveValue(uri==null ? null : new Uri[]{uri});
             chooser=null;
         } else if(request==PICK_VIDEO && uri!=null) {
-            if(currentId==null || !currentId.startsWith("file-")) currentId="file-"+UUID.randomUUID();
+            if(currentId==null || !currentId.startsWith("file-")) {
+                for (java.util.Map.Entry<String,?> entry:files.getAll().entrySet()) {
+                    if(uri.toString().equals(entry.getValue())) {currentId=entry.getKey();break;}
+                }
+                if(currentId==null || !currentId.startsWith("file-")) currentId="file-"+UUID.randomUUID();
+            }
             if(currentTitle.isEmpty()) {
                 currentTitle="Видео с телефона";
                 try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
@@ -326,7 +341,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){back();}
     @Override protected void onPause(){
         foreground=false;
-        if(video!=null){resumeAfterPause=video.isPlaying();savePosition();video.pause();}
+        if(video!=null){resumeAfterPause=video.isPlaying() || !prepared;savePosition();video.pause();}
         if(guest!=null){guest.evaluateJavascript("document.querySelector('video')?.pause()",null);guest.onPause();}
         super.onPause();
     }
