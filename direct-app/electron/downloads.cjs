@@ -111,7 +111,7 @@ function createQueue(root, { register, unregister, notify = () => {} }) {
     active,
     closed = false;
   function save() {
-    const tmp = index + ".tmp";
+    const tmp = index + "." + randomUUID() + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(jobs), { mode: 0o600 });
     fs.renameSync(tmp, index);
     if (!closed) notify();
@@ -129,7 +129,17 @@ function createQueue(root, { register, unregister, notify = () => {} }) {
       const p = file(j);
       await transfer(j, p + ".part", controller.signal);
       controller.signal.throwIfAborted();
-      fs.linkSync(p + ".part", p);
+      try {
+        fs.linkSync(p + ".part", p);
+      } catch (e) {
+        if (
+          !["EPERM", "ENOSYS", "ENOTSUP", "EOPNOTSUPP", "EXDEV"].includes(
+            e.code,
+          )
+        )
+          throw e;
+        await fs.promises.copyFile(p + ".part", p, fs.constants.COPYFILE_EXCL);
+      }
       fs.unlinkSync(p + ".part");
       register(j.id, p);
       j.state = "ready";

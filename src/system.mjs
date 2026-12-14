@@ -3,8 +3,10 @@ export function setupSystem(ctx) {
     p = state().settings,
     out = $("releaseResult");
   const options = ["gamepadOpt", "discordOpt", "discordApp"];
+  let activePresence = false;
   async function presence() {
-    if (!api?.discord) return;
+    if (!api?.discord || (!p.discordOpt && !activePresence)) return;
+    activePresence = !!p.discordOpt;
     const { current, episode } = state();
     try {
       await api.discord(

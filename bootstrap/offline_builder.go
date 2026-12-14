@@ -157,7 +157,7 @@ func extractBuildComponents(setup, dir string) error {
 // Prefer adjacent prior offline installers when there is no existing component cache.
 // A prior EXE is read as a bundle, not executed. Invalid bundles fail closed.
 func adjacentSetup(dir string) string {
-	for _, name := range []string{"ANIKAI-7.0-Beta1-Offline-Setup-x64.exe", "ANIKAI-6.0-RC3-Offline-Setup-x64.exe", "ANIKAI-6.0-RC2-Offline-Setup-x64.exe"} {
+	for _, name := range []string{"ANIKAI-7.0.0-Offline-Setup-x64.exe", "ANIKAI-7.0-Beta1-Offline-Setup-x64.exe", "ANIKAI-6.0-RC3-Offline-Setup-x64.exe", "ANIKAI-6.0-RC2-Offline-Setup-x64.exe"} {
 		candidate := filepath.Join(dir, name)
 		if st, err := os.Lstat(candidate); err == nil && st.Mode().IsRegular() {
 			return candidate
@@ -192,7 +192,7 @@ func buildOffline(args []string) error {
 		if e != nil {
 			return e
 		}
-		*out = filepath.Join(filepath.Dir(exe), "ANIKAI-7.0-Offline-Setup-x64.exe")
+		*out = filepath.Join(filepath.Dir(exe), "ANIKAI-8.0-Offline-Setup-x64.exe")
 	}
 	target, e := filepath.Abs(*out)
 	if e != nil {

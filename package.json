@@ -1,6 +1,6 @@
 {
   "name": "anikai-desktop",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "private": true,
   "description": "ANIKAI Desktop — личная аниме-медиатека",
   "author": "ANIKAI",
@@ -38,7 +38,8 @@
       "dist/**/*",
       "electron/**/*",
       "package.json",
-      "assets/**/*"
+      "assets/**/*",
+      "mobile/**/*"
     ],
     "win": {
       "icon": "assets/icon.ico",
@@ -57,10 +58,13 @@
       ],
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "useZip": true,
+      "differentialPackage": false
     },
     "portable": {
-      "artifactName": "ANIKAI-Portable-${version}.${ext}"
+      "artifactName": "ANIKAI-Portable-${version}.${ext}",
+      "useZip": true
     },
     "asar": false
   }

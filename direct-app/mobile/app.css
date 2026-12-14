@@ -1,0 +1,139 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #10101a;
+  color: #f6f5ff;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  color-scheme: dark;
+  min-height: 100vh;
+  background-image: radial-gradient(
+    ellipse at 90% 0,
+    #392c51,
+    transparent 58vh
+  );
+}
+header,
+main {
+  max-width: 760px;
+  margin: auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.04em;
+}
+header img {
+  width: 34px;
+}
+small {
+  margin-left: auto;
+  color: #d6cbff;
+  font-size: 12px;
+}
+main {
+  padding-top: 0;
+}
+section {
+  border: 1px solid #ffffff20;
+  background: #181925e6;
+  border-radius: 22px;
+  padding: 18px;
+  margin: 0 0 16px;
+}
+h1,
+h2 {
+  font-size: clamp(22px, 6vw, 32px);
+  line-height: 1.13;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: 20px;
+}
+p {
+  font-size: 14px;
+  color: #c2c3d5;
+  margin: 12px 0;
+}
+.caps {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  font-weight: 800;
+  color: #b8a7ff;
+  margin: 3px 0 8px;
+}
+video {
+  border-radius: 14px;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #080810;
+  max-height: 58vh;
+}
+input,
+button,
+.file {
+  font: inherit;
+  font-size: 14px;
+  background: #28293b;
+  border: 1px solid #ffffff24;
+  color: inherit;
+  padding: 12px;
+  border-radius: 12px;
+  min-width: 0;
+}
+button,
+.file {
+  font-weight: 620;
+  cursor: pointer;
+}
+.primary {
+  background: #b4a1ff;
+  color: #171428;
+}
+.bar {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+#messages {
+  max-height: 204px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#send {
+  display: grid;
+  grid-template-columns: 24% 1fr auto;
+  gap: 6px;
+}
+#filter {
+  width: 100%;
+}
+#unlock {
+  margin-top: 12px;
+}
+#pass {
+  width: 60%;
+}
+#rows button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#rows small {
+  display: block;
+  margin: 5px 0 0;
+}
+button:hover,
+.file:hover {
+  border-color: #b4a1ff;
+}

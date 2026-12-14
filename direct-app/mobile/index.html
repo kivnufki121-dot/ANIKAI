@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10101a" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./app.css" />
+    <title>ANIKAI • Спутник</title>
+  </head>
+  <body>
+    <header>
+      <img alt="" src="./icon.svg" /><strong>ANIKAI</strong
+      ><small id="status">На устройстве</small>
+    </header>
+    <main>
+      <section>
+        <p class="caps" id="episode">ЛИЧНЫЙ КИНОЗАЛ</p>
+        <h1 id="title">Ваш плеер</h1>
+        <video id="video" playsinline controls preload="metadata"></video>
+        <div class="bar">
+          <button class="primary" id="join" hidden>Смотреть вместе</button
+          ><label class="file"
+            >Выбрать видео<input
+              id="file"
+              type="file"
+              accept="video/*"
+              hidden /></label
+          ><button id="leave" hidden>Выйти</button>
+        </div>
+        <p id="info" role="status">
+          Откройте видео с телефона или отсканируйте QR-код комнаты на
+          компьютере.
+        </p>
+        <div id="controls" hidden>
+          <div class="bar">
+            <button data-cmd="back">−10 с</button
+            ><button data-cmd="play">Пуск</button
+            ><button data-cmd="pause">Пауза</button
+            ><button data-cmd="forward">+10 с</button>
+          </div>
+        </div>
+      </section>
+      <section id="chat" hidden>
+        <h2>Чат комнаты</h2>
+        <div id="messages" role="log"></div>
+        <form id="send">
+          <input id="name" placeholder="Имя" maxlength="24" /><input
+            id="text"
+            placeholder="Сообщение"
+            maxlength="240"
+            required
+          /><button aria-label="Отправить">→</button>
+        </form>
+      </section>
+      <section>
+        <h2>Медиатека</h2>
+        <p>
+          Откройте копию профиля с компьютера. Для зашифрованного файла
+          понадобится защищённое подключение HTTPS или localhost.
+        </p>
+        <div class="bar">
+          <label class="file"
+            >Открыть копию<input
+              type="file"
+              id="backup"
+              accept=".anikai,.json"
+              hidden /></label
+          ><button id="forget">Очистить список</button>
+        </div>
+        <div id="unlock" hidden>
+          <input
+            type="password"
+            id="pass"
+            autocomplete="off"
+            placeholder="Пароль копии"
+          /><button class="primary" id="decrypt">Открыть</button>
+        </div>
+        <p id="libraryStatus" role="status"></p>
+        <input type="search" id="filter" placeholder="Найти в медиатеке" />
+        <div id="rows"></div>
+      </section>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

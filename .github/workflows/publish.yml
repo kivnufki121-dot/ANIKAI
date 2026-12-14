@@ -58,6 +58,21 @@ jobs:
           $r | ConvertTo-Json
           if (!$r.ok -or !$r.ui -or !$r.storage -or !$r.decoded -or !$r.localHlsDecoded -or !$r.dashDecoded) { throw 'Electron test failed' }
           if ((Get-Content "$dir/app/package.json" -Raw | ConvertFrom-Json).version -ne $v) { throw 'Version mismatch' }
+          if (Test-Path mobile) { Compress-Archive -Path mobile/* -DestinationPath ANIKAI-Mobile.zip }
+      - name: Publish tested build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe="ANIKAI-$VER-Offline-Setup-x64.exe"
+          flags=()
+          [[ "$VER" != *-* ]] || flags+=(--prerelease)
+          assets=("$exe" Windows-smoke.json)
+          if [[ -f ANIKAI-Mobile.zip ]]; then assets+=(ANIKAI-Mobile.zip); fi
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          gh release create "v$VER" "${assets[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file docs/current-release.md "${flags[@]}"
+
       - name: Package conventional installer and portable version
         if: "!contains(env.VER, 'beta')"
         shell: pwsh
@@ -71,19 +86,24 @@ jobs:
           node scripts/smoke-win.cjs
           Copy-Item "release/ANIKAI-Setup-$env:VER.exe" .
           Copy-Item "release/ANIKAI-Portable-$env:VER.exe" .
-          if (Test-Path mobile) { Compress-Archive -Path mobile/* -DestinationPath ANIKAI-Mobile.zip }
-      - name: Publish tested build
+      - name: Verify installed NSIS application and portable EXE
+        if: "!contains(env.VER, 'beta')"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $target = Join-Path $env:RUNNER_TEMP "аникай-nsis"
+          $p = Start-Process "./ANIKAI-Setup-$env:VER.exe" -ArgumentList "/S","/D=$target" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'NSIS installation failed' }
+          node scripts/smoke-win.cjs "$target/ANIKAI.exe"
+          node scripts/smoke-win.cjs "./ANIKAI-Portable-$env:VER.exe"
+      - name: Attach verified additional installers
+        if: "!contains(env.VER, 'beta')"
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          exe="ANIKAI-$VER-Offline-Setup-x64.exe"
-          flags=()
-          [[ "$VER" != *-* ]] || flags+=(--prerelease)
-          assets=("$exe" Windows-smoke.json)
-          if [[ -f ANIKAI-Setup-$VER.exe ]]; then assets+=("ANIKAI-Setup-$VER.exe" "ANIKAI-Portable-$VER.exe"); fi
-          if [[ -f ANIKAI-Mobile.zip ]]; then assets+=(ANIKAI-Mobile.zip); fi
-          sha256sum "${assets[@]}" > SHA256SUMS.txt
-          gh release create "v$VER" "${assets[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file docs/current-release.md "${flags[@]}"
-
+          extra=("ANIKAI-Setup-$VER.exe" "ANIKAI-Portable-$VER.exe")
+          sha256sum "${extra[@]}" > SHA256-Extras.txt
+          gh release upload "v$VER" "${extra[@]}" SHA256-Extras.txt

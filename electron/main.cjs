@@ -496,6 +496,44 @@ async function create() {
     });
     return true;
   });
+  handle(
+    "cloud",
+    require("./cloud.cjs").cloud({ dialog, window: () => win, store }),
+  );
+  const session = require("./room.cjs").room({
+    mobile: path.join(__dirname, "../mobile"),
+    send: (msg) => {
+      if (win && !win.isDestroyed()) win.webContents.send("room-event", msg);
+    },
+    ask: async ({ host, control, share }) => {
+      const file =
+        share === "demo"
+          ? path.join(dist, "test-video.webm")
+          : typeof share === "string" && Object.hasOwn(media, share)
+            ? media[share]
+            : null;
+      if (share && !file)
+        throw Error("Можно передавать только своё локальное видео");
+      const r = await dialog.showMessageBox(win, {
+        type: "question",
+        message: "Открыть комнату в локальной сети " + host + "?",
+        detail:
+          "Ссылка даёт доступ к названию, позиции и чату на 4 часа. Используйте только доверенную сеть Wi-Fi. HTTP не шифруется. " +
+          (control ? "Разрешено управление плеером. " : "") +
+          (file
+            ? "Зрители могут смотреть и сохранять файл " +
+              path.basename(file) +
+              ". Убедитесь, что у вас есть разрешение."
+            : "Видео с компьютера передаваться не будет."),
+        buttons: ["Отмена", "Открыть комнату"],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      return r.response === 1 ? { file } : null;
+    },
+  });
+  handle("room", session.invoke);
+  app.on("before-quit", session.stop);
   handle("restoreLibrary", (data) => {
     store.restore(data);
     return true;
@@ -580,6 +618,7 @@ async function create() {
       return;
     }
     presence.stop();
+    session.stop();
     if (Date.now() - lastCrash > 60000 && !win.isDestroyed()) {
       lastCrash = Date.now();
       win.loadURL(entry).catch(startupFailure);

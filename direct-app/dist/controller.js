@@ -67,6 +67,7 @@ import { setupProfiles } from "./profiles.mjs";
 import { setupDownloads, detectEpisodes } from "./downloads.mjs";
 import { setupSystem } from "./system.mjs";
 import { setupAlerts } from "./alerts.mjs";
+import { setupConnect } from "./connect.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -3291,6 +3292,25 @@ export function mountController() {
     chooseEpisode,
     stepEpisode,
     saveProgress,
+    transfer: async (action, pass) => {
+      if (blocked || restoring || feedCommitPending)
+        throw Error("Дождитесь сохранения медиатеки.");
+      video.pause();
+      saveProgress(true);
+      await put("settings", settings);
+      if (failedWrites.size)
+        throw Error("Не удалось сохранить данные профиля.");
+      restoring = true;
+      try {
+        const result = await window.anikai.cloud(action, pass);
+        if (result?.restored) location.reload();
+        else restoring = false;
+        return result;
+      } catch (e) {
+        restoring = false;
+        throw e;
+      }
+    },
     stopVideo,
     restorePlayer: () => {
       view = "detail";
@@ -3382,6 +3402,7 @@ export function mountController() {
   extensions.push(setupDownloads(ctx));
   extensions.push(setupSystem(ctx));
   extensions.push(setupAlerts(ctx));
+  extensions.push(setupConnect(ctx));
   // feature extensions
   emit("ready");
   loadCatalog();
