@@ -1,0 +1,77 @@
+name: ANIKAI 7.0 Beta 2 offline installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-setup-7-0-beta-2
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    env:
+      TAG: v7.0.0-beta.2
+      SOURCE: 171f5fd5eb121688f213070a124d5c314d3d2d84
+      EXE: ANIKAI-7.0-Beta2-Offline-Setup-x64.exe
+      EXPECTED: 4f2fed01fc245ee92b330fad753685c2b29cb0200bfdcb637376085cddc104ce
+      GOFLAGS: -buildvcs=false
+      GOTOOLCHAIN: local
+    steps:
+      - name: Check out the release metadata
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: packaging/v7.0.0-beta.2
+          path: metadata
+      - name: Check out the tested application
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+          path: source
+      - name: Install the pinned Go toolchain
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fLsS https://go.dev/dl/go1.27.5.linux-amd64.tar.gz -o compiler.tgz
+          echo '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  compiler.tgz' | sha256sum -c -
+          tar -xzf compiler.tgz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+          echo "GOROOT=$RUNNER_TEMP/go" >> "$GITHUB_ENV"
+      - name: Download the official Windows runtime and media libraries
+        run: |
+          set -euo pipefail
+          # Original publisher metadata is part of the EXE, including JSON formatting.
+          cp -r "metadata/packaging/$TAG" components
+          cd components
+          curl -fLsS --retry 3 -O https://github.com/electron/electron/releases/download/v45.6.2/electron-v45.6.2-win32-x64.zip
+          curl -fLsS --retry 3 -O https://registry.npmjs.org/hls.js/-/hls.js-1.6.19.tgz
+          curl -fLsS --retry 3 -O https://registry.npmjs.org/dashjs/-/dashjs-5.2.1.tgz
+      - name: Verify the embedded project and assemble the offline installer
+        working-directory: source/bootstrap
+        run: |
+          set -euo pipefail
+          go version
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          go test -count=1 ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-s -w -H windowsgui -X main.guiBuild=yes -X main.offlineOnly=yes" \
+            -o offline-template.exe .
+          go build -tags offlinebuilder -ldflags "-X main.defaultMode=make-offline" -o "$RUNNER_TEMP/builder" .
+          "$RUNNER_TEMP/builder" --from-components "$GITHUB_WORKSPACE/components" --output "$GITHUB_WORKSPACE/$EXE"
+      - name: Upload the exact tested binary to its draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' "$EXPECTED" "$EXE" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,targetCommitish --jq 'select(.isDraft and .isPrerelease) | .targetCommitish')" = "$SOURCE"
+          gh release upload "$TAG" "$EXE" SHA256SUMS.txt -R "$GITHUB_REPOSITORY"
