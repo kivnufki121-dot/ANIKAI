@@ -43,7 +43,6 @@ export function setupDownloads(ctx) {
     error: "Ошибка",
   };
   let busy = false,
-    need = false,
     latest = [],
     timer;
   const watched = (j) => {
@@ -119,6 +118,8 @@ export function setupDownloads(ctx) {
         const keep = list.filter(
           (r) =>
             !r.downloadId ||
+            cmd !== "remove" ||
+            r.downloadId !== value ||
             latest.some((j) => j.local && j.id === r.downloadId),
         );
         if (keep.length !== list.length) {

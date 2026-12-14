@@ -414,6 +414,7 @@ export function setupSearch(ctx) {
         params.set("score", Math.min(9, Math.floor(+$("minScore").value)));
     },
     candidates(rows) {
+      if (extra.size > 500) extra.clear();
       for (const a of rows) if (a?.id) extra.set(a.id, a);
     },
     reset() {

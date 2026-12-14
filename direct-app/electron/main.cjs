@@ -188,6 +188,31 @@ async function create() {
   });
   let lastReleaseNotice = 0,
     releaseNotice = null;
+  let lastDub = 0;
+  handle("notifyDub", (text) => {
+    const prefs = store.get("settings");
+    if (
+      !prefs?.trackDubs ||
+      !prefs.nativeReminder ||
+      typeof text !== "string" ||
+      !Notification.isSupported() ||
+      Date.now() - lastDub < 60000
+    )
+      return false;
+    lastDub = Date.now();
+    const note = new Notification({
+      title: "ANIKAI · AniLiberty",
+      body: text.slice(0, 200),
+    });
+    note.on("click", () => {
+      if (win && !win.isDestroyed()) {
+        win.show();
+        win.focus();
+      }
+    });
+    note.show();
+    return true;
+  });
   handle("notifyRelease", (count) => {
     const prefs = store.get("settings") || {};
     if (

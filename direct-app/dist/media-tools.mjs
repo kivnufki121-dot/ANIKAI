@@ -767,7 +767,7 @@ export async function traceSeasonChain(
 }
 
 // Diagnostics contain only fixed categories and numeric observations, never URLs or raw errors.
-export const appVersion = "7.0.0-rc.1";
+export const appVersion = "7.0.0";
 const diagnosticCodes = new Set([
   "OK",
   "DNS",

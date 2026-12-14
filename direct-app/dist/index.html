@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0 RC 1</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><div id="flash" role="status" hidden></div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><div id="flash" role="status" hidden></div>
 <header>
   <nav class="nav" aria-label="Основное меню">
     <button class="logo" data-view="catalog" aria-label="ANIKAI, на главную">
@@ -36,7 +36,7 @@
         <div id="moreLinks" hidden>
           <button data-view="continue">Продолжить просмотр</button>
           <button data-view="recommendations">Рекомендации</button>
-          <button id="downloadMenu">Загрузки</button><button id="byMood">По настроению</button><button id="popular">Популярное</button>
+          <button id="inboxOpen">Уведомления</button><button id="downloadMenu">Загрузки</button><button id="byMood">По настроению</button><button id="popular">Популярное</button>
           <button id="ongoing">Сейчас выходят</button>
           <button id="libriaOpen">Смотреть онлайн</button>
           <button id="yummyOpen">YummyAnime ↗</button>
@@ -1073,7 +1073,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 7.0 RC 1 · метаданные и постеры
+  ANIKAI 7.0 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>
@@ -1221,7 +1221,10 @@
       ><input id="autoSkipEnding" type="checkbox" /> Пропускать эндинг по
       таймкодам</label
     ><label
-      ><input id="releaseReminder" type="checkbox" /> Напоминать о выходе серий
+      ><input id="trackDubs" type="checkbox"> Новые озвученные серии и качество AniLiberty для избранного и медиатеки</label>
+      <p class="sub">Сначала запоминаются доступные серии. Затем каждые 30 минут проверяются до 10 тайтлов по очереди.</p>
+      <div class="feature-actions"><button type="button" id="dubCheck">Проверить серии</button><span id="dubState" class="sub" role="status"></span></div>
+      <label><input id="releaseReminder" type="checkbox" /> Напоминать о выходе серий
       при открытии приложения</label
     ><label
       ><input id="nativeReminder" type="checkbox" /> Системные уведомления
