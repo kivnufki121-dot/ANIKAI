@@ -3342,3 +3342,5 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
 #precision label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #precision input{min-width:0;max-width:100%}
 
+
+#profileCalendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}#profileCalendar button{padding:0;min-width:0;height:36px;width:100%;border-radius:9px}#profilesBox select,#profilesBox input{max-width:100%}

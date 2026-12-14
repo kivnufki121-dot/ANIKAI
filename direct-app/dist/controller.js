@@ -63,6 +63,7 @@ import {
 import { setupDiscovery } from "./discovery.mjs";
 import { setupCinema } from "./cinema.mjs";
 import { setupSearch } from "./search.mjs";
+import { setupProfiles } from "./profiles.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -3369,6 +3370,7 @@ export function mountController() {
   extensions.push(setupDiscovery(ctx));
   extensions.push(setupCinema(ctx));
   extensions.push(setupSearch(ctx));
+  extensions.push(setupProfiles(ctx));
   // feature extensions
   emit("ready");
   loadCatalog();
@@ -5312,6 +5314,7 @@ export function mountController() {
     };
     $("statsOpen").onclick = () => {
       renderStats();
+      emit("profile");
       $("statsDialog").showModal();
     };
     $("collectionCreate").onclick = () => {

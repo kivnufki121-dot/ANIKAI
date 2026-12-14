@@ -429,6 +429,35 @@ export function addWatch(stats, anime, studio, seconds, now = Date.now()) {
   )
     stats.studios[studio.slice(0, 80)] =
       (Number(stats.studios[studio.slice(0, 80)]) || 0) + seconds;
+  const y = day.slice(0, 4);
+  if (!stats.years || typeof stats.years !== "object") stats.years = {};
+  if (!stats.years[y] || typeof stats.years[y] !== "object") {
+    stats.years[y] = {
+      total:
+        Object.entries(stats.days)
+          .filter(([k]) => k.startsWith(y + "-"))
+          .reduce((n, [, v]) => n + Number(v || 0), 0) - seconds,
+      genres: {},
+      studios: {},
+    };
+  }
+  const bucket = stats.years[y];
+  bucket.total = (Number(bucket.total) || 0) + seconds;
+  for (const [field, items] of [
+    ["genres", genreNames(anime)],
+    ["studios", [studio]],
+  ]) {
+    if (!bucket[field] || typeof bucket[field] !== "object") bucket[field] = {};
+    for (const name of items)
+      if (
+        typeof name === "string" &&
+        name.trim() &&
+        !["__proto__", "prototype", "constructor"].includes(name)
+      ) {
+        const key = name.slice(0, 80);
+        bucket[field][key] = (Number(bucket[field][key]) || 0) + seconds;
+      }
+  }
   // A bounded 366-day calendar; total time remains cumulative.
   for (const k of Object.keys(stats.days).sort().slice(0, -366))
     delete stats.days[k];
@@ -738,7 +767,7 @@ export async function traceSeasonChain(
 }
 
 // Diagnostics contain only fixed categories and numeric observations, never URLs or raw errors.
-export const appVersion = "7.0.0-beta.5";
+export const appVersion = "7.0.0-beta.6";
 const diagnosticCodes = new Set([
   "OK",
   "DNS",
@@ -881,21 +910,19 @@ export function diagnosticReport({
       progress: flag(e.progress),
     },
     events: Array.isArray(events)
-      ? events
-          .slice(-50)
-          .map((x) => ({
-            kind: [
-              "api",
-              "catalog",
-              "playback",
-              "hls",
-              "dash",
-              "source-check",
-            ].includes(x?.kind)
-              ? x.kind
-              : "other",
-            code: allowedEvents.has(x?.code) ? x.code : "other",
-          }))
+      ? events.slice(-50).map((x) => ({
+          kind: [
+            "api",
+            "catalog",
+            "playback",
+            "hls",
+            "dash",
+            "source-check",
+          ].includes(x?.kind)
+            ? x.kind
+            : "other",
+          code: allowedEvents.has(x?.code) ? x.code : "other",
+        }))
       : [],
   };
 }

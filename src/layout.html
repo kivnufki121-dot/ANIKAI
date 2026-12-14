@@ -1073,7 +1073,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 7.0 Beta 5 · метаданные и постеры
+  ANIKAI 7.0 Beta 6 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>
@@ -1443,6 +1443,11 @@
 </dialog>
 <dialog id="statsDialog">
   <form method="dialog" class="sourceform">
+    <section id="profilesBox" hidden>
+    <div class="feature-actions"><select aria-label="Локальный профиль" id="chooseProfile"></select><button type="button" id="switchProfile">Перейти</button>
+    <input id="profileNewName" maxlength="32" aria-label="Имя локального профиля" placeholder="Имя профиля">
+    <button id="createProfile" type="button">Создать</button><button type="button" id="renameProfile">Переименовать активный</button></div>
+    <p class="sub" role="status" id="profileInfo"></p></section>
     <div class="profile-heading" id="profileCover">
       <div id="profileAvatar" class="profile-avatar" aria-label="Аватар">✿</div>
       <div>
@@ -1494,6 +1499,9 @@
     <h3>Жанры и озвучки</h3>
     <div id="statsGenres"></div>
     <div id="statsStudios"></div>
+    <h3 id="profileLevel"></h3>
+    <div class="feature-actions"><button type="button" id="calendarPrev" aria-label="Предыдущий месяц">←</button><strong id="profileMonth"></strong><button type="button" id="calendarNext" aria-label="Следующий месяц">→</button></div>
+    <div id="profileCalendar"></div><p id="dayResult" role="status"></p><p id="yearResult" class="sub"></p>
     <h3>Активность за 28 дней</h3>
     <div id="activityGrid" class="activity-grid"></div>
     <h3>Коллекции</h3>

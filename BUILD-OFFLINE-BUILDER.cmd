@@ -8,6 +8,6 @@ set GOARCH=amd64
 set CGO_ENABLED=0
 go build -trimpath -ldflags "-s -w -H windowsgui -X main.guiBuild=yes -X main.offlineOnly=yes" -o offline-template.exe .
 if errorlevel 1 exit /b 1
-go build -tags offlinebuilder -trimpath -ldflags "-s -w -X main.defaultMode=make-offline" -o "..\ANIKAI-7.0-Beta5-Build-Offline-Setup.exe" .
+go build -tags offlinebuilder -trimpath -ldflags "-s -w -X main.defaultMode=make-offline" -o "..\ANIKAI-7.0-Beta6-Build-Offline-Setup.exe" .
 if errorlevel 1 exit /b 1
 echo Builder compiled. The builder, not the setup template, creates the complete offline installer.

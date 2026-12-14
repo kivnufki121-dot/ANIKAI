@@ -390,14 +390,14 @@ func startGUI() error {
 	if call(u32, "RegisterClassExW", unsafe.Pointer(&wc)) == 0 {
 		return fmt.Errorf("cannot register setup window")
 	}
-	w.hwnd = call(u32, "CreateWindowExW", 0, unsafe.Pointer(name), wide("ANIKAI 7.0 Beta 5 — Мастер установки"), 0x00CA0000, uintptr(int(area.left)+(int(area.right-area.left)-int(w.px(760)))/2), uintptr(int(area.top)+(int(area.bottom-area.top)-int(w.px(650)))/2), w.px(760), w.px(650), 0, 0, w.instance, 0)
+	w.hwnd = call(u32, "CreateWindowExW", 0, unsafe.Pointer(name), wide("ANIKAI 7.0 Beta 6 — Мастер установки"), 0x00CA0000, uintptr(int(area.left)+(int(area.right-area.left)-int(w.px(760)))/2), uintptr(int(area.top)+(int(area.bottom-area.top)-int(w.px(650)))/2), w.px(760), w.px(650), 0, 0, w.instance, 0)
 	if w.hwnd == 0 {
 		return fmt.Errorf("cannot create setup window")
 	}
 	runtime.KeepAlive(name)
 	w.font = call(g32, "CreateFontW", w.px(18), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI"))
 	defer call(g32, "DeleteObject", w.font)
-	w.control("STATIC", "ANIKAI 7.0  |  Beta 5", 0, 0, 0, 22, 18, 700, 30)
+	w.control("STATIC", "ANIKAI 7.0  |  Beta 6", 0, 0, 0, 22, 18, 700, 30)
 	w.control("STATIC", "Выберите диск и папку установки. Личная медиатека не изменяется.", 0, 0, 0, 22, 58, 700, 25)
 	w.control("STATIC", "Папка установки:", 0, 0, 0, 22, 99, 700, 24)
 	w.folder = w.control("EDIT", parent, idPath, 0x10080, 0x200, 22, 126, 550, 33)

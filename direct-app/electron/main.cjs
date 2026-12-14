@@ -128,12 +128,22 @@ function external(url) {
 }
 async function create() {
   console.log("ANIKAI: opening SQLite");
-  store = openStore(path.join(app.getPath("userData"), "anikai.sqlite"));
+  const profiles = require("./profiles.cjs").profiles(app.getPath("userData"));
+  const dataRoot = profiles.dir;
+  handle("profiles", (action, value) => {
+    const info = profiles.update(action, value);
+    if (action === "select")
+      setTimeout(() => {
+        app.relaunch();
+        win?.destroy();
+        app.quit();
+      }, 150);
+    return info;
+  });
+  store = openStore(path.join(dataRoot, "anikai.sqlite"));
   media = store.get("localMedia") || {};
   try {
-    snapshotStore = openSnapshots(
-      path.join(app.getPath("userData"), "catalog-cache.sqlite"),
-    );
+    snapshotStore = openSnapshots(path.join(dataRoot, "catalog-cache.sqlite"));
   } catch (e) {
     console.warn("Catalog cache unavailable", e.code || "SQLITE");
   }
@@ -293,7 +303,7 @@ async function create() {
     media = next;
     return files;
   });
-  const backupDir = path.join(app.getPath("userData"), "backups");
+  const backupDir = path.join(dataRoot, "backups");
   handle("exportAnimeList", async () => {
     const r = await dialog.showSaveDialog(win, {
       title: "Экспорт списка аниме",
@@ -336,7 +346,7 @@ async function create() {
     store.set(k, v);
     if (k === "settings") trayControl?.sync();
   });
-  handle("studios",require("./catalog.cjs").studios);
+  handle("studios", require("./catalog.cjs").studios);
   handle("catalog", catalog);
   handle("details", details);
   handle("related", related);
