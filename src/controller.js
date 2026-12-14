@@ -60,6 +60,7 @@ import {
   personalGif,
   studioNames,
 } from "./media-tools.mjs";
+import { setupDiscovery } from "./discovery.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -118,6 +119,10 @@ export function mountController() {
     });
   }
 
+  const extensions = [];
+  function emit(name, ...args) {
+    for (const ext of extensions) ext?.[name]?.(...args);
+  }
   function openYummy(alias) {
     if (window.anikai?.openYummy) {
       window.anikai
@@ -348,6 +353,7 @@ export function mountController() {
     if (favorites[a.id]) delete favorites[a.id];
     else favorites[a.id] = a;
     put("favorites", favorites);
+    emit("favorite", a);
     if (view === "favorites" || view === "recommendations") loadCatalog();
     else if (view === "detail") renderDetailTop();
     else if (view === "library" && $("smartCollection").value === "favorite")
@@ -964,6 +970,7 @@ export function mountController() {
     studio.disabled = !studios.length;
     if (view === "catalog" && studio.value)
       list = list.filter((a) => studioNames(a).includes(studio.value));
+    for (const ext of extensions) if (ext?.filter) list = ext.filter(list);
     lastCards = list;
     $("resultCount").textContent = String(list.length);
     $("resultCount").title = "Тайтлов на странице: " + list.length;
@@ -977,6 +984,7 @@ export function mountController() {
             candidatePool.delete(candidatePool.keys().next().value);
         }
     }
+    emit("cards", list);
     $("cards").replaceChildren();
     if (!list.length) {
       const empty = el("div", "empty");
@@ -1449,6 +1457,7 @@ export function mountController() {
     ++detailRequest;
     remoteEpisodes = [];
     view = v;
+    emit("view", v, returning);
     $("catalogView").hidden = false;
     $("detailView").hidden = true;
     document
@@ -1814,6 +1823,7 @@ export function mountController() {
     ])
       $(id).disabled = !!a.demo;
     view = "detail";
+    emit("detail", a);
     applyTitlePrefs();
     loadRelated(a, dr);
     loadOfficial(a, dr);
@@ -2711,6 +2721,7 @@ export function mountController() {
   $("back").onclick = () => changeView(backView, backSearch, true);
   $("searchForm").onsubmit = (e) => {
     e.preventDefault();
+    emit("query", $("search").value);
     if (view === "detail") return changeView("catalog", $("search").value);
     page = 1;
     loadCatalog();
@@ -2757,6 +2768,7 @@ export function mountController() {
       }),
   );
   $("resetFilters").onclick = () => {
+    emit("reset");
     clearGenres();
     for (const id of ["search", "kind", "state", "year", "studioPage"])
       $(id).value = "";
@@ -3240,6 +3252,106 @@ export function mountController() {
   };
   setupPlayerChrome();
   setupExtended();
+  const ctx = {
+    $,
+    el,
+    title,
+    cover,
+    info,
+    openAnime,
+    changeView,
+    loadCatalog,
+    video,
+    put,
+    emit,
+    seed,
+    titleMatches,
+    recommend,
+    studioNames,
+    relationGroups,
+    traceSeasonChain,
+    chooseEpisode,
+    stepEpisode,
+    saveProgress,
+    episodeList,
+    activeSources,
+    loadSources,
+    refreshCurrentSources,
+    ids,
+    count,
+    historyRow,
+    setStatus,
+    api: window.anikai,
+    save: () => put("settings", settings),
+    state: () => ({
+      favorites,
+      settings,
+      history,
+      sources,
+      library,
+      episode,
+      selectedSource,
+      current,
+      view,
+      page,
+      remoteEpisodes,
+      hasMore,
+    }),
+    pool: () => [
+      ...new Map(
+        [
+          ...seed,
+          ...candidatePool.values(),
+          ...Object.values(favorites),
+          ...Object.values(library).map((r) => r?.anime),
+          ...Object.values(history).map((r) => r?.anime),
+        ]
+          .filter((a) => a?.id)
+          .map((a) => [String(a.id), a]),
+      ).values(),
+    ],
+    button: (label, click, cls) => {
+      let b = el("button", cls, label);
+      b.type = "button";
+      b.onclick = click;
+      return b;
+    },
+    dialog: (id, heading) => {
+      const d = el("dialog", "studio-dialog");
+      d.id = id;
+      const h = el("div", "studio-head");
+      h.append(
+        el("h2", "", heading),
+        ctx.button("Закрыть", () => d.close()),
+      );
+      const content = el("div", "studio-content");
+      d.append(h, content);
+      d.addEventListener("click", (e) => {
+        if (e.target === d) {
+          const r = d.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          )
+            d.close();
+        }
+      });
+      document.body.append(d);
+      return { d, content };
+    },
+    notice: (msg) => {
+      const b = $("flash");
+      b.textContent = msg;
+      b.hidden = false;
+      clearTimeout(b.timer);
+      b.timer = setTimeout(() => (b.hidden = true), 4200);
+    },
+  };
+  extensions.push(setupDiscovery(ctx));
+  // feature extensions
+  emit("ready");
   loadCatalog();
 
   // Player 2.0: the original HTML video remains the playback engine. Controls use its real state.
@@ -3874,6 +3986,7 @@ export function mountController() {
     rows.replaceChildren();
     let items = home && prefs.resume ? resumeCards(history) : [];
     $("homeContinue").hidden = !items.length;
+    emit("home", home);
     for (const row of items) {
       const a = row.anime,
         b = el("button", "continue-card");
@@ -3957,6 +4070,7 @@ export function mountController() {
     if (!banner)
       hero.style.setProperty("--feature", "url(" + JSON.stringify(image) + ")");
     $("heroArt").append(art);
+    emit("feature", a, art);
     $("heroTitle").textContent = title(a);
     $("heroTitle").title = title(a);
     $("heroTitle").classList.toggle("wide", title(a).length > 24);

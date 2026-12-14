@@ -19,7 +19,7 @@ fs.writeFileSync(
     .readFileSync(path.join(root, "src", "style.css"), "utf8")
     .replaceAll("/fonts/", "./fonts/"),
 );
-for (const f of ["controller.js", "media-tools.mjs"])
+for (const f of ["controller.js", ...fs.readdirSync(path.join(root,"src")).filter(f=>f.endsWith(".mjs"))])
   fs.copyFileSync(path.join(root, "src", f), path.join(dist, f));
 fs.copyFileSync(
   path.join(root, "public", "test-video.webm"),

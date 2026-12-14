@@ -1,4 +1,5 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0 Beta 2</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><header>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0 Beta 3</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><div id="flash" role="status" hidden></div>
+<header>
   <nav class="nav" aria-label="Основное меню">
     <button class="logo" data-view="catalog" aria-label="ANIKAI, на главную">
       <svg aria-hidden="true" width="36" height="32" viewBox="0 0 36 32">
@@ -9,7 +10,7 @@
         <path d="M15 19 24 24 15 29Z" fill="var(--ink)" /></svg
       >ANIKAI
     </button>
-    <div class="nav-links">
+    <div class="nav-links"><button id="discoverTab" class="active">Главная</button>
       <button data-view="catalog" class="active" aria-current="page">
         Каталог
       </button>
@@ -726,7 +727,7 @@
         </select></label
       >
     </div>
-    <div id="cards" class="grid"></div>
+    <div id="cards" class="grid"></div><div id="shelves" hidden></div>
     <div class="pager" id="pager">
       <button id="reloadCatalog">Обновить</button
       ><button id="prev">← Назад</button><span id="pageLabel">1</span
@@ -1055,7 +1056,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 7.0 Beta 2 · метаданные и постеры
+  ANIKAI 7.0 Beta 3 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>
@@ -1165,9 +1166,10 @@
     </section>
     <label class="field"
       >Тема<select id="theme">
-        <option value="dark">Тёмная</option>
+        <option value="dark">Midnight · тёмная</option>
+<option value="sakura">Sakura · сакура</option><option value="cyber">Cyberpunk · неон</option><option value="crimson">Crimson · кармин</option>
         <option value="amoled">AMOLED</option>
-        <option value="light">Светлая</option>
+        <option value="light">Frost · светлая</option>
       </select></label
     ><label class="field"
       >Акцент<select id="accentTheme">
@@ -1194,7 +1196,10 @@
     ><label
       ><input id="reduceMotion" type="checkbox" /> Отключить анимации</label
     ><label><input id="sidebarMode" type="checkbox" /> Боковое меню</label>
-    <h3 id="playerSection">Воспроизведение</h3>
+    <label><input id="autoTint" type="checkbox"> Акцент по обложке</label>
+<label><input id="sceneArt" type="checkbox"> Фон выбранного тайтла</label>
+<details><summary>Порядок подборок на главной</summary><div id="shelfEditor"></div></details>
+<h3 id="playerSection">Воспроизведение</h3>
     <label
       ><input id="autoSkipEnding" type="checkbox" /> Пропускать эндинг по
       таймкодам</label

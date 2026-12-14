@@ -5,6 +5,8 @@ root=Path(__file__).resolve().parents[1];dist=root/'direct-app/dist'
 def data(mime,content): return 'data:'+mime+';base64,'+base64.b64encode(content).decode()
 media=data('text/javascript',(dist/'media-tools.mjs').read_bytes())
 controller=(dist/'controller.js').read_text().replace('./media-tools.mjs',media)
+for m in dist.glob('*.mjs'):
+ if m.name not in ['boot.mjs','media-tools.mjs']: controller=controller.replace('./'+m.name,data('text/javascript',m.read_bytes()))
 boot=(dist/'boot.mjs').read_text().replace('./controller.js',data('text/javascript',controller.encode()))
 html=(dist/'index.html').read_text();html=re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]+>','',html);html=html.replace('<link rel="stylesheet" href="./style.css">','<style>'+(dist/'style.css').read_text()+'</style>').replace('<script src="./hls.min.js"></script>','').replace('<script type="module" src="./boot.mjs"></script>','<script type="module">'+boot+'</script>')
 bridge='''<script>window.requests=[];const mk=(id,name)=>({id,russian:name,name,kind:'tv',image:{original:'https://example.com/poster.jpg'}});const favorites=Object.fromEntries(Array.from({length:181},(_,i)=>[i+1000,mk(i+1000,'Тайтл '+i)]));window.anikai={load:async()=>({favorites}),store:async()=>{},peekCatalog:async(mode,q)=>({list:[mk(21,'Кэш '+(q.search||'главная'))],cached:[{name:'Shikimori',at:Date.now()}],hasMore:false}),catalogSnapshot:(mode,q)=>new Promise(resolve=>window.requests.push({q,resolve})),awake:async()=>{}};</script>'''

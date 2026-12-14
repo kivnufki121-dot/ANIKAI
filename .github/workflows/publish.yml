@@ -1,0 +1,74 @@
+name: Windows installer and release
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify-and-publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Validate release, run tests and build installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($v -notmatch '^\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$') { throw 'Invalid version' }
+          "VER=$v" >> $env:GITHUB_ENV
+          node scripts/build-static.cjs
+          npm test
+          Push-Location bootstrap
+          go generate .
+          go test ./...
+          go build -buildvcs=false -trimpath -ldflags '-s -w -H windowsgui -X main.guiBuild=yes -X main.offlineOnly=yes' -o offline-template.exe .
+          go build -buildvcs=false -tags offlinebuilder -ldflags '-X main.defaultMode=make-offline' -o ../assemble.exe .
+          Pop-Location
+          $dir = 'packaging/v7.0.0-beta.2'
+          $files = @{
+            "electron-v45.6.2-win32-x64.zip"="https://github.com/electron/electron/releases/download/v45.6.2/electron-v45.6.2-win32-x64.zip"
+            "hls.js-1.6.19.tgz"="https://registry.npmjs.org/hls.js/-/hls.js-1.6.19.tgz"
+            "dashjs-5.2.1.tgz"="https://registry.npmjs.org/dashjs/-/dashjs-5.2.1.tgz"
+          }
+          foreach ($n in $files.Keys) { curl.exe -fsSL --retry 3 $files[$n] -o "$dir/$n" }
+          ./assemble.exe --from-components "$dir" --output "ANIKAI-$v-Offline-Setup-x64.exe"
+      - name: Install on Windows and check real Electron playback
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:ANIKAI_INSTALL_PARENT = Join-Path $env:RUNNER_TEMP 'Тест ANIKAI'
+          $v = $env:VER
+          $result = Start-Process "./ANIKAI-$v-Offline-Setup-x64.exe" -ArgumentList '--install-worker' -PassThru -Wait
+          if ($result.ExitCode -ne 0) { Get-Content "$env:LOCALAPPDATA/ANIKAI-Direct/install.log" -Tail 35; throw 'Install failed' }
+          $dir = Join-Path $env:ANIKAI_INSTALL_PARENT $v
+          Copy-Item "$dir/smoke.json" Windows-smoke.json
+          $r = Get-Content Windows-smoke.json -Raw | ConvertFrom-Json
+          $r | ConvertTo-Json
+          if (!$r.ok -or !$r.ui -or !$r.storage -or !$r.decoded -or !$r.localHlsDecoded -or !$r.dashDecoded) { throw 'Electron test failed' }
+          if ((Get-Content "$dir/app/package.json" -Raw | ConvertFrom-Json).version -ne $v) { throw 'Version mismatch' }
+      - name: Publish tested build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe="ANIKAI-$VER-Offline-Setup-x64.exe"
+          flags=()
+          [[ "$VER" != *-* ]] || flags+=(--prerelease)
+          assets=("$exe" Windows-smoke.json)
+          if [[ -f ANIKAI-Mobile.zip ]]; then assets+=(ANIKAI-Mobile.zip); fi
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          gh release create "v$VER" "${assets[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file docs/current-release.md "${flags[@]}"
+

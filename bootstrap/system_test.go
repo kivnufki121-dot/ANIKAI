@@ -63,7 +63,7 @@ func TestPortableExport(t *testing.T) {
 	if e := exportPortable(dir, root); e != nil {
 		t.Fatal(e)
 	}
-	dest := filepath.Join(root, "ANIKAI-Portable-7.0-Beta2")
+	dest := filepath.Join(root, "ANIKAI-Portable-7.0-Beta3")
 	for _, f := range []string{".anikai-portable", "runtime/electron.exe", "app/dist/hls.min.js"} {
 		if _, e := os.Stat(filepath.Join(dest, f)); e != nil {
 			t.Fatal(e)
