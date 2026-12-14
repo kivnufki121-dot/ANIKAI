@@ -41,9 +41,17 @@ jobs:
         run: |
           set -eu
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
           sudo chown "$USER" /dev/kvm
           sdkmanager --install 'system-images;android-35;google_apis;x86_64' emulator > "$RUNNER_TEMP/sdk.log"
-          echo no | avdmanager create avd --name AnikaiTest --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          echo no | avdmanager create avd --name AnikaiTest --path "$ANDROID_AVD_HOME/AnikaiTest.avd" --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          test -f "$ANDROID_AVD_HOME/AnikaiTest.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/AnikaiTest.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/AnikaiTest.ini"
+          emulator -list-avds | grep -Fx AnikaiTest
       - name: Start Android 15 emulator
         run: |
           set -eu
@@ -77,7 +85,7 @@ jobs:
           if-no-files-found: ignore
       - name: Stop emulator
         if: always()
-        run: adb emu kill || true
+        run: "$ANDROID_HOME/platform-tools/adb emu kill || true"
   publish:
     needs: android
     if: inputs.publish
