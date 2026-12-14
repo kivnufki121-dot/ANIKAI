@@ -71,7 +71,7 @@ final class WebSource {
         try {
             if (room) {
                 if (name.isEmpty()) name = "guest.html";
-                if (!name.matches("guest\\.(html|js|css)|icon\\.svg")) return error(404);
+                if (!name.matches("guest\\.(html|js|css)|playback\\.js|icon\\.svg")) return error(404);
                 name = "guest/" + name;
             } else {
                 if (name.isEmpty()) name = "index.html";
@@ -104,7 +104,7 @@ final class WebSource {
 
         HttpURLConnection conn=(HttpURLConnection)new URL("https://aniliberty.top/api/v1/anime/"+path).openConnection();
         conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","ANIKAI Android/8.1.0");
+        conn.setRequestProperty("User-Agent","ANIKAI Android/8.1.1");
         conn.setRequestProperty("Accept","application/json");
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(12000);

@@ -201,15 +201,14 @@ video {
   gap: 6px;
 }
 #send button {
+  flex: none;
   padding: 10px;
 }
 #error {
   display: block;
   color: #ffb598;
 }
-#controls button {
-  flex: auto;
-}
+
 @media (max-width: 850px) {
   #session {
     grid-template-columns: minmax(0, 1fr);
@@ -241,5 +240,31 @@ video {
   }
   .row button {
     padding: 8px 10px;
+  }
+}
+
+#controls:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#controls button,
+#personal {
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 14px;
+}
+#personal {
+  width: 100%;
+}
+#rights {
+  margin: 8px 0 16px;
+  color: #d3c8ff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+@media (min-width: 600px) {
+  #controls:not([hidden]) {
+    grid-template-columns: 1.5fr 1.4fr 1fr 1fr;
   }
 }

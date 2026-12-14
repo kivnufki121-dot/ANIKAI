@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Signed package commit from release/android-8.1.0
+        description: Signed package commit from release/android-8.1.1
         required: true
       publish:
         type: boolean
-        description: Attach verified APK to ANIKAI 8.1.0
+        description: Attach verified APK to ANIKAI 8.1.1
         default: false
 permissions:
   contents: read
@@ -29,14 +29,17 @@ jobs:
         working-directory: candidate
         run: |
           set -eu
-          apk=ANIKAI-8.1.0-Android.apk
+          apk=ANIKAI-8.1.1-Android.apk
           sha256sum -c SHA256-Android.txt
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           apksigner verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/certificate"
           grep 'Signer #1 certificate SHA-256 digest: 7c6040cb9ca716b7ffc10823f1a22a4c40b08475210a3d8ee12fd8d4fcf13c6e' "$RUNNER_TEMP/certificate"
           grep 'Number of signers: 1' "$RUNNER_TEMP/certificate"
           zipalign -c -p 4 "$apk"
-          aapt dump badging "$apk" | grep "name='app.anikai.mobile' versionCode='80100'"
+          for file in guest.html guest.css guest.js playback.js; do
+            unzip -p "$apk" "assets/guest/$file" | cmp - "../mobile/$file"
+          done
+          aapt dump badging "$apk" | grep "name='app.anikai.mobile' versionCode='80101'"
       - name: Prepare Android 15 system image
         run: |
           set -eu
@@ -73,7 +76,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell settings put system screen_off_timeout 600000
-          adb install candidate/ANIKAI-8.1.0-Android.apk
+          adb install candidate/ANIKAI-8.1.1-Android.apk
           python android/device-test.py
       - name: Test screens
         if: always()
@@ -103,4 +106,4 @@ jobs:
         run: |
           set -eu
           sha256sum -c SHA256-Android.txt
-          gh release upload v8.1.0 ANIKAI-8.1.0-Android.apk SHA256-Android.txt
+          gh release upload v8.1.1 ANIKAI-8.1.1-Android.apk SHA256-Android.txt

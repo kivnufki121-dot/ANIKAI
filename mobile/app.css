@@ -137,3 +137,29 @@ button:hover,
 .file:hover {
   border-color: #b4a1ff;
 }
+
+#controls:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#controls button,
+#personal {
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 14px;
+}
+#personal {
+  width: 100%;
+}
+#rights {
+  margin: 8px 0 16px;
+  color: #d3c8ff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+@media (min-width: 600px) {
+  #controls:not([hidden]) {
+    grid-template-columns: 1.5fr 1.4fr 1fr 1fr;
+  }
+}

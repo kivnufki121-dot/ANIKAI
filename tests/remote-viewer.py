@@ -53,19 +53,19 @@ try:
         except Exception:
             print("Direct media unavailable. Checking synchronized local copy.", flush=True)
             page.locator("#file").set_input_files(root/"public/test-video.webm")
-            page.wait_for_function("document.querySelector('video').currentTime > .2")
+            page.wait_for_function("() => document.querySelector('video').currentTime > .2")
             print("PASS copy playback", flush=True)
             page.locator("#text").fill("fallback")
             page.locator("#send button").click()
             time.sleep(1)
         phase = "playback controls"
-        page.locator('[data-cmd="pause"]').click()
+        page.locator("#video").evaluate("v => v.pause()")
         phase = "confirming pause"
-        page.locator("#info").filter(has_text="паузу").wait_for()
+        page.locator("#info").filter(has_text="В комнате пауза").wait_for()
         phase = "resume"
-        page.locator('[data-cmd="play"]').click()
+        page.locator("#video").evaluate("v => v.play()")
         phase = "confirming resume"
-        page.locator("#info").filter(has_text="управляет воспроизведением").wait_for()
+        page.locator("#info").filter(has_text="В комнате идёт просмотр").wait_for()
         time.sleep(.6)
         phase = "chat"
         page.locator("#text").fill("confirmed")
@@ -73,7 +73,7 @@ try:
         phase = "revocation"
         page.locator("#session").wait_for(state="hidden")
         assert page.evaluate("!document.querySelector('video').srcObject")
-        print("PASS cross-machine pause, resume, chat and revocation", flush=True)
+        print("PASS native cross-machine pause, resume, chat and revocation", flush=True)
         browser.close()
 except Exception as error:
     reason = str(error).splitlines()[0][:140] if str(error) else "unknown"

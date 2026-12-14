@@ -342,13 +342,13 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){
         foreground=false;
         if(video!=null){resumeAfterPause=video.isPlaying() || !prepared;savePosition();video.pause();}
-        if(guest!=null){guest.evaluateJavascript("document.querySelector('video')?.pause()",null);guest.onPause();}
+        if(guest!=null){guest.evaluateJavascript("window.roomPlayer?.suspend()",null);guest.onPause();}
         super.onPause();
     }
     @Override protected void onResume(){
         super.onResume();foreground=true;
         if(video!=null && resumeAfterPause){video.start();resumeAfterPause=false;}
-        if(guest!=null){guest.onResume();guest.evaluateJavascript("if(typeof play==='function')play()",null);}
+        if(guest!=null){guest.onResume();guest.evaluateJavascript("window.roomPlayer?.resume()",null);}
     }
     @Override protected void onDestroy(){
         stopVideo();

@@ -6,6 +6,7 @@ if (isSecureContext && navigator.serviceWorker && location.protocol !== "file:")
 let token = location.hash.slice(1),
   joined = false,
   busy = false,
+  online = false,
   last = {},
   local = "",
   timer,
@@ -171,35 +172,38 @@ async function request(command) {
   if (!r.ok) throw Error();
   return command ? null : r.json();
 }
-function send(data) {
-  request(data).catch(
-    () => (info.textContent = "Команда не принята. Повторите ещё раз."),
-  );
+async function send(data) {
+  try {
+    await request(data);
+    return true;
+  } catch {
+    info.textContent = "Команда не принята. Повторите ещё раз.";
+    return false;
+  }
 }
-for (const b of document.querySelectorAll("[data-cmd]"))
-  b.onclick = () => send({ cmd: b.dataset.cmd });
+const player = window.createRoomPlayer(video, {
+  send: (cmd) => send({ cmd }),
+  play: () =>
+    video.play().catch((e) => {
+      if (e.name === "NotAllowedError")
+        info.textContent = "Нажмите воспроизведение на телефоне.";
+    }),
+  available: () => !!token && joined && online,
+  copy: () => true,
+});
 $("send").onsubmit = (e) => {
   e.preventDefault();
   send({ cmd: "chat", name: $("name").value, text: $("text").value });
   $("text").value = "";
 };
-function follow() {
-  if (!joined || video.readyState < 1) return;
-  if (Math.abs(video.currentTime - last.time) > (last.paused ? 0.08 : 0.85))
-    video.currentTime = last.time;
-  video.playbackRate = last.speed || 1;
-  if (last.paused) video.pause();
-  else if (video.paused)
-    video.play().catch(() => {
-      info.textContent = "Нажмите воспроизведение на телефоне.";
-    });
-}
 async function sync() {
   if (busy || !token) return;
   busy = true;
   try {
+    const checkpoint = player.checkpoint();
     const r = await request();
     if (!token) return;
+    online = true;
     last = r;
     $("status").textContent = "В комнате";
     $("chat").hidden = false;
@@ -210,7 +214,6 @@ async function sync() {
       Math.floor((r.time || 0) / 60) +
       " МИН";
     $("title").textContent = r.title || "Кинозал";
-    $("controls").hidden = !r.control;
     $("join").hidden = joined;
     $("leave").hidden = false;
     if (!joined)
@@ -227,8 +230,13 @@ async function sync() {
       }
       $("messages").scrollTop = $("messages").scrollHeight;
     }
-    follow();
+    player.update(r, r.control, checkpoint);
+    if (joined)
+      info.textContent = r.paused
+        ? "В комнате пауза."
+        : "В комнате идёт просмотр.";
   } catch {
+    online = false;
     $("status").textContent = "Связь прервана";
     if (joined) video.pause();
   } finally {
@@ -244,10 +252,7 @@ $("join").onclick = () => {
   joined = true;
   $("join").hidden = true;
   info.textContent = "Плеер следует за ведущим.";
-  video
-    .play()
-    .then(follow)
-    .catch(() => (info.textContent = "Нажмите воспроизведение на телефоне."));
+  player.update(last, last.control);
 };
 $("leave").onclick = () => {
   token = "";

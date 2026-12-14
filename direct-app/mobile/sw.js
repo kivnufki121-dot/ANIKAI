@@ -1,4 +1,4 @@
-const cacheName = "anikai-8.0.0";
+const cacheName = "anikai-8.1.1";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -9,9 +9,23 @@ self.addEventListener("install", (e) =>
           "./index.html",
           "./app.css",
           "./app.js",
+          "./playback.js",
           "./icon.svg",
           "./manifest.webmanifest",
         ]),
+      ),
+  ),
+);
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith("anikai-") && k !== cacheName)
+            .map((k) => caches.delete(k)),
+        ),
       ),
   ),
 );
@@ -25,6 +39,7 @@ self.addEventListener("fetch", (e) => {
       "index.html",
       "app.css",
       "app.js",
+      "playback.js",
       "icon.svg",
       "manifest.webmanifest",
     ].includes(u.pathname.split("/").pop()) ||

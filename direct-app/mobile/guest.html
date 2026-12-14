@@ -88,9 +88,17 @@
       <div id="session" hidden>
         <section class="screen">
           <div class="player">
-            <video id="video" playsinline controls autoplay></video>
+            <video id="video" playsinline controls></video>
           </div>
           <div class="inside">
+            <div id="controls" hidden>
+              <button data-cmd="pause" class="primary">Пауза для всех</button>
+              <button data-cmd="play">Продолжить</button>
+              <button data-cmd="back">−10 с</button>
+              <button data-cmd="forward">+10 с</button>
+            </div>
+            <button id="personal" hidden>Пауза у меня</button>
+            <p id="rights" role="status" hidden></p>
             <div class="row">
               <strong class="kicker" id="episode"></strong
               ><small id="count"></small>
@@ -107,15 +115,6 @@
                   accept="video/*"
                   hidden
               /></label>
-            </div>
-            <div id="controls" hidden>
-              <p>Общее управление</p>
-              <div class="row">
-                <button data-cmd="back">−10 с</button
-                ><button data-cmd="play" class="primary">Пуск</button
-                ><button data-cmd="pause">Пауза</button
-                ><button data-cmd="forward">+10 с</button>
-              </div>
             </div>
           </div>
         </section>
@@ -138,6 +137,7 @@
         </section>
       </div>
     </main>
+    <script src="/playback.js"></script>
     <script src="/guest.js"></script>
   </body>
 </html>

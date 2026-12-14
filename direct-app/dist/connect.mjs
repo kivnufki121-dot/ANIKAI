@@ -33,7 +33,10 @@ export function setupConnect(ctx) {
     msg = input("Сообщение для комнаты");
   host.setAttribute("aria-label", "Адрес компьютера");
   msg.maxLength = 240;
-  const control = checkbox("Гости могут ставить на паузу и перематывать"),
+  const controlLabel = "Гости могут ставить на паузу и перематывать",
+    control = checkbox(controlLabel),
+    guestControl = checkbox(controlLabel),
+    permissions = description(""),
     share = checkbox("Передавать текущий локальный видеофайл");
   let remote = false,
     starting = false,
@@ -331,7 +334,31 @@ export function setupConnect(ctx) {
       send();
     }
   };
+  guestControl.f.id = "guestControl";
+  permissions.setAttribute("role", "status");
+  function showPermissions() {
+    guestControl.f.disabled = false;
+    guestControl.f.checked = !!session?.control;
+    permissions.textContent = session?.control
+      ? "Пауза и продолжение на плеере гостя действуют для всех."
+      : "Гости могут поставить видео на паузу только у себя.";
+  }
+  guestControl.f.onchange = async () => {
+    const run = session,
+      enabled = guestControl.f.checked;
+    if (!run) return;
+    guestControl.f.disabled = true;
+    const ok = await api.room("control", enabled).catch(() => false);
+    if (run !== session) return;
+    if (ok) run.control = enabled;
+    showPermissions();
+    if (!ok)
+      permissions.textContent =
+        "Не удалось изменить права гостей. Повторите попытку.";
+  };
   active.append(
+    guestControl.label,
+    permissions,
     inviteText,
     qr,
     url,
@@ -372,8 +399,11 @@ export function setupConnect(ctx) {
       .catch(() => false);
     if (!alive && run === session) show(null);
   }
+  for (const event of ["pause", "playing", "seeked"])
+    video.addEventListener(event, broadcast);
   function show(r) {
     session = r;
+    showPermissions();
     clearInterval(timer);
     unread = 0;
     active.hidden = !r;

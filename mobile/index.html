@@ -22,6 +22,14 @@
         <p class="caps" id="episode">ЛИЧНЫЙ КИНОЗАЛ</p>
         <h1 id="title">Ваш плеер</h1>
         <video id="video" playsinline controls preload="metadata"></video>
+        <div id="controls" hidden>
+          <button data-cmd="pause" class="primary">Пауза для всех</button>
+          <button data-cmd="play">Продолжить</button>
+          <button data-cmd="back">−10 с</button>
+          <button data-cmd="forward">+10 с</button>
+        </div>
+        <button id="personal" hidden>Пауза у меня</button>
+        <p id="rights" role="status" hidden></p>
         <div class="bar">
           <button class="primary" id="join" hidden>Смотреть вместе</button
           ><label class="file"
@@ -36,14 +44,6 @@
           Откройте видео с телефона или отсканируйте QR-код комнаты на
           компьютере.
         </p>
-        <div id="controls" hidden>
-          <div class="bar">
-            <button data-cmd="back">−10 с</button
-            ><button data-cmd="play">Пуск</button
-            ><button data-cmd="pause">Пауза</button
-            ><button data-cmd="forward">+10 с</button>
-          </div>
-        </div>
       </section>
       <section id="chat" hidden>
         <h2>Чат комнаты</h2>
@@ -85,6 +85,7 @@
         <div id="rows"></div>
       </section>
     </main>
+    <script src="./playback.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

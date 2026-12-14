@@ -279,6 +279,56 @@ smoke.smoke = async function (host) {
       );
     }
     guest = guests[0];
+    phase = "native guest controls";
+    const allPaused = (paused) =>
+      Promise.all(
+        guests.map((g) =>
+          wait(g, "v.paused === " + paused, "room players paused = " + paused),
+        ),
+      );
+    await get(guest, "v.pause()");
+    await wait(host, "v.paused", "native pause");
+    await allPaused(true);
+    await delay(1300);
+    assert.ok(await get(host, "v.paused"));
+    await get(guest, "v.play()");
+    await wait(host, "!v.paused", "native resume");
+    await allPaused(false);
+    console.log(
+      "PASS native guest pause and resume across " + guests.length + " viewers",
+    );
+    phase = "background and private pause";
+    await get(guest, "window.roomPlayer.suspend()");
+    await delay(1300);
+    assert.ok(await get(guest, "v.paused"));
+    assert.ok(await get(host, "!v.paused"));
+    await get(guest, "window.roomPlayer.resume()");
+    await allPaused(false);
+    await get(host, "$('guestControl').click()");
+    await Promise.all(
+      guests.map((g) =>
+        wait(
+          g,
+          '$("controls").hidden && !$("personal").hidden',
+          "restrict guests",
+        ),
+      ),
+    );
+    await get(guest, "v.pause()");
+    await delay(1900);
+    assert.ok(
+      await get(
+        guest,
+        'v.paused && $("rights").textContent.includes("только у вас")',
+      ),
+    );
+    for (const other of [host, ...guests.slice(1)])
+      assert.ok(await get(other, "!v.paused"));
+    await get(guest, '$("personal").click()');
+    await allPaused(false);
+    await get(host, "$('guestControl').click()");
+    await wait(guest, '!$("controls").hidden', "enable guests");
+    console.log("PASS background and private pause, live permission changes");
     phase = "controls";
     await get(guest, 'document.querySelector("[data-cmd=pause]").click()');
     await wait(host, "v.paused", "pause");

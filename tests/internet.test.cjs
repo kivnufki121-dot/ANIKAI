@@ -47,7 +47,13 @@ async function start(t, opts = {}, overrides = {}) {
 }
 test("internet room exposes only guest pages, accepts no foreign origin or unauthorized call", async (t) => {
   const { base, post, token } = await start(t);
-  for (const entry of ["", "guest.js", "guest.css", "icon.svg"]) {
+  for (const entry of [
+    "",
+    "guest.js",
+    "guest.css",
+    "playback.js",
+    "icon.svg",
+  ]) {
     const res = await fetch(base + entry);
     assert.equal(res.status, 200);
     assert.match(
@@ -280,4 +286,27 @@ test("invite waits for a new DNS record, tolerates resolver failure and respects
   controller.abort();
   await waitForName(origin, controller.signal, async () => count++, 2);
   assert.equal(count, 6);
+});
+
+test("only the host can grant and revoke control in a running Internet room", async (t) => {
+  const { room, post, join, events } = await start(t);
+  const a = await join("Зритель");
+  await room.invoke("admit", a);
+  const read = async () => (await (await post(a.key, "poll")).json()).control;
+  assert.equal(await read(), false);
+  assert.notEqual(
+    (await post(a.key, "control", { control: true })).status,
+    204,
+  );
+  assert.equal(await room.invoke("control", "true"), false);
+  assert.equal((await post(a.key, "pause")).status, 403);
+  assert.equal(await room.invoke("control", true), true);
+  assert.equal(await read(), true);
+  assert.equal((await post(a.key, "chat", { text: "Подождите" })).status, 204);
+  assert.equal((await post(a.key, "pause")).status, 204);
+  assert.equal(await room.invoke("control", false), true);
+  assert.equal((await room.invoke("info")).control, false);
+  assert.equal(await read(), false);
+  assert.equal((await post(a.key, "play")).status, 403);
+  assert.equal(events.at(-1).cmd, "pause");
 });

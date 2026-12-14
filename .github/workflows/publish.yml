@@ -57,6 +57,7 @@ jobs:
           if (!(Test-Path "$dir/app/assets/cloudflared.exe")) { throw 'Room connector missing' }
           if ((Get-FileHash "$dir/app/assets/cloudflared.exe").Hash -ne (Get-FileHash "assets/cloudflared.exe").Hash) { throw 'Room connector differs from verified module' }
           if (!(Test-Path "$dir/app/mobile/guest.html")) { throw 'Guest player missing' }
+          if ((Get-FileHash "$dir/app/mobile/playback.js").Hash -ne (Get-FileHash "mobile/playback.js").Hash) { throw 'Room controls missing or invalid' }
           Copy-Item "$dir/smoke.json" Windows-smoke.json
           $r = Get-Content Windows-smoke.json -Raw | ConvertFrom-Json
           $r | ConvertTo-Json
@@ -101,6 +102,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'NSIS installation failed' }
           if ((Get-FileHash "$target/resources/app/assets/cloudflared.exe").Hash -ne (Get-FileHash "assets/cloudflared.exe").Hash) { throw 'NSIS room connector missing or invalid' }
           if (!(Test-Path "$target/resources/app/mobile/guest.js")) { throw 'NSIS guest client missing' }
+          if ((Get-FileHash "$target/resources/app/mobile/playback.js").Hash -ne (Get-FileHash "mobile/playback.js").Hash) { throw 'NSIS room controls missing or invalid' }
           node scripts/smoke-win.cjs "$target/ANIKAI.exe"
           node scripts/smoke-win.cjs "./ANIKAI-Portable-$env:VER.exe"
       - name: Attach verified additional installers

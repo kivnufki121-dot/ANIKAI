@@ -5,7 +5,9 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 server=r"""
 const {room}=require("./electron/room.cjs"),{seal}=require("./electron/cloud.cjs"),path=require("node:path"),fs=require("node:fs");
-const r=room({mobile:path.resolve("mobile"),send:m=>console.log(JSON.stringify(m)),ask:async()=>({file:path.resolve("public/test-video.webm")})});
+const r=room({mobile:path.resolve("mobile"),send:m=>{
+ if(m.cmd==='pause'||m.cmd==='play')r.invoke('state',{title:'Демонстрация',time:.35,episode:2,paused:m.cmd==='pause',speed:1});
+},ask:async()=>({file:path.resolve("public/test-video.webm")})});
 (async()=>{
 const info=await r.invoke("start",{host:"127.0.0.1",control:true,share:"demo"});
 await r.invoke("state",{title:"Демонстрация",time:.35,episode:2,paused:true,speed:1});
@@ -34,6 +36,17 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator('#join').click()
             wait_for('document.querySelector("video").readyState>=2')
             wait_for('Math.abs(document.querySelector("video").currentTime-.35)<.12 && document.querySelector("video").paused')
+            page.locator('[data-cmd=play]').click()
+            page.locator("#info").filter(has_text="идёт просмотр").wait_for()
+            page.locator("video").press("Space")
+            page.locator("#info").filter(has_text="В комнате пауза").wait_for()
+            page.wait_for_timeout(1200)
+            assert page.locator("video").evaluate("v => v.paused")
+            page.locator("video").press("Space")
+            page.locator("#info").filter(has_text="идёт просмотр").wait_for()
+            page.locator('[data-cmd=pause]').tap()
+            page.locator("#info").filter(has_text="В комнате пауза").wait_for()
+            print("PASS Wi-Fi player native media controls, shared pause and resume")
             page.locator('#text').fill("Всем привет")
             page.locator('#send button').click()
             page.get_by_text("Гость · Всем привет",exact=True).wait_for()

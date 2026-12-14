@@ -16,6 +16,7 @@ const actions = ["play", "pause", "forward", "back"];
 const pages = new Map([
   ["/", ["guest.html", "text/html"]],
   ["/guest.css", ["guest.css", "text/css"]],
+  ["/playback.js", ["playback.js", "text/javascript"]],
   ["/guest.js", ["guest.js", "text/javascript"]],
   ["/icon.svg", ["icon.svg", "image/svg+xml"]],
 ]);
@@ -224,8 +225,9 @@ function inviteRoom({
       if (!p.approved) return reply(403);
       if (m.cmd === "chat" || actions.includes(m.cmd)) {
         if (m.cmd !== "chat" && !s.control) return reply(403);
-        if (now - (p.lastCmd || 0) < 180) return reply(429);
-        p.lastCmd = now;
+        const bucket = m.cmd === "chat" ? "lastChat" : "lastCmd";
+        if (now - (p[bucket] || 0) < 180) return reply(429);
+        p[bucket] = now;
         if (m.cmd === "chat") chat(s, p.name, m.text);
         else send({ cmd: m.cmd });
         return reply(204);
@@ -339,6 +341,11 @@ function inviteRoom({
       return;
     }
     if (!s?.result) return false;
+    if (cmd === "control") {
+      if (typeof data !== "boolean") return false;
+      s.result.control = s.control = data;
+      return true;
+    }
     if (cmd === "say") {
       chat(s, "Ведущий", data);
       return true;

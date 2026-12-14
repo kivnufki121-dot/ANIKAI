@@ -12,7 +12,7 @@ mkdir -p "$out" "$build"/{classes,assets/guest,dex}
 cp -R android/web/. "$build/assets/"
 cp -R public/art public/fonts "$build/assets/"
 cp mobile/icon.svg "$build/assets/"
-cp mobile/guest.{html,css,js} mobile/icon.svg "$build/assets/guest/"
+cp mobile/guest.{html,css,js} mobile/playback.js mobile/icon.svg "$build/assets/guest/"
 node --input-type=module -e 'import {offlineTitles} from "./src/media-tools.mjs"; console.log("const offlineTitles = "+JSON.stringify(offlineTitles)+";")' > "$build/assets/selection.js"
 "$tools/aapt2" compile --dir android/res -o "$build/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml -A "$build/assets" \
@@ -24,10 +24,10 @@ if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jd
 (cd "$build/dex" && zip -q -X "$build/app.apk" classes.dex)
 "$tools/zipalign" -f -p 4 "$build/app.apk" "$out/unsigned.apk"
 if [[ -z "${KEYSTORE:-}" ]]; then echo "Unpublished build at $out/unsigned.apk"; exit 0; fi
-apk="$out/ANIKAI-8.1.0-Android.apk"
+apk="$out/ANIKAI-8.1.1-Android.apk"
 "$tools/apksigner" sign --ks "$KEYSTORE" --ks-key-alias anikai \
   --ks-pass "file:${ANDROID_KEY_DIR:?Set ANDROID_KEY_DIR}/password" --v4-signing-enabled false \
   --out "$apk" "$out/unsigned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$apk"
 "$tools/zipalign" -c -p 4 "$apk"
-(cd "$out" && sha256sum ANIKAI-8.1.0-Android.apk > SHA256-Android.txt && cat SHA256-Android.txt)
+(cd "$out" && sha256sum ANIKAI-8.1.1-Android.apk > SHA256-Android.txt && cat SHA256-Android.txt)

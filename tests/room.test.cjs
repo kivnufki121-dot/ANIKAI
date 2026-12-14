@@ -61,3 +61,38 @@ test("local room rejects invalid ranges and public interfaces", () => {
   assert.equal(isPrivate("172.15.0.1"), false);
   assert.equal(isPrivate("192.168.10.1"), true);
 });
+
+test("Wi-Fi playback permission can change in place only via desktop IPC", async (t) => {
+  const commands = [];
+  const r = room({
+    mobile: path.join(__dirname, "../mobile"),
+    send: (m) => commands.push(m),
+    ask: async () => ({}),
+  });
+  t.after(r.stop);
+  const { url } = await r.invoke("start", { host: "127.0.0.1" });
+  const [base, token] = url.split("#"),
+    headers = { Authorization: "Bearer " + token };
+  const read = async () =>
+    (await (await fetch(base + "sync", { headers })).json()).control;
+  const post = async (cmd) =>
+    (
+      await fetch(base + "cmd", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ cmd, control: true }),
+      })
+    ).status;
+  assert.equal(await post("control"), 403);
+  assert.equal(await read(), false);
+  assert.equal(await r.invoke("control", 1), false);
+  assert.equal(await r.invoke("control", true), true);
+  assert.equal(await read(), true);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(await post("pause"), 204);
+  assert.equal(await r.invoke("control", false), true);
+  assert.equal(await read(), false);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(await post("play"), 403);
+  assert.deepEqual(commands, [{ cmd: "pause" }]);
+});

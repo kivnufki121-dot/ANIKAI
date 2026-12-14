@@ -7,6 +7,7 @@ const qr = require("./qrcode.cjs");
 const pages = {
   "/": "text/html; charset=utf-8",
   "/index.html": "text/html; charset=utf-8",
+  "/playback.js": "application/javascript",
   "/app.js": "application/javascript",
   "/sw.js": "application/javascript",
   "/app.css": "text/css",
@@ -167,13 +168,16 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
         res.setHeader("Content-Type", "application/json");
         return answer(
           200,
-          JSON.stringify({ ...play, shared: !!file, control: !!control, chat }),
+          JSON.stringify({
+            ...play,
+            shared: !!file,
+            control: active.result.control,
+            chat,
+          }),
         );
       }
       if (url !== "/cmd" || req.method !== "POST") return answer(404);
       const ip = req.socket.remoteAddress;
-      if (Date.now() - (rate.get(ip) || 0) < 160) return answer(429);
-      rate.set(ip, Date.now());
       let body = "";
       req.setEncoding("utf8");
       for await (const chunk of req) {
@@ -182,9 +186,12 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
       }
       if (active?.token !== token) return answer(403);
       const msg = JSON.parse(body);
+      const bucket = ip + (msg.cmd === "chat" ? "/chat" : "/control");
+      if (Date.now() - (rate.get(bucket) || 0) < 160) return answer(429);
+      rate.set(bucket, Date.now());
       if (msg.cmd === "chat") say(msg.name, msg.text);
       else if (
-        control &&
+        active.result.control &&
         ["play", "pause", "forward", "back"].includes(msg.cmd)
       )
         send({ cmd: msg.cmd });
@@ -206,7 +213,12 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
       });
       origin = "http://" + host + ":" + srv.address().port;
       const url = origin + "/#" + token;
-      const result = { url, qr: qrData(url), shared: !!file, control };
+      const result = {
+        url,
+        qr: qrData(url),
+        shared: !!file,
+        control: control === true,
+      };
       active = { token, result };
       timer = setTimeout(() => {
         stop();
@@ -229,6 +241,10 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
         return active?.result || null;
       case "end":
         return stop();
+      case "control":
+        if (!active || typeof data !== "boolean") return false;
+        active.result.control = data;
+        return true;
       case "say":
         if (active) say("Ведущий", data);
         break;

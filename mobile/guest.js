@@ -15,8 +15,17 @@ let joined = false,
   lastChat = "",
   online = false,
   live = false,
-  retries = 0,
-  pausedByHost = false;
+  retries = 0;
+const player = (window.roomPlayer = window.createRoomPlayer(video, {
+  send: (cmd) => action({ cmd }),
+  play,
+  available: () =>
+    joined &&
+    online &&
+    !done &&
+    !!(local || video.srcObject?.getVideoTracks().length),
+  copy: () => !!local,
+}));
 history.replaceState(null, "", location.pathname);
 async function request(data, auth = key, leaving = false) {
   const r = await fetch("/room", {
@@ -73,9 +82,10 @@ window.addEventListener("pagehide", (e) => {
   if (!e.persisted) leave();
 });
 function play() {
-  if (done || !joined) return;
-  video.play().catch(() => {
-    if (done) return;
+  if (done || !joined || !online || player.stopped()) return;
+  video.play().catch((e) => {
+    if (e.name !== "NotAllowedError" || done || !online || player.stopped())
+      return;
     video.muted = true;
     $("listen").hidden = false;
     video.play().catch(() => {
@@ -86,7 +96,7 @@ function play() {
 $("listen").onclick = async () => {
   try {
     video.muted = false;
-    await video.play();
+    if (!player.stopped()) await video.play();
     $("listen").hidden = true;
   } catch {
     $("listen").hidden = false;
@@ -128,9 +138,9 @@ async function connect(signal) {
     if (!valid()) return;
     stream.addTrack(track);
     track.onunmute = () => {
-      if (valid()) play();
+      if (valid()) player.follow();
     };
-    if (track.kind === "video") play();
+    if (track.kind === "video") player.follow();
   };
   pc.onconnectionstatechange = () => {
     if (!valid()) return;
@@ -138,7 +148,7 @@ async function connect(signal) {
       clearTimeout(timeout);
       retries = 0;
       $("retry").hidden = true;
-      play();
+      player.follow();
     }
     if (["failed", "disconnected"].includes(pc.connectionState)) {
       failed();
@@ -205,14 +215,6 @@ async function syncPeer(s) {
 function clock(n) {
   return Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
 }
-function follow() {
-  if (!local || !view || video.readyState < 1) return;
-  if (Math.abs(video.currentTime - view.time) > (view.paused ? 0.12 : 0.85))
-    video.currentTime = view.time;
-  video.playbackRate = view.speed || 1;
-  if (view.paused) video.pause();
-  else if (video.paused) play();
-}
 $("file").onchange = () => {
   const f = $("file").files[0];
   if (!f) return;
@@ -221,12 +223,11 @@ $("file").onchange = () => {
   local = URL.createObjectURL(f);
   video.src = local;
   $("file").value = "";
-  video.onloadedmetadata = follow;
   $("retry").hidden = !live;
   $("retry").textContent = "Вернуться в эфир";
-  play();
+  player.follow();
 };
-function display(data) {
+function display(data, checkpoint) {
   const messages = JSON.stringify(data.chat);
   if (lastChat !== messages) {
     lastChat = messages;
@@ -248,21 +249,16 @@ function display(data) {
   $("episode").textContent =
     "СЕРИЯ " + (view.episode || 1) + "   •   " + clock(view.time || 0);
   $("title").textContent = view.title || "Кинозал";
-  $("controls").hidden = !data.control;
-  const paused = view.paused
-    ? "Ведущий поставил на паузу."
-    : "Ведущий управляет воспроизведением.";
+  player.update(view, data.control, checkpoint);
+  const paused = view.paused ? "В комнате пауза." : "В комнате идёт просмотр.";
   if (local || !live) {
     $("state").textContent = "В комнате";
     info.textContent = local
       ? paused
       : "Выберите на устройстве свою копию этой серии для синхронного просмотра.";
-    follow();
   } else if (peer?.connectionState === "connected") {
     $("state").textContent = view.paused ? "Пауза" : "В эфире";
     info.textContent = paused;
-    if (!view.paused && pausedByHost && video.paused) play();
-    pausedByHost = !!view.paused;
   } else if (!$("retry").hidden) {
     $("state").textContent = "Нет видеосвязи";
   } else {
@@ -275,10 +271,10 @@ async function poll() {
   if (done || !key) return;
   let delay = 850;
   try {
+    const checkpoint = player.checkpoint();
     const r = await request({ cmd: "poll", rev, offset });
     if (done) return;
     errors = 0;
-    const recovered = joined && !online;
     online = true;
     if (r.pending) {
       $("state").textContent = "Ожидаем входа";
@@ -289,14 +285,7 @@ async function poll() {
       joined = true;
       $("lobby").hidden = true;
       $("session").hidden = false;
-      display(r);
-      if (
-        recovered &&
-        !local &&
-        peer?.connectionState === "connected" &&
-        !r.view.paused
-      )
-        play();
+      display(r, checkpoint);
       if (r.live && !local) await syncPeer(r.signal);
     }
   } catch (e) {
@@ -334,8 +323,6 @@ async function action(data) {
     return false;
   }
 }
-for (const btn of document.querySelectorAll("[data-cmd]"))
-  btn.onclick = () => action({ cmd: btn.dataset.cmd });
 $("send").onsubmit = async (e) => {
   e.preventDefault();
   const text = $("text").value;
