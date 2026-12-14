@@ -24,6 +24,38 @@ if (useInternet && process.env.ANIKAI_ROOM_RESULT) {
   console.log = console.error = write;
   console.log("Room diagnostic starting");
 }
+// Report connector errors without retaining connection identifiers or invitation URLs.
+if (useInternet) {
+  const proc = require("node:child_process"),
+    original = proc.spawn;
+  proc.spawn = (...args) => {
+    const child = original(...args);
+    if (!String(args[0]).endsWith("cloudflared.exe")) return child;
+    for (const pipe of [child.stderr, child.stdout]) {
+      require("node:readline")
+        .createInterface({ input: pipe })
+        .on("line", (line) => {
+          if (
+            /ERR|WARN|error|invalid|fail|flag provided|not defined|incorrect|forbidden|HTTP [45]|couldn.t|unable|unexpected|limit exceeded|not supported/i.test(
+              line,
+            )
+          ) {
+            console.log(
+              "Room diagnostic",
+              line
+                .replace(
+                  /https?:\S+|[\w.-]+\.trycloudflare\.com|\b[\da-f-]{20,}\b|\b[\d.]{7,}\b/gi,
+                  "[redacted]",
+                )
+                .slice(0, 320),
+            );
+          }
+        });
+    }
+    child.on("exit", (code) => console.log("Room diagnostic exit", code));
+    return child;
+  };
+}
 const tunnel = require("../electron/tunnel.cjs");
 if (!useInternet)
   tunnel.openTunnel = async (port) => "http://127.0.0.1:" + port;
