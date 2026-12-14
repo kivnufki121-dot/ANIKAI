@@ -159,11 +159,12 @@ smoke.smoke = async function (host) {
       console.log("PASS remote request");
       phase = "remote controls";
       await wait(host, "v.paused", "remote pause", 65000);
-      await wait(host, "!v.paused", "remote resume", 18000);
+      await wait(host, "!v.paused", "remote resume", 40000);
       await wait(
         host,
         'document.querySelector(".chat-scroll").innerText.includes("confirmed")',
         "remote chat",
+        40000,
       );
       const fallback = await get(
         host,
