@@ -3344,3 +3344,5 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
 
 
 #profileCalendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}#profileCalendar button{padding:0;min-width:0;height:36px;width:100%;border-radius:9px}#profilesBox select,#profilesBox input{max-width:100%}
+
+.download-line{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.download-line progress{display:block;width:100%;height:8px;accent-color:var(--accent);margin:9px 0}.download-line button{margin:4px}#downloadDialog select{max-width:100%}

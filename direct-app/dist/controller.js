@@ -64,6 +64,7 @@ import { setupDiscovery } from "./discovery.mjs";
 import { setupCinema } from "./cinema.mjs";
 import { setupSearch } from "./search.mjs";
 import { setupProfiles } from "./profiles.mjs";
+import { setupDownloads, detectEpisodes } from "./downloads.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -2396,13 +2397,18 @@ export function mountController() {
         throw Error("Тайтл изменился");
       if (first + files.length - 1 > 10000)
         throw Error("Слишком большой номер серии");
+      const numbers =
+        first === 1 && $("autoEpisode").checked ? detectEpisodes(files) : null;
+      const number = (i) => numbers?.[i] ?? first + i;
       let preview = files
         .slice(0, 12)
-        .map((f, i) => first + i + " — " + f.name)
+        .map((f, i) => number(i) + " — " + f.name)
         .join("\n");
       if (
         !confirm(
-          "Сопоставить файлы по порядку имени с сериями «" +
+          (numbers
+            ? "Сопоставить распознанные серии «"
+            : "Сопоставить файлы по порядку имени с сериями «") +
             title(current) +
             "»?\n" +
             preview +
@@ -2414,7 +2420,7 @@ export function mountController() {
       if (feedCommitPending) throw Error("Дождитесь сохранения каталога");
       let added = 0;
       for (let [i, f] of files.entries()) {
-        let k = target + ":" + (first + i);
+        let k = target + ":" + number(i);
         let r = mergeSources(sources[k] || [], [
           {
             id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
@@ -2431,7 +2437,7 @@ export function mountController() {
         added += r.added;
       }
       put("sources", sources);
-      episode = first;
+      episode = number(0);
       renderEpisodes();
       loadSources();
       setStatus("playerStatus", "Добавлено локальных серий: " + added);
@@ -3371,6 +3377,7 @@ export function mountController() {
   extensions.push(setupCinema(ctx));
   extensions.push(setupSearch(ctx));
   extensions.push(setupProfiles(ctx));
+  extensions.push(setupDownloads(ctx));
   // feature extensions
   emit("ready");
   loadCatalog();

@@ -303,6 +303,50 @@ async function create() {
     media = next;
     return files;
   });
+  const { createQueue, free } = require("./downloads.cjs");
+  const jobs = createQueue(dataRoot, {
+    register(id, file) {
+      media[id] = file;
+      store.set("localMedia", media);
+    },
+    unregister(id) {
+      delete media[id];
+      store.set("localMedia", media);
+    },
+  });
+  app.on("will-quit", () => jobs.close());
+  handle("downloads", async (cmd, value) => {
+    if (cmd === "list") return jobs.list();
+    if (cmd === "add") {
+      if (!Array.isArray(value) || !value.length || value.length > 100)
+        throw Error("До 100 видео");
+      const r = await dialog.showOpenDialog(win, {
+        title: "Где сохранить видео?",
+        properties: ["openDirectory", "createDirectory"],
+      });
+      if (r.canceled) return jobs.list();
+      const dir = fs.realpathSync(r.filePaths[0]);
+      const choice = await dialog.showMessageBox(win, {
+        type: "question",
+        title: "Загрузка видео",
+        message:
+          "Скачать " +
+          value.length +
+          " видео в " +
+          dir +
+          "? Свободно " +
+          (free(dir) / 1024 ** 3).toFixed(1) +
+          " ГБ.",
+        detail:
+          "Сохраняйте только свои видео или материалы, на скачивание которых у вас есть разрешение.",
+        buttons: ["Отмена", "Скачать"],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      return choice.response === 1 ? jobs.enqueue(dir, value) : jobs.list();
+    }
+    return jobs.command(cmd, value);
+  });
   const backupDir = path.join(dataRoot, "backups");
   handle("exportAnimeList", async () => {
     const r = await dialog.showSaveDialog(win, {

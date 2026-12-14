@@ -38,7 +38,7 @@ func makeShortcuts(dir, previous string) error {
 		if base == "" {
 			return fmt.Errorf("shortcut folder unavailable")
 		}
-		if e := makeLink(filepath.Join(base, "ANIKAI 7.0 Beta 6.lnk"), dir, previous); e != nil {
+		if e := makeLink(filepath.Join(base, "ANIKAI 7.0 Beta 7.lnk"), dir, previous); e != nil {
 			return e
 		}
 	}

@@ -192,7 +192,7 @@ func buildOffline(args []string) error {
 		if e != nil {
 			return e
 		}
-		*out = filepath.Join(filepath.Dir(exe), "ANIKAI-7.0-Beta6-Offline-Setup-x64.exe")
+		*out = filepath.Join(filepath.Dir(exe), "ANIKAI-7.0-Beta7-Offline-Setup-x64.exe")
 	}
 	target, e := filepath.Abs(*out)
 	if e != nil {

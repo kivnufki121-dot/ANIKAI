@@ -1,8 +1,8 @@
-# ANIKAI Desktop 7.0.0-beta.6
+# ANIKAI Desktop 7.0.0-beta.7
 
-**[Скачать установщик ANIKAI 7.0.0-beta.6 для Windows 10 и 11 x64](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v7.0.0-beta.6/ANIKAI-7.0.0-beta.6-Offline-Setup-x64.exe)** · [Все файлы](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v7.0.0-beta.6)
+**[Скачать установщик ANIKAI 7.0.0-beta.7 для Windows 10 и 11 x64](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v7.0.0-beta.7/ANIKAI-7.0.0-beta.7-Offline-Setup-x64.exe)** · [Все файлы](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v7.0.0-beta.7)
 
-Отдельные профили с собственными медиатеками, настройками и резервными копиями. В профиле появились календарь активности, серии дней, уровни и годовые итоги.
+Менеджер офлайн-видео с очередью, выбором папки и качества, паузой, докачкой и очисткой просмотренных файлов с подтверждением. В локальных сезонах распознаются номера серий. Поддерживаются разрешённые прямые HTTPS-файлы, потоковые HLS и DASH остаются онлайн.
 
 Перед обновлением сохраните копию медиатеки и закройте приложение, включая трей. Скачайте EXE, выберите папку и нажмите «Установить». В автономную сборку входят Electron, HLS.js и DASH. Интернет нужен для сетевых функций. Цифровая подпись Windows отсутствует.
 

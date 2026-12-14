@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0 Beta 6</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><div id="flash" role="status" hidden></div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0 Beta 7</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><div id="flash" role="status" hidden></div>
 <header>
   <nav class="nav" aria-label="Основное меню">
     <button class="logo" data-view="catalog" aria-label="ANIKAI, на главную">
@@ -36,7 +36,7 @@
         <div id="moreLinks" hidden>
           <button data-view="continue">Продолжить просмотр</button>
           <button data-view="recommendations">Рекомендации</button>
-          <button id="byMood">По настроению</button><button id="popular">Популярное</button>
+          <button id="downloadMenu">Загрузки</button><button id="byMood">По настроению</button><button id="popular">Популярное</button>
           <button id="ongoing">Сейчас выходят</button>
           <button id="libriaOpen">Смотреть онлайн</button>
           <button id="yummyOpen">YummyAnime ↗</button>
@@ -966,7 +966,7 @@
             ><button id="removeSource">Удалить источник</button
             ><button id="resume">Продолжить просмотр</button
             ><button id="localVideo">Локальное видео</button
-            ><button id="localSeason">＋ Локальный сезон</button
+            ><button id="downloadOpen" type="button">Скачать</button><button id="localSeason">＋ Локальный сезон</button
             ><button
               id="fullscreenToggle"
               title="F — полный экран, Esc — выход"
@@ -1073,7 +1073,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 7.0 Beta 6 · метаданные и постеры
+  ANIKAI 7.0 Beta 7 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>
@@ -1391,6 +1391,7 @@
 <dialog id="localSeasonDialog">
   <form id="localSeasonForm" class="sourceform">
     <h2>Добавить локальный сезон</h2>
+    <label><input type="checkbox" checked id="autoEpisode"> Распознать серии из имён файлов, если первая серия равна 1</label>
     <p class="sub">
       Выберите несколько собственных видеофайлов одного сезона. Файлы будут
       отсортированы по имени (числа в естественном порядке), затем назначены
