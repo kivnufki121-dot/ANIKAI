@@ -1,0 +1,4 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const base={reason:'network',attempt:0,enabled:true,remote:true,playing:true};
+test('only transient network errors may reconnect',async()=>{const {reconnectDelay}=await import('../src/media-tools.mjs');for(const status of [undefined,0,408,500,502,503,504])assert.equal(reconnectDelay({...base,status}),2000);for(const status of [200,301,400,401,403,404,429,'503'])assert.equal(reconnectDelay({...base,status}),null)});
+test('reconnect is limited and never applies to paused/local sources',async()=>{const {reconnectDelay}=await import('../src/media-tools.mjs');for(const patch of [{attempt:1},{attempt:2},{enabled:false},{remote:false},{playing:false},{reason:'decode'}])assert.equal(reconnectDelay({...base,...patch}),null);assert.equal(reconnectDelay({...base,reason:'stall'}),2000)});

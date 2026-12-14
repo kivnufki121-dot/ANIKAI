@@ -1,0 +1,8 @@
+node_modules/
+/dist/
+release/
+*.sqlite*
+dist-react/
+bootstrap/offline-template.exe
+*.log
+tests/preview.html

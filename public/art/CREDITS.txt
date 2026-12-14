@@ -1,0 +1,15 @@
+ANIKAI 7.0 Beta 2. Встроенная подборка.
+
+Данные о тайтлах и идентификаторы взяты из Shikimori (https://shikimori.io/api/animes/{id}).
+Постеры {id}.jpg взяты с https://shikimori.io/system/animes/original/{id}.jpg.
+Исключение для 30276.jpg — https://cdn.myanimelist.net/images/anime/12/76049.jpg.
+
+Обложки Kitsu
+32281-banner.jpg  https://media.kitsu.app/anime/cover_images/11614/small.jpg
+40748-banner.jpg  https://media.kitsu.app/anime/cover_images/42765/small.jpg
+16498-banner.jpg  https://media.kitsu.app/anime/cover_images/7442/small.jpg
+1535-banner.jpg   https://media.kitsu.app/anime/cover_images/1376/small.jpg
+5114-banner.jpg   https://media.kitsu.app/anime/cover_images/3936/small.jpg
+
+Все права на иллюстрации и произведения принадлежат их правообладателям.
+Перед публичным распространением проверьте условия использования или замените иллюстрации собственными.

@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "titles": [
+    {
+      "animeId": 20,
+      "title": "Наруто — пример структуры, не готовый источник",
+      "episodes": [
+        {
+          "ordinal": 1,
+          "sources": [
+            {
+              "provider": "Мой разрешённый медиасервер",
+              "studio": "Укажите реальную студию",
+              "type": "hls",
+              "url": "https://example.com/replace-with-authorized-stream.m3u8"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

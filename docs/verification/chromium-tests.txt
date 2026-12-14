@@ -1,0 +1,57 @@
+appearance-rc2-ui.py
+PASS: completed filter (cache/live mock), image upload with img CSP retained, saved wallpaper/avatar after reload, reset, real preview frame on mocked HLS transport, low variant and decoder cleanup.
+
+catalog-beta2-ui.py
+PASS: offline artwork, filters, keyboard search, favorites, history, diagnostics, 14 widths in both navigation modes
+PASS: pagination and scroll position on return, no refetch, visible save error
+
+categories-ui.py
+PASS: category click, combined format/year, pagination, reset, offline state, navigation. API mocked.
+
+direct-ui.py
+PASS: direct boot module, remapped module URLs and real local WebM. Electron protocol/HLS/Windows not tested.
+
+library58-ui.py
+PASS: smart collections, history filters, opt-in backup, backup and list UI with mocked IPC
+
+modal-dismiss-ui.py
+PASS: #settings inside / right click / drag both directions / backdrop drag / backdrop click / Escape
+PASS: #scheduleDialog inside / right click / drag both directions / backdrop drag / backdrop click / Escape
+PASS: #statsDialog inside / right click / drag both directions / backdrop drag / backdrop click / Escape
+PASS: #sourceDialog inside / right click / drag both directions / backdrop drag / backdrop click / Escape
+PASS: #localSeasonDialog inside / right click / drag both directions / backdrop drag / backdrop click / Escape
+PASS: dismissing a filled form does not add a source; no uncaught page errors
+
+multigenre-ui.py
+PASS: multiple genres, exclusion, conflicting selection, pagination, reset. Mocked API.
+
+next7-ui.py
+PASS: 7 beta profile, animated GIF + static fallback, appearance settings survive reload, HLS variant cap/manual override, theater, random and schedule countdown.
+
+performance-ui.py
+PASS: cached page before delayed network; stale response ignored; async image decoding; library batches 60/120/180/181.
+
+player-ui.py
+PASS: real local WebM, custom play/pause, mute, volume, seek, fullscreen controls, speed, subtitle size setting, auto-hide and F shortcut. HLS, Windows and actual subtitle rendering not tested.
+
+premium56-ui.py
+PASS: banner, continue card with episode/time, persisted appearance, sidebar/top nav, reduced motion, detail actions, mobile width
+
+rc3-player-ui.py
+PASS: real WebM, quick-seek bounds, 1.75x saved, buffer readout, rejected awake IPC handled, original hotkeys and preview.
+
+reconnect-ui.py
+PASS: real WebM with mock HLS events: duplicate errors, one reconnect, preserved time and quality, no retry for 403, user cancellation and navigation.
+
+recovery-points-ui.py
+PASS: featured title and linked seasons, catalogue manifest import, studio/speed/subtitle preference, real local playback statistics, collections, accent/sidebar, mock backup/shortcut, actual decoded local frame preview.
+
+smart57-ui.py
+PASS: personal calendar with matched ID, day groups and saved filters, synonym search, weekly statistics, opt-in native reminder preference, recommendations exclude matched season
+
+system59-ui.py
+PASS: tray preference and mocked system pause with real video; independent episode positions, auto-resume, manual and ended watched state, history delete, schedule poster card, relation groups
+
+watch-history-ui.py
+PASS: independent episode positions, auto-resume, manual and ended watched state, history delete, schedule poster card, relation groups
+

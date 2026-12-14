@@ -1,0 +1,30 @@
+name: Windows build and smoke test
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run dist:win -- --publish never
+      - run: node scripts/smoke-win.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ANIKAI-Windows
+          path: |
+            release/*.exe
+            release/smoke-report.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ANIKAI-failed-smoke-report
+          path: release/smoke-report.json
+          if-no-files-found: warn

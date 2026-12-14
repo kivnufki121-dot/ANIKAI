@@ -1,0 +1,1495 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self' https: http: anikai-media:; media-src 'self' https: http: blob: anikai-media:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'"><title>ANIKAI Desktop 7.0 Beta 2</title><link rel="stylesheet" href="./style.css"></head><body><div id="root"><header>
+  <nav class="nav" aria-label="Основное меню">
+    <button class="logo" data-view="catalog" aria-label="ANIKAI, на главную">
+      <svg aria-hidden="true" width="36" height="32" viewBox="0 0 36 32">
+        <path
+          d="M1 28 15 3Q18-1 21 3L35 28H27L18 11 9 28Z"
+          fill="currentColor"
+        />
+        <path d="M15 19 24 24 15 29Z" fill="var(--ink)" /></svg
+      >ANIKAI
+    </button>
+    <div class="nav-links">
+      <button data-view="catalog" class="active" aria-current="page">
+        Каталог
+      </button>
+      <button data-view="library">Медиатека</button>
+      <button data-view="favorites">Избранное</button>
+      <button data-view="history">История</button>
+      <div class="nav-expand">
+        <button id="navMore" aria-controls="moreLinks" aria-expanded="false">
+          Ещё
+          <svg
+            aria-hidden="true"
+            class="icon i-down"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <div id="moreLinks" hidden>
+          <button data-view="continue">Продолжить просмотр</button>
+          <button data-view="recommendations">Рекомендации</button>
+          <button id="popular">Популярное</button>
+          <button id="ongoing">Сейчас выходят</button>
+          <button id="libriaOpen">Смотреть онлайн</button>
+          <button id="yummyOpen">YummyAnime ↗</button>
+          <button id="sidebarToggle">Боковое меню</button>
+          <button id="quitApp">Выйти из ANIKAI</button>
+        </div>
+      </div>
+    </div>
+    <form id="searchForm" role="search" class="search">
+      <button type="submit" aria-label="Найти">
+        <svg
+          aria-hidden="true"
+          class="icon i-search"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0" />
+        </svg>
+      </button>
+      <input
+        id="search"
+        type="search"
+        placeholder="Поиск аниме"
+        aria-label="Поиск аниме"
+        maxlength="200"
+        autocomplete="off"
+        aria-keyshortcuts="Control+k"
+      />
+      <kbd>Ctrl K</kbd>
+    </form>
+    <div class="nav-utils">
+      <button id="scheduleOpen" aria-label="Расписание" title="Расписание">
+        <svg
+          aria-hidden="true"
+          class="icon i-calendar"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"
+          /></svg
+        ><span>Расписание</span>
+      </button>
+      <button id="settingsOpen" aria-label="Настройки" title="Настройки">
+        <svg
+          aria-hidden="true"
+          class="icon i-gear"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M10 2h4l.7 2.4 2 .9 2.3-1.1 2.5 3.6-1.7 1.9.4 2.3 1.9 1.6-1.5 4-2.6-.1-1.6 1.5-.1 2.5-4.3.8L10.6 20l-2.3-.6-2.1 1.3-3.1-3 1.2-2.3-.6-2.2-2.1-1.3.8-4.1 2.6-.3L6.5 6l.1-2.5z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"
+          /></svg
+        ><span>Настройки</span>
+      </button>
+      <button id="statsOpen" title="Мой профиль">
+        <span id="navAvatar" class="avatar-mini" aria-hidden="true">✿</span
+        ><span id="navNickname">Мой профиль</span>
+      </button>
+    </div>
+  </nav>
+</header>
+<div id="saveWarning" role="alert" hidden></div>
+<div class="wrap" id="layoutHint" hidden>
+  <button id="layoutFix" type="button"></button>
+</div>
+<main class="wrap">
+  <section id="catalogView">
+    <section
+      id="hero"
+      class="hero"
+      aria-label="Подборка аниме"
+      aria-roledescription="Карусель"
+    >
+      <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="kicker">
+          <svg
+            aria-hidden="true"
+            class="icon i-spark"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M10 3c.8 5.5 2.5 7.2 8 8-5.5.8-7.2 2.5-8 8-.8-5.5-2.5-7.2-8-8 5.5-.8 7.2-2.5 8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"
+            />
+          </svg>
+          <span id="heroKicker">В центре внимания</span>
+        </div>
+        <h1 id="heroTitle" aria-live="polite"></h1>
+        <div id="heroMeta">
+          <span id="heroScore"
+            ><svg
+              aria-hidden="true"
+              class="icon i-star"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="m12 2 2.9 6.4 7.1.9-5.3 4.9 1.4 7-6.1-3.6-6.1 3.6 1.4-7L2 9.3l7.1-.9z"
+              /></svg
+            ><span></span></span
+          ><span id="heroFacts"></span>
+        </div>
+        <p id="heroCopy"></p>
+        <div id="featuredActions" hidden>
+          <button id="featuredOpen" class="primary">
+            Подробнее
+            <svg
+              aria-hidden="true"
+              class="icon i-arrow"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" />
+            </svg>
+          </button>
+          <button
+            id="featuredFav"
+            title="В избранное"
+            aria-label="В избранное"
+            aria-pressed="false"
+          >
+            <svg
+              aria-hidden="true"
+              class="icon i-heart"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M20.4 5.7C18.2 3.4 14.8 3.6 12 6.6 9.2 3.6 5.8 3.4 3.6 5.7 0 9.4 3 14.1 12 20.5c9-6.4 12-11.1 8.4-14.8Z"
+              />
+            </svg>
+          </button>
+        </div>
+        <button id="browse" class="primary">
+          К каталогу
+          <svg
+            aria-hidden="true"
+            class="icon i-down"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <div id="slideControls">
+        <button id="featuredPrev" aria-label="Предыдущий тайтл">
+          <svg
+            aria-hidden="true"
+            class="icon i-left"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+        <div id="featuredDots"></div>
+        <button id="featuredNext" aria-label="Следующий тайтл">
+          <svg
+            aria-hidden="true"
+            class="icon i-right"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+    <section id="homeContinue" class="home-continue" hidden>
+      <div class="section">
+        <h2>Продолжить просмотр</h2>
+        <button id="homeContinueAll" type="button">Все серии →</button>
+      </div>
+      <div id="homeContinueRows" class="continue-grid"></div>
+    </section>
+    <div class="section" id="catalogHeading">
+      <div class="catalog-label">
+        <h2 id="heading">Каталог аниме</h2>
+        <span id="resultCount" aria-label="На странице"></span>
+      </div>
+      <div id="catalogStatus" class="status" role="status"></div>
+      <button
+        id="randomAnime"
+        type="button"
+        disabled
+        title="Случайный тайтл из подборки"
+      >
+        <svg
+          aria-hidden="true"
+          class="icon i-shuffle"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M3 6h2c5 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1.5 4-3M14 9c1.5-2 2-3 4-3h3m-3-3 3 3-3 3"
+          />
+        </svg>
+        Случайный тайтл
+      </button>
+    </div>
+    <div class="filters" id="filters">
+      <select id="provider" aria-label="Источник каталога">
+        <option value="all" selected>Все каталоги</option>
+        <option value="shiki">Shikimori · весь каталог</option>
+        <option value="libria">AniLiberty · с видео</option></select
+      ><select id="sort" aria-label="Сортировка">
+        <option value="popularity">Популярное</option>
+        <option value="ranked">По рейтингу</option>
+        <option value="aired_on">По дате выхода</option>
+        <option value="name">По названию</option></select
+      ><select id="kind" aria-label="Формат">
+        <option value="">Все форматы</option>
+        <option value="tv">Сериалы</option>
+        <option value="movie">Фильмы</option>
+        <option value="ova">OVA</option>
+        <option value="ona">ONA</option>
+        <option value="special">Спецвыпуски</option></select
+      ><select id="state" aria-label="Статус">
+        <option value="">Все статусы</option>
+        <option value="ongoing">Онгоинги</option>
+        <option value="released">Завершённые</option>
+        <option value="anons">Анонсы</option></select
+      ><input
+        id="year"
+        type="number"
+        step="1"
+        min="1900"
+        max="2100"
+        placeholder="Год"
+        aria-label="Год выпуска"
+      /><select
+        id="genre"
+        aria-label="Быстрый выбор одного жанра"
+        title="Быстрый выбор сбрасывает остальные жанры"
+      >
+        <option value="">Все жанры</option>
+        <option value="action">Экшен</option>
+        <option value="adventure">Приключения</option>
+        <option value="comedy">Комедия</option>
+        <option value="romance">Романтика</option>
+        <option value="drama">Драма</option>
+        <option value="fantasy">Фэнтези</option>
+        <option value="scifi">Фантастика</option>
+        <option value="mystery">Детектив</option>
+        <option value="horror">Ужасы</option>
+        <option value="thriller">Триллер</option>
+        <option value="school">Школа</option>
+        <option value="slice">Повседневность</option>
+        <option value="sports">Спорт</option>
+        <option value="isekai">Исекай</option>
+        <option value="supernatural">Сверхъестественное</option>
+        <option value="mecha">Меха</option>
+        <option value="historical">Исторический</option>
+        <option value="psychological">Психологическое</option>
+        <option value="music">Музыка</option>
+        <option value="martial">Боевые искусства</option>
+        <option value="mystic">Мистика</option>
+        <option value="samurai">Самураи</option>
+        <option value="magic">Магия</option>
+        <option value="demons">Демоны</option>
+        <option value="vampires">Вампиры</option>
+        <option value="cyberpunk">Киберпанк</option>
+        <option value="postapocalyptic">Постапокалипсис</option>
+        <option value="military">Военное</option>
+        <option value="shounen">Сёнэн</option>
+        <option value="seinen">Сэйнэн</option>
+        <option value="shoujo">Сёдзё</option>
+        <option value="josei">Дзёсэй</option>
+        <option value="chinese">Китайская анимация</option></select
+      ><label class="field studio-page"
+        ><select
+          title="Студия на текущей странице"
+          id="studioPage"
+          aria-label="Студия на текущей странице"
+        >
+          <option value="">Все студии</option>
+        </select></label
+      ><button
+        id="categoriesOpen"
+        aria-expanded="false"
+        aria-controls="categoriesPanel"
+      >
+        <svg
+          aria-hidden="true"
+          class="icon i-filters"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0m7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"
+          />
+        </svg>
+        <span>Категории</span>
+      </button>
+      <button
+        id="resetFilters"
+        type="button"
+        title="Сбросить фильтры и поиск"
+        aria-label="Сбросить фильтры и поиск"
+      >
+        <svg
+          aria-hidden="true"
+          class="icon i-reset"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3.5 11a8.6 8.6 0 1 1 1.3 6M3 5v6h6" />
+        </svg>
+      </button>
+    </div>
+    <section
+      hidden
+      id="categoriesPanel"
+      class="categories-panel"
+      aria-label="Категории аниме"
+    >
+      <div class="category-heading">
+        <h3>Категории</h3>
+        <button id="categoriesClose" aria-label="Свернуть категории">
+          <svg
+            aria-hidden="true"
+            class="icon i-close"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 6l12 12M6 18 18 6" />
+          </svg></button
+        ><span>Выберите несколько жанров или исключите ненужные</span>
+      </div>
+      <div class="genre-toolbar">
+        <label for="genreMode">Действие:</label
+        ><select id="genreMode">
+          <option value="include">Включать</option>
+          <option value="exclude">Исключать</option></select
+        ><span id="genreSummary" role="status">Все жанры</span>
+      </div>
+      <div class="status-pills" aria-label="Статус выхода">
+        <button type="button" data-release-state="">Все статусы</button
+        ><button type="button" data-release-state="ongoing">
+          Сейчас выходят</button
+        ><button type="button" data-release-state="released">Завершённые</button
+        ><button type="button" data-release-state="anons">Анонсы</button>
+      </div>
+      <div class="category-chips">
+        <button
+          type="button"
+          class="category-chip active"
+          data-genre=""
+          aria-pressed="true"
+        >
+          Все жанры</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="action"
+          aria-pressed="false"
+        >
+          Экшен</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="adventure"
+          aria-pressed="false"
+        >
+          Приключения</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="comedy"
+          aria-pressed="false"
+        >
+          Комедия</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="romance"
+          aria-pressed="false"
+        >
+          Романтика</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="drama"
+          aria-pressed="false"
+        >
+          Драма</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="fantasy"
+          aria-pressed="false"
+        >
+          Фэнтези</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="scifi"
+          aria-pressed="false"
+        >
+          Фантастика</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="mystery"
+          aria-pressed="false"
+        >
+          Детектив</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="horror"
+          aria-pressed="false"
+        >
+          Ужасы</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="thriller"
+          aria-pressed="false"
+        >
+          Триллер</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="school"
+          aria-pressed="false"
+        >
+          Школа</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="slice"
+          aria-pressed="false"
+        >
+          Повседневность</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="sports"
+          aria-pressed="false"
+        >
+          Спорт</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="isekai"
+          aria-pressed="false"
+        >
+          Исекай</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="supernatural"
+          aria-pressed="false"
+        >
+          Сверхъестественное</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="mecha"
+          aria-pressed="false"
+        >
+          Меха</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="historical"
+          aria-pressed="false"
+        >
+          Исторический</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="psychological"
+          aria-pressed="false"
+        >
+          Психологическое</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="music"
+          aria-pressed="false"
+        >
+          Музыка</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="martial"
+          aria-pressed="false"
+        >
+          Боевые искусства</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="mystic"
+          aria-pressed="false"
+        >
+          Мистика</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="samurai"
+          aria-pressed="false"
+        >
+          Самураи</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="magic"
+          aria-pressed="false"
+        >
+          Магия</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="demons"
+          aria-pressed="false"
+        >
+          Демоны</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="vampires"
+          aria-pressed="false"
+        >
+          Вампиры</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="cyberpunk"
+          aria-pressed="false"
+        >
+          Киберпанк</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="postapocalyptic"
+          aria-pressed="false"
+        >
+          Постапокалипсис</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="military"
+          aria-pressed="false"
+        >
+          Военное</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="shounen"
+          aria-pressed="false"
+        >
+          Сёнэн</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="seinen"
+          aria-pressed="false"
+        >
+          Сэйнэн</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="shoujo"
+          aria-pressed="false"
+        >
+          Сёдзё</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="josei"
+          aria-pressed="false"
+        >
+          Дзёсэй</button
+        ><button
+          type="button"
+          class="category-chip"
+          data-genre="chinese"
+          aria-pressed="false"
+        >
+          Китайская анимация
+        </button>
+      </div>
+    </section>
+    <div id="libraryFilters" class="filters library-filters" hidden>
+      <label
+        >Статус
+        <select id="libraryFilter">
+          <option value="all">Все тайтлы</option>
+          <option>Смотрю</option>
+          <option>Просмотрено</option>
+          <option>Запланировано</option>
+          <option>Отложено</option>
+          <option>Брошено</option>
+        </select></label
+      ><label
+        >Сортировка
+        <select id="librarySort">
+          <option value="recent">Недавние</option>
+          <option value="rating">Моя оценка</option>
+          <option value="name">Название</option>
+        </select></label
+      ><label
+        >Умная коллекция
+        <select id="smartCollection">
+          <option value="all">Все</option>
+          <option value="unstarted">Ещё не начаты</option>
+          <option value="active">Смотрю с прогрессом</option>
+          <option value="top">Моя оценка 8–10</option>
+          <option value="favorite">В избранном</option>
+        </select></label
+      >
+    </div>
+    <div id="historyFilters" class="filters library-filters" hidden>
+      <label
+        >Период
+        <select id="historyPeriod">
+          <option value="all">Всё время</option>
+          <option value="7">7 дней</option>
+          <option value="30">30 дней</option>
+        </select></label
+      ><label
+        >Прогресс
+        <select id="historyProgress">
+          <option value="all">Все записи</option>
+          <option value="unfinished">Незавершённая серия</option>
+          <option value="watched">Есть просмотренные серии</option>
+        </select></label
+      >
+    </div>
+    <div id="cards" class="grid"></div>
+    <div class="pager" id="pager">
+      <button id="reloadCatalog">Обновить</button
+      ><button id="prev">← Назад</button><span id="pageLabel">1</span
+      ><button id="next">Далее →</button>
+    </div>
+  </section>
+  <section id="detailView" hidden>
+    <button class="back" id="back">← К списку</button>
+    <div id="detailTop" class="detailtop"></div>
+    <section id="relatedPanel" class="panel" hidden>
+      <h3>Связанные тайтлы</h3>
+      <p class="sub" id="relatedStatus"></p>
+      <div id="relatedRows" class="smallbuttons"></div>
+    </section>
+    <div class="watchgrid">
+      <div>
+        <div class="panel">
+          <div id="playerStage" class="player-stage">
+            <div class="screen" id="playerScreen">
+              <video
+                id="video"
+                controls
+                playsinline
+                preload="metadata"
+                tabindex="0"
+                aria-label="Видеоплеер"
+              ></video>
+              <div id="playerChrome" class="player-chrome" hidden>
+                <div class="player-top">
+                  <span id="playerTitle"></span
+                  ><span class="player-readout"
+                    ><span id="playerResolution"></span
+                    ><span id="playerBufferInfo"></span
+                  ></span>
+                </div>
+                <div class="player-bottom">
+                  <button type="button" id="playerSkip" hidden>
+                    Пропустить
+                  </button>
+                  <div class="player-timeline">
+                    <div id="seekPreview" class="seek-preview" hidden>
+                      <canvas
+                        id="seekCanvas"
+                        width="160"
+                        height="90"
+                        hidden
+                      ></canvas
+                      ><span id="seekPreviewTime"></span>
+                    </div>
+                    <span id="playerBuffered" aria-hidden="true"></span
+                    ><input
+                      id="playerSeek"
+                      type="range"
+                      min="0"
+                      max="1000"
+                      step="1"
+                      value="0"
+                      aria-label="Позиция видео"
+                      disabled
+                    />
+                  </div>
+                  <div class="player-bar">
+                    <button
+                      type="button"
+                      id="playerPlay"
+                      aria-label="Воспроизвести"
+                      title="Воспроизвести / пауза"
+                    >
+                      ▶</button
+                    ><button
+                      type="button"
+                      id="playerBack10"
+                      aria-label="Назад 10 секунд"
+                      title="Назад 10 секунд"
+                    >
+                      −10</button
+                    ><button
+                      type="button"
+                      id="playerForward10"
+                      aria-label="Вперёд 10 секунд"
+                      title="Вперёд 10 секунд"
+                    >
+                      +10</button
+                    ><button
+                      type="button"
+                      id="playerMute"
+                      aria-label="Выключить звук"
+                      title="Звук"
+                    >
+                      🔊</button
+                    ><input
+                      id="playerVolume"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value="1"
+                      aria-label="Громкость"
+                    /><span id="playerTime">0:00 / —</span
+                    ><span class="player-spacer"></span
+                    ><button
+                      id="playerTheater"
+                      type="button"
+                      aria-pressed="false"
+                      title="Режим кинотеатра"
+                      aria-label="Режим кинотеатра"
+                    >
+                      ▰</button
+                    ><button
+                      type="button"
+                      id="playerOptions"
+                      aria-label="Настройки воспроизведения"
+                      aria-expanded="false"
+                      title="Озвучка, качество, скорость, субтитры"
+                    >
+                      ⚙</button
+                    ><button
+                      type="button"
+                      id="playerNext"
+                      aria-label="Следующая серия"
+                      title="Следующая серия"
+                    >
+                      ⏭</button
+                    ><button
+                      type="button"
+                      id="playerPip"
+                      aria-label="Картинка в картинке"
+                      title="Картинка в картинке"
+                    >
+                      ▣</button
+                    ><button
+                      type="button"
+                      id="playerFull"
+                      aria-label="На весь экран"
+                      title="На весь экран"
+                    >
+                      ⛶
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div id="overlay" class="overlay">
+                <div class="playicon">▷</div>
+                <strong>Выберите источник видео</strong
+                ><span class="sub"
+                  >Для этой серии пока нет подключённого потока.</span
+                ><button id="addOverlay" class="primary">
+                  Добавить источник
+                </button>
+              </div>
+            </div>
+            <div class="controls" id="playerOptionsPanel">
+              <label>Озвучка / источник<select id="dub"></select></label
+              ><label
+                >Качество видео<select id="quality">
+                  <option value="-1">Авто</option>
+                </select></label
+              ><label>Аудиодорожка потока<select id="audio"></select></label
+              ><label
+                >Скорость<select id="speed">
+                  <option value="0.25">0,25×</option>
+                  <option value="0.5">0,5×</option>
+                  <option value="0.75">0,75×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.25">1,25×</option>
+                  <option value="1.5">1,5×</option>
+                  <option value="1.75">1,75×</option>
+                  <option value="2">2×</option>
+                </select></label
+              ><label class="field"
+                >Субтитры потока<select id="subs">
+                  <option value="-1">Выкл.</option>
+                </select></label
+              ><label
+                >Размер субтитров<select id="captionSize">
+                  <option value="normal">Обычный</option>
+                  <option value="large">Крупный</option>
+                  <option value="small">Мелкий</option>
+                </select></label
+              ><label
+                >Цвет субтитров<select id="captionColor">
+                  <option value="white">Белый</option>
+                  <option value="yellow">Жёлтый</option>
+                  <option value="cyan">Голубой</option>
+                </select></label
+              >
+            </div>
+          </div>
+          <div id="playerStatus" class="status" role="status"></div>
+          <section class="panel" id="sourceCheckPanel">
+            <div class="smallbuttons">
+              <button id="sourceCheck" type="button">
+                Проверить источники серии</button
+              ><button id="sourceCheckMore" type="button" hidden>
+                Следующие 12
+              </button>
+            </div>
+            <p class="sub" id="sourceCheckStatus" role="status">
+              Проверка начала потока не подтверждает воспроизведение или наличие
+              всех разрешений.
+            </p>
+            <div
+              id="sourceCheckRows"
+              style="display: grid; gap: 6px"
+              hidden
+            ></div>
+          </section>
+          <div class="smallbuttons">
+            <button id="skipSegment" hidden>Пропустить</button
+            ><button id="importProvider">＋ Импорт серии / сезона</button
+            ><input
+              id="providerFile"
+              type="file"
+              accept="application/json,.json"
+              hidden
+            /><button id="retryVideo" disabled>Повторить подключение</button
+            ><button id="lowerQuality" disabled>Качество ниже</button
+            ><button id="addSource">＋ Источник</button
+            ><button id="removeSource">Удалить источник</button
+            ><button id="resume">Продолжить просмотр</button
+            ><button id="localVideo">Локальное видео</button
+            ><button id="localSeason">＋ Локальный сезон</button
+            ><button
+              id="fullscreenToggle"
+              title="F — полный экран, Esc — выход"
+            >
+              ⛶ На весь экран</button
+            ><button id="pip">Картинка в картинке</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-top: 16px">
+          <h3>Где смотреть</h3>
+          <p class="sub">
+            Проверьте наличие тайтла и русской озвучки на официальной платформе.
+            Ссылка не подтверждает наличие серии.
+          </p>
+          <button id="providerCatalogueOpen">Импорт каталога источников</button
+          ><input
+            id="providerCatalogueFile"
+            type="file"
+            accept="application/json,.json"
+            hidden
+          />
+          <p id="providerCatalogueStatus" class="sub"></p>
+          <section class="panel">
+            <h3>Менеджер источников</h3>
+            <p class="sub" id="providerOverview" role="status"></p>
+            <div id="providerOverviewRows"></div>
+            <p class="sub">
+              AniLiberty — встроенный источник видео. Shikimori — метаданные и
+              официальные ссылки. Другие студии появятся здесь только после
+              подключения их источников.
+            </p>
+            <details open>
+              <summary>Дополнительные каталоги студий по HTTPS</summary>
+              <p class="sub">
+                Подключайте только JSON-каталоги, предоставленные студией или
+                правообладателем для использования в стороннем плеере. Версия 3.
+                Сопоставление по точному ID сезона.
+              </p>
+              <label
+                >Адрес каталога
+                <input
+                  id="feedUrl"
+                  type="url"
+                  placeholder="https://…/catalog.json"
+                  maxlength="1500"
+              /></label>
+              <div class="smallbuttons">
+                <button id="feedSync">Подключить / обновить</button
+                ><button id="feedRemove">Отключить выбранный каталог</button>
+              </div>
+              <div class="smallbuttons">
+                <button id="feedSyncAll" type="button">
+                  Обновить все каталоги
+                </button>
+              </div>
+              <label
+                ><input id="autoProviderFeeds" type="checkbox" /> Автообновление
+                подключённых каталогов (раз в 6 часов, вне просмотра)</label
+              >
+              <div id="feedResults" aria-live="polite"></div>
+              <label
+                >Подключённые каталоги
+                <select id="feedList">
+                  <option value="">Выберите каталог</option>
+                </select></label
+              >
+              <p class="sub" id="feedStatus" role="status"></p>
+            </details>
+          </section>
+          <section id="officialPanel" class="panel" hidden>
+            <h3>Официальные страницы просмотра</h3>
+            <p class="sub" id="officialStatus" role="status"></p>
+            <div id="officialRows" class="smallbuttons"></div>
+            <p class="sub">
+              Ссылки из Shikimori. Озвучки, доступность и качество определяет
+              площадка; открытие во внешнем браузере.
+            </p>
+          </section>
+          <button id="findLibria" class="primary">Найти в AniLiberty</button>
+          <button id="yummyDetail" class="primary">Открыть YummyAnime ↗</button>
+          <p class="sub">
+            Для веб-плееров выбор озвучки и качества выполняется на сайте.
+          </p>
+          <a id="official" target="_blank" rel="noopener noreferrer"
+            >Поиск на Crunchyroll ↗</a
+          >
+        </div>
+      </div>
+      <aside class="panel">
+        <h3 id="episodeTitle">Серии</h3>
+        <div id="episodes" class="episodes"></div>
+        <p class="sub">Зелёный — просмотрено · жёлтый — начато</p>
+        <button id="markWatched" type="button">
+          Отметить серию просмотренной
+        </button>
+        <p class="sub" id="epInfo"></p>
+        <div class="smallbuttons">
+          <button id="prevEp">← Серия</button
+          ><button id="nextEp">Серия →</button>
+        </div>
+        <p class="sub">Прогресс сохраняется на этом устройстве.</p>
+      </aside>
+    </div>
+  </section>
+</main>
+<footer>
+  ANIKAI 7.0 Beta 2 · метаданные и постеры
+  <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
+  обложки Kitsu · видео AniLiberty и ваши источники
+</footer>
+<dialog id="sourceDialog">
+  <form id="sourceForm" class="sourceform">
+    <div id="sourceAlert" role="alert" hidden></div>
+    <h2 style="margin: 0">Добавить видео</h2>
+    <p class="sub" style="margin: 0">
+      Добавьте прямой URL разрешённого HLS (.m3u8), MPEG-DASH (.mpd) или MP4.
+      Для каждой озвучки можно сохранить отдельный источник. Качество HLS
+      определяется самим потоком.
+    </p>
+    <label class="field"
+      >Название озвучки<input
+        id="sourceName"
+        required
+        maxlength="80"
+        placeholder="Например: Русский дубляж" /></label
+    ><label class="field"
+      >URL видео<input
+        id="sourceUrl"
+        type="url"
+        required
+        placeholder="https://…/video.m3u8" /></label
+    ><label class="field"
+      >Тип потока<select id="sourceType">
+        <option value="auto">Определить автоматически</option>
+        <option value="hls">HLS / M3U8</option>
+        <option value="dash">MPEG-DASH / MPD</option>
+        <option value="file">MP4 / обычное видео</option>
+      </select></label
+    >
+    <div class="smallbuttons">
+      <button class="primary" type="submit">Сохранить</button
+      ><button id="cancelSource" type="button">Отмена</button>
+    </div>
+    <span class="sub">Ссылки сохраняются на этом устройстве.</span>
+  </form>
+</dialog>
+<dialog id="settings">
+  <form method="dialog" class="sourceform">
+    <div class="settings-top">
+      <div>
+        <h2>Настройки</h2>
+        <button aria-label="Закрыть настройки">
+          <svg
+            aria-hidden="true"
+            class="icon i-close"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 6l12 12M6 18 18 6" />
+          </svg>
+        </button>
+      </div>
+      <div class="jump-links">
+        <button type="button" data-jump="appearanceSection">Оформление</button>
+        <button type="button" data-jump="playerSection">Плеер</button
+        ><button type="button" data-jump="dataSection">Данные</button
+        ><button type="button" data-jump="checkSection">Диагностика</button>
+        <button type="button" data-jump="systemSection">Система</button>
+      </div>
+    </div>
+    <section class="appearance-box" id="appearanceSection">
+      <h3>Оформление</h3>
+      <label class="field"
+        >Непрозрачность панелей на своих обоях
+        <input
+          id="panelOpacity"
+          type="range"
+          min="75"
+          max="100"
+          value="94"
+        /><output id="panelOpacityValue">94%</output></label
+      ><label
+        ><input id="lowPower" type="checkbox" /> Облегчённый режим (меньше
+        карточек, без эффектов и удалённого предпросмотра)</label
+      ><label><input id="animeStyle" type="checkbox" /> Аниме-оформление</label>
+      <div id="wallpaperPreview" class="wallpaper-preview">Мои обои</div>
+      <div class="smallbuttons">
+        <button id="wallpaperChoose" type="button">Выбрать обои</button
+        ><button id="wallpaperReset" type="button">Убрать обои</button>
+      </div>
+      <input
+        id="wallpaperFile"
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        hidden
+      /><label class="field"
+        >Затемнение фона
+        <input
+          id="wallpaperDim"
+          type="range"
+          min="20"
+          max="90"
+          value="55"
+          step="5"
+        /><output id="wallpaperDimValue">55%</output></label
+      >
+      <p class="sub" id="appearanceStatus" role="status">
+        PNG, JPG, WebP · до 20 МБ; GIF · до 2 МБ
+      </p>
+    </section>
+    <label class="field"
+      >Тема<select id="theme">
+        <option value="dark">Тёмная</option>
+        <option value="amoled">AMOLED</option>
+        <option value="light">Светлая</option>
+      </select></label
+    ><label class="field"
+      >Акцент<select id="accentTheme">
+        <option value="violet">Фиолетовый</option>
+        <option value="ocean">Океан</option>
+        <option value="rose">Розовый</option>
+        <option value="mint">Мятный</option>
+        <option value="amber">Янтарный</option>
+        <option value="sakura">Сакура</option>
+        <option value="slate">Серебристый</option>
+      </select></label
+    ><label class="field"
+      >Размер карточек<select id="cardDensity">
+        <option value="normal">Обычный</option>
+        <option value="compact">Компактный</option>
+        <option value="large">Крупный</option>
+      </select></label
+    ><label
+      ><input id="homeBanner" type="checkbox" /> Показывать главный
+      баннер</label
+    ><label
+      ><input id="homeResume" type="checkbox" /> Показывать продолжение
+      просмотра на главной</label
+    ><label
+      ><input id="reduceMotion" type="checkbox" /> Отключить анимации</label
+    ><label><input id="sidebarMode" type="checkbox" /> Боковое меню</label>
+    <h3 id="playerSection">Воспроизведение</h3>
+    <label
+      ><input id="autoSkipEnding" type="checkbox" /> Пропускать эндинг по
+      таймкодам</label
+    ><label
+      ><input id="releaseReminder" type="checkbox" /> Напоминать о выходе серий
+      при открытии приложения</label
+    ><label
+      ><input id="nativeReminder" type="checkbox" /> Системные уведомления
+      Windows (при включённых напоминаниях)</label
+    ><label class="field"
+      >Предпочтительная озвучка<input
+        id="preferredDub"
+        placeholder="Например: Русский дубляж" /></label
+    ><label class="field"
+      >Предпочтительное качество<select id="preferredQuality">
+        <option value="0">Авто</option>
+        <option value="360">360p</option>
+        <option value="480">480p</option>
+        <option value="720">720p</option>
+        <option value="1080">1080p</option>
+        <option value="1440">1440p</option>
+        <option value="2160">2160p</option>
+      </select></label
+    ><label
+      ><input id="autoNext" type="checkbox" /> Автоматически следующая
+      серия</label
+    ><label
+      ><input id="autoReserve" type="checkbox" /> Резервный источник при
+      ошибке</label
+    ><label
+      ><input id="autoReconnect" type="checkbox" /> Повторное подключение при
+      сетевом сбое</label
+    ><label
+      ><input id="autoSkip" type="checkbox" /> Пропускать опенинг по
+      таймкодам</label
+    ><label
+      ><input id="autoPlay" type="checkbox" /> Автоматически
+      воспроизводить</label
+    >
+    <h3>Качество и буферизация</h3>
+    <label class="field"
+      >Предел автоматического качества<select id="autoQualityCap">
+        <option value="0">Без ограничения</option>
+        <option value="360">360p</option>
+        <option value="480">480p</option>
+        <option value="720">720p</option>
+        <option value="1080">1080p</option>
+        <option value="1440">1440p</option>
+        <option value="2160">2160p</option>
+      </select></label
+    >
+    <p class="sub">
+      Для HLS: при ручном выборе качества ограничение не применяется. Для
+      отдельных видеоссылок выбирается подходящее качество при запуске.
+    </p>
+    <label
+      ><input id="carryPosition" type="checkbox" /> При смене озвучки переносить
+      текущий таймкод, если нет сохранённого (синхронизация может
+      различаться)</label
+    ><label class="field"
+      >Буфер HLS<select id="bufferProfile">
+        <option value="balanced">Сбалансированный</option>
+        <option value="economy">Экономия памяти</option>
+        <option value="stable">Больше буфера</option>
+      </select></label
+    ><label
+      ><input id="hlsPreview" type="checkbox" /> Кадры HLS при наведении
+      (дополнительный трафик)</label
+    ><label
+      ><input id="remotePreview" type="checkbox" /> Предпросмотр прямых
+      HTTPS-видео (если сервер разрешает; расходует трафик)</label
+    >
+    <details>
+      <summary>Горячие клавиши</summary>
+      <p class="sub">
+        Физические клавиши, независимо от раскладки. F11 и Esc не
+        переназначаются.
+      </p>
+      <div id="hotkeyRows"></div>
+      <button id="hotkeyReset" type="button">Сбросить клавиши</button>
+    </details>
+    <p id="hotkeyStatus" class="sub" role="status"></p>
+    <h3 id="dataSection">Медиатека и резервные копии</h3>
+    <div class="smallbuttons">
+      <button id="desktopShortcut" type="button">
+        Создать ярлык на рабочем столе</button
+      ><button id="backupNative" type="button">Сохранить копию</button
+      ><button id="exportData" type="button">Экспорт данных</button
+      ><button id="importData" type="button">Импорт данных</button
+      ><button id="recoveryRefresh" type="button">Точки восстановления</button
+      ><button id="clearHistory" type="button">Очистить историю</button>
+    </div>
+    <h3>Список аниме</h3>
+    <div class="smallbuttons">
+      <button id="exportList" type="button">Экспорт списка</button
+      ><button id="importList" type="button">Добавить из списка</button>
+    </div>
+    <input id="listFile" type="file" accept="application/json" hidden />
+    <p class="sub">
+      Импорт добавляет только новые тайтлы, их статусы и оценки.
+    </p>
+    <h3>Автоматические копии</h3>
+    <label class="field"
+      ><input id="autoBackup" type="checkbox" /> Ежедневная локальная резервная
+      копия (до 7 файлов)</label
+    >
+    <div class="smallbuttons">
+      <button id="backupNow" type="button">Создать сегодняшнюю копию</button
+      ><button id="backupFolder" type="button">Открыть папку копий</button>
+    </div>
+    <p id="autoBackupStatus" class="sub" role="status">
+      Локальные видеофайлы не копируются.
+    </p>
+    <div id="recoveryPanel" hidden>
+      <p>
+        До трёх последних локальных состояний медиатеки. Перед импортом
+        создаётся точка восстановления.
+      </p>
+      <div id="recoveryRows" class="smallbuttons"></div>
+    </div>
+    <input id="importFile" type="file" accept="application/json" hidden />
+    <h3 id="checkSection">Диагностика</h3>
+    <div class="smallbuttons demo-tests">
+      <button id="offlineDemo" type="button">Видео WebM</button
+      ><button id="offlineHls" type="button">HLS офлайн</button
+      ><button id="offlineDash" type="button">DASH офлайн</button
+      ><button id="demoOpen" type="button">HLS онлайн</button>
+    </div>
+    <button id="checkRuntime" type="button">Проверить приложение</button>
+    <button id="diagnostics" type="button">Проверить источники</button>
+    <button id="checkEpisodes" type="button">Проверить серии AniLiberty</button>
+    <button id="clearCatalogCache" type="button">Очистить кэш каталога</button
+    ><button id="saveReport" type="button">Сохранить отчёт диагностики</button>
+    <p
+      id="diagnosticsResult"
+      class="sub"
+      role="status"
+      style="white-space: pre-wrap"
+    ></p>
+    <h3 id="systemSection">Система</h3>
+    <label
+      ><input id="closeToTray" type="checkbox" /> При закрытии окна сворачивать
+      ANIKAI в трей (Windows)</label
+    >
+    <p class="sub">
+      Видео при этом ставится на паузу. Для полного выхода выберите «Выйти» в
+      меню трея или приложения.
+    </p>
+    <h3>Проверка обновлений</h3>
+    <p class="sub">
+      Укажи доверенный репозиторий проекта. Автоматическая установка отключена
+      до появления подписанного канала релизов.
+    </p>
+    <label class="field"
+      >GitHub-репозиторий<input
+        id="updateRepo"
+        placeholder="owner/ANIKAI"
+        maxlength="140" /></label
+    ><label
+      ><input id="autoUpdateCheck" type="checkbox" /> Проверять новые версии при
+      запуске</label
+    >
+    <div class="smallbuttons">
+      <button id="updateCheck" type="button">Проверить обновления</button
+      ><button id="updateOpen" type="button" hidden>Открыть релиз ↗</button>
+    </div>
+    <p id="updateStatus" class="sub" role="status"></p>
+    <p id="settingsStatus" class="sub" role="status"></p>
+    <button class="primary">Закрыть</button>
+  </form>
+</dialog>
+<dialog id="localSeasonDialog">
+  <form id="localSeasonForm" class="sourceform">
+    <h2>Добавить локальный сезон</h2>
+    <p class="sub">
+      Выберите несколько собственных видеофайлов одного сезона. Файлы будут
+      отсортированы по имени (числа в естественном порядке), затем назначены
+      последовательным сериям. Перед сохранением проверьте соответствие.
+    </p>
+    <label class="field"
+      >Первая серия<input
+        id="localStart"
+        type="number"
+        min="1"
+        max="10000"
+        required /></label
+    ><label class="field"
+      >Название озвучки<input
+        id="localStudio"
+        maxlength="80"
+        required
+        placeholder="Например: Русский дубляж"
+    /></label>
+    <div class="smallbuttons">
+      <button class="primary" type="submit">Выбрать файлы</button
+      ><button id="cancelLocalSeason" type="button">Отмена</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="scheduleDialog">
+  <form method="dialog" class="sourceform">
+    <h2>Расписание выхода серий</h2>
+    <p class="sub">
+      Shikimori · предполагаемая дата выхода оригинала, не дата русской озвучки.
+      Время вашего компьютера.
+    </p>
+    <label
+      ><input id="scheduleFavorites" type="checkbox" /> Только избранное и
+      активная медиатека</label
+    ><label class="field"
+      >Период<select id="schedulePeriod">
+        <option value="all">Все даты</option>
+        <option value="today">Сегодня</option>
+        <option value="week">Ближайшие 7 календарных дней</option>
+      </select></label
+    ><button id="scheduleRefresh" type="button">Обновить</button>
+    <p id="scheduleStatus" role="status" class="sub"></p>
+    <div
+      id="scheduleRows"
+      style="display: grid; gap: 8px; max-height: 55vh; overflow: auto"
+    ></div>
+    <button>Закрыть</button>
+  </form>
+</dialog>
+<dialog id="statsDialog">
+  <form method="dialog" class="sourceform">
+    <div class="profile-heading" id="profileCover">
+      <div id="profileAvatar" class="profile-avatar" aria-label="Аватар">✿</div>
+      <div>
+        <div class="kicker">ANIKAI / МОЙ ПРОФИЛЬ</div>
+        <h2 id="profileName">Мой профиль</h2>
+        <p class="sub">Локальный профиль</p>
+      </div>
+    </div>
+    <div
+      id="avatarChoices"
+      class="avatar-choices"
+      aria-label="Готовые аватары"
+    ></div>
+    <div class="smallbuttons">
+      <button id="avatarChoose" type="button">Загрузить свой аватар</button
+      ><button id="avatarReset" type="button">Сбросить аватар</button>
+    </div>
+    <input
+      id="avatarFile"
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      hidden
+    />
+    <p id="avatarStatus" class="sub" role="status"></p>
+    <p class="sub">
+      Статистика учитывает фактическое время просмотра начиная с версии 5.1, без
+      перемоток и пауз.
+    </p>
+    <label class="field"
+      >Никнейм<input
+        id="profileNickname"
+        maxlength="40"
+        placeholder="Мой профиль"
+    /></label>
+    <div class="smallbuttons">
+      <button type="button" id="profileCoverChoose">Обложка профиля</button
+      ><button type="button" id="profileCoverReset">Сбросить обложку</button>
+    </div>
+    <input
+      id="profileCoverFile"
+      type="file"
+      accept="image/png,image/jpeg,image/webp"
+      hidden
+    />
+    <p id="profileCoverStatus" class="sub" role="status"></p>
+    <h3>Достижения</h3>
+    <div id="achievements" class="achievement-grid"></div>
+    <div id="statsSummary" class="stats-grid"></div>
+    <h3>Жанры и озвучки</h3>
+    <div id="statsGenres"></div>
+    <div id="statsStudios"></div>
+    <h3>Активность за 28 дней</h3>
+    <div id="activityGrid" class="activity-grid"></div>
+    <h3>Коллекции</h3>
+    <div class="smallbuttons">
+      <input
+        id="collectionName"
+        maxlength="60"
+        placeholder="Название коллекции"
+      /><button id="collectionCreate" type="button">Создать</button>
+    </div>
+    <div id="collectionRows"></div>
+    <p id="statsStatus" class="sub" role="status"></p>
+    <button>Закрыть</button>
+  </form>
+</dialog>
+<div id="releaseToast" class="release-toast" role="status" hidden>
+  <span id="releaseToastText"></span
+  ><button id="releaseToastOpen">Расписание</button
+  ><button id="releaseToastClose">Закрыть</button>
+</div>
+</div><script src="./hls.min.js"></script><script type="module" src="./boot.mjs"></script></body></html>

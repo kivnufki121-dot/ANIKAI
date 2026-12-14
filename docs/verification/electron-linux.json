@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "ui": true,
+  "storage": true,
+  "decoded": true,
+  "time": 0.347878,
+  "hls": true,
+  "localHlsDecoded": true,
+  "localHlsLevels": 2,
+  "dashDecoded": true,
+  "dashLevels": 2,
+  "complete": true,
+  "stage": "finished",
+  "errors": {}
+}

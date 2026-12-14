@@ -1,0 +1,99 @@
+=== RUN   TestDashArchiveAboveOldLimit
+--- PASS: TestDashArchiveAboveOldLimit (0.12s)
+=== RUN   TestDashArchiveRejectsOversize
+--- PASS: TestDashArchiveRejectsOversize (0.16s)
+=== RUN   TestDashArchiveRejectsBrokenGzip
+--- PASS: TestDashArchiveRejectsBrokenGzip (0.00s)
+=== RUN   TestBuildCacheRedownloadsOnlyBadPair
+Using verified cached: electron-v45.6.2-win32-x64.zip
+Using verified cached: hls.js-1.6.19.tgz
+--- PASS: TestBuildCacheRedownloadsOnlyBadPair (0.02s)
+=== RUN   TestPowerShellEncoding
+--- PASS: TestPowerShellEncoding (0.00s)
+=== RUN   TestOfflineComponents
+--- PASS: TestOfflineComponents (0.00s)
+=== RUN   TestOfflineElectronIntegrity
+--- PASS: TestOfflineElectronIntegrity (0.01s)
+=== RUN   TestReportFailedStartup
+--- PASS: TestReportFailedStartup (0.00s)
+=== RUN   TestInstallParentDefaultAndOverride
+--- PASS: TestInstallParentDefaultAndOverride (0.00s)
+=== RUN   TestInstallParentInvalid
+--- PASS: TestInstallParentInvalid (0.01s)
+=== RUN   TestInstallTargetProtectsUnrelatedFiles
+--- PASS: TestInstallTargetProtectsUnrelatedFiles (0.01s)
+=== RUN   TestInstallTargetRejectsSymlink
+--- PASS: TestInstallTargetRejectsSymlink (0.00s)
+=== RUN   TestChosenParentStageAndCommit
+--- PASS: TestChosenParentStageAndCommit (0.01s)
+=== RUN   TestGUIUsesSelectedFolder
+--- PASS: TestGUIUsesSelectedFolder (0.00s)
+=== RUN   TestPaths
+--- PASS: TestPaths (0.00s)
+=== RUN   TestHash
+--- PASS: TestHash (0.00s)
+=== RUN   TestEmbeddedProject
+--- PASS: TestEmbeddedProject (0.06s)
+=== RUN   TestHLSIntegrity
+--- PASS: TestHLSIntegrity (0.00s)
+=== RUN   TestHLSExtraction
+--- PASS: TestHLSExtraction (0.00s)
+=== RUN   TestRedirectHosts
+--- PASS: TestRedirectHosts (0.00s)
+=== RUN   TestReadyNeedsAllFiles
+--- PASS: TestReadyNeedsAllFiles (0.01s)
+=== RUN   TestSmokeOptionalMedia
+WARNING: video checks incomplete. ANIKAI will open for manual diagnostics. See install.log.
+--- PASS: TestSmokeOptionalMedia (0.00s)
+=== RUN   TestSmokeEssentialFailure
+--- PASS: TestSmokeEssentialFailure (0.00s)
+=== RUN   TestSmokeExitReport
+--- PASS: TestSmokeExitReport (0.00s)
+=== RUN   TestUnpackDASHLibrary
+--- PASS: TestUnpackDASHLibrary (0.00s)
+=== RUN   TestReadyRejectsWrongVersionAndMissingController
+--- PASS: TestReadyRejectsWrongVersionAndMissingController (0.01s)
+=== RUN   TestOfflinePackRoundTrip
+--- PASS: TestOfflinePackRoundTrip (0.01s)
+=== RUN   TestOfflineRejectTruncatedFooter
+--- PASS: TestOfflineRejectTruncatedFooter (0.00s)
+=== RUN   TestOfflineRejectMissingDASH
+--- PASS: TestOfflineRejectMissingDASH (0.00s)
+=== RUN   TestOfflineRejectCorruptElectron
+--- PASS: TestOfflineRejectCorruptElectron (0.00s)
+=== RUN   TestOfflineRejectCorruptHLS
+--- PASS: TestOfflineRejectCorruptHLS (0.01s)
+=== RUN   TestOfflineNoNetworkFallback
+--- PASS: TestOfflineNoNetworkFallback (0.00s)
+=== RUN   TestOfflineBuilderEndToEndFixture
+Verifying Electron SHA-256 and HLS/DASH SHA-512; extracting test copies...
+Embedding all six verified component files into the single Setup.exe...
+SUCCESS: /tmp/TestOfflineBuilderEndToEndFixture678496857/002/Offline Setup.exe
+Size: 1861 bytes
+SHA-256: 924df61820ece009b503621cbad7c30d629f50c96618661c6a71aa264965ac98
+The new Setup.exe installs without downloading components.
+--- PASS: TestOfflineBuilderEndToEndFixture (0.01s)
+=== RUN   TestReuseExistingOfflineSetup
+--- PASS: TestReuseExistingOfflineSetup (0.01s)
+=== RUN   TestAdjacentOfflineSetupSelection
+--- PASS: TestAdjacentOfflineSetupSelection (0.00s)
+=== RUN   TestBundledApplicationMatchesDirectBuild
+--- PASS: TestBundledApplicationMatchesDirectBuild (0.01s)
+=== RUN   TestStartupPatchPreservesRuntimeAndData
+--- PASS: TestStartupPatchPreservesRuntimeAndData (0.01s)
+=== RUN   TestStartupPatchRejectsForeignFolder
+--- PASS: TestStartupPatchRejectsForeignFolder (0.00s)
+=== RUN   TestIncompleteSmokeReportRejected
+--- PASS: TestIncompleteSmokeReportRejected (0.00s)
+=== RUN   TestRepairKeepsPrevious
+--- PASS: TestRepairKeepsPrevious (0.00s)
+=== RUN   TestRepairRollback
+--- PASS: TestRepairRollback (0.00s)
+=== RUN   TestPortableExport
+--- PASS: TestPortableExport (0.02s)
+=== RUN   TestWizardProgressStages
+--- PASS: TestWizardProgressStages (0.00s)
+=== RUN   TestNativeWizardWiring
+--- PASS: TestNativeWizardWiring (0.00s)
+PASS
+ok  	anikai-bootstrap	0.512s

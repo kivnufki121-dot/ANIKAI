@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "provider": "Название разрешённого сервиса",
+      "studio": "Студия озвучки",
+      "type": "hls",
+      "variants": [
+        {"height": 480, "url": "https://example.com/episode-480.m3u8"},
+        {"height": 1080, "url": "https://example.com/episode-1080.m3u8"}
+      ],
+      "opening": {"start": 10, "stop": 85},
+      "ending": null,
+      "timeline": "release-episode-edition-1"
+    }
+  ]
+}
