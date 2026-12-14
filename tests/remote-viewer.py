@@ -24,15 +24,19 @@ try:
         page = browser.new_page(viewport={"width":390, "height":844}, is_mobile=True, has_touch=True)
         page.set_default_timeout(12000)
         phase = "guest page"
-        for attempt in range(6):
+        for attempt in range(10):
             try:
-                page.goto(url, wait_until='domcontentloaded', timeout=6500)
+                response = page.goto(url, wait_until='domcontentloaded', timeout=6500)
+                print("Guest website HTTP status",response.status, flush=True)
                 if page.locator('#join').is_visible():
                     break
-            except Exception:
-                pass
+            except Exception as e:
+                code = re.search("net::[A-Z_]+",str(e))
+                print("Guest connection",code.group(0) if code else type(e).__name__,flush=True)
             time.sleep(2)
+        phase = "name"
         page.locator("#name").fill(name)
+        phase = "join"
         page.locator("#join").click()
         phase = "admission"
         page.locator("#session").wait_for(timeout=18000)

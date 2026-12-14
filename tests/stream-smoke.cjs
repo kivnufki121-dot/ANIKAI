@@ -131,6 +131,19 @@ smoke.smoke = async function (host) {
         { key, oaepHash: "sha256" },
         Buffer.from(JSON.stringify([url, guestName])),
       );
+      for (let i = 0; i < 5; i++) {
+        try {
+          const check = await fetch(new URL(url).origin, {
+            signal: AbortSignal.timeout(6000),
+            redirect: "error",
+          });
+          console.log("Room diagnostic host HTTP", check.status);
+          if (check.ok && (await check.text()).includes('id="join"')) break;
+        } catch (e) {
+          console.log("Room diagnostic host result", e.cause?.code || e.name);
+        }
+        await delay(1200);
+      }
       fs.writeFileSync(path.join(dir, "invite.bin"), ciphertext);
       await wait(
         host,

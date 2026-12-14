@@ -62,3 +62,24 @@ with sync_playwright() as pw:
     page.keyboard.press('Escape')
     assert not errors,errors
     print('PASS desktop connections UI and calendar')
+    page.close()
+    page=start("""window.anikai={
+        room:async(cmd)=>cmd==='addresses'?['127.0.0.1']:cmd==='start'?{internet:true,live:false,control:false,url:'https://example.invalid/#mock',until:Date.now()+3600000}:cmd==='state',
+        onRoom:cb=>window.receive=cb
+    }""")
+    loc=page.locator
+    loc("#offlineDemo").evaluate("btn=>btn.click()")
+    loc("#watchParty").click()
+    loc("#connect").get_by_text('Через интернет',exact=True).click()
+    loc('#connect input[aria-label^="Передавать видео"]').uncheck()
+    loc('#connect').get_by_text('Создать комнату',exact=True).click()
+    loc('#connect').get_by_text('Свои копии · через интернет',exact=True).wait_for()
+    page.keyboard.press('Escape')
+    page.evaluate("document.getElementById('playerStage').requestFullscreen()")
+    page.evaluate("window.receive({cmd:'members',list:[{name:'Лена',id:'1',approved:false}]})")
+    loc("#playerStage .room-toast").click()
+    loc("#connect").get_by_text('Впустить',exact=True).wait_for()
+    assert not page.evaluate("!!document.fullscreenElement")
+    loc("#connect").get_by_text('Закрыть комнату',exact=True).click()
+    assert not errors,errors
+    print("PASS fullscreen request and host controls")
