@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   verify-and-publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/release/beta7-installer'
     runs-on: windows-2025
     timeout-minutes: 18
     permissions:
@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: 986d23ef07e0cc3a1964eeaf4fbfc0e7ce42ef4a
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -70,5 +71,4 @@ jobs:
           assets=("$exe" Windows-smoke.json)
           if [[ -f ANIKAI-Mobile.zip ]]; then assets+=(ANIKAI-Mobile.zip); fi
           sha256sum "${assets[@]}" > SHA256SUMS.txt
-          gh release create "v$VER" "${assets[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file docs/current-release.md "${flags[@]}"
-
+          gh release upload "v$VER" "${assets[@]}" SHA256SUMS.txt
