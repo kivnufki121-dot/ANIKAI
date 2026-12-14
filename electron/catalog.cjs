@@ -17,6 +17,9 @@ function query(input) {
   if (typeof input.search === "string" && input.search.trim())
     p.set("search", input.search.trim().slice(0, 200));
   if (/^\d{4}$/.test(input.season)) p.set("season", input.season);
+  if (/^[1-9]\d{0,7}$/.test(String(input.studio)))
+    p.set("studio", String(input.studio));
+  if (/^[1-9]$/.test(String(input.score))) p.set("score", String(input.score));
   const { include, exclude } = selection(input);
   if (include.length === 1) p.set("genreKey", include[0]);
   else if (include.length) p.set("genreKeys", include.join(","));
@@ -91,4 +94,15 @@ async function externalLinks(id) {
     await request("animes/" + id + "/external_links"),
   );
 }
-module.exports = { query, catalog, details, related, externalLinks };
+async function studios() {
+  const rows = await request("studios");
+  return rows
+    .filter(
+      (s) =>
+        Number.isSafeInteger(s.id) &&
+        typeof s.name === "string" &&
+        s.name.trim(),
+    )
+    .map(({ id, name }) => ({ id, name }));
+}
+module.exports = { studios, query, catalog, details, related, externalLinks };

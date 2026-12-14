@@ -336,6 +336,7 @@ async function create() {
     store.set(k, v);
     if (k === "settings") trayControl?.sync();
   });
+  handle("studios",require("./catalog.cjs").studios);
   handle("catalog", catalog);
   handle("details", details);
   handle("related", related);

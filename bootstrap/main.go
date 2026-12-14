@@ -28,7 +28,7 @@ import (
 //go:embed project.zip
 var project []byte
 
-const version = "7.0.0-beta.4"
+const version = "7.0.0-beta.5"
 const electronVersion = "45.6.2"
 const electronFile = "electron-v" + electronVersion + "-win32-x64.zip"
 const electronBase = "https://github.com/electron/electron/releases/download/v" + electronVersion + "/"
@@ -478,7 +478,7 @@ func run(mode string) (retErr error) {
 			out = io.MultiWriter(log, os.Stdout)
 		}
 	}
-	fmt.Fprintln(log, "\nANIKAI 7.0 Beta 4 | "+mode+" | "+time.Now().Format(time.RFC3339))
+	fmt.Fprintln(log, "\nANIKAI 7.0 Beta 5 | "+mode+" | "+time.Now().Format(time.RFC3339))
 	defer func() {
 		if retErr != nil {
 			fmt.Fprintln(log, "ERROR:", retErr)

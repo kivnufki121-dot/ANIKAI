@@ -36,7 +36,7 @@
         <div id="moreLinks" hidden>
           <button data-view="continue">Продолжить просмотр</button>
           <button data-view="recommendations">Рекомендации</button>
-          <button id="popular">Популярное</button>
+          <button id="byMood">По настроению</button><button id="popular">Популярное</button>
           <button id="ongoing">Сейчас выходят</button>
           <button id="libriaOpen">Смотреть онлайн</button>
           <button id="yummyOpen">YummyAnime ↗</button>
@@ -425,7 +425,15 @@
           </svg></button
         ><span>Выберите несколько жанров или исключите ненужные</span>
       </div>
-      <div class="genre-toolbar">
+      <div class="feature-actions" id="precision">
+<label>Студия во всём Shikimori <input id="studioSearch" list="studioNames" placeholder="Например, MAPPA" autocomplete="off"></label>
+<datalist id="studioNames"></datalist>
+<label>Рейтинг от <input type="number" min="0" max="10" step=".1" id="minScore"></label>
+<label>До серий <input type="number" min="1" max="10000" id="maxEpisodes"></label>
+<label>До минут на серию <input type="number" min="1" max="1000" id="maxDuration"></label>
+<label><input type="checkbox" id="noWatched"> Скрыть просмотренное</label></div>
+<p class="sub" id="precisionHint">Фильтры по числу и длительности серий используют доступные данные страницы.</p>
+<div class="genre-toolbar">
         <label for="genreMode">Действие:</label
         ><select id="genreMode">
           <option value="include">Включать</option>
@@ -735,7 +743,8 @@
     </div>
   </section>
   <section id="detailView" hidden>
-    <button class="back" id="back">← К списку</button>
+    <div class="feature-actions"><button class="back" id="back">← К списку</button>
+<button id="franchiseOpen">Порядок просмотра</button><button id="similarOpen">Похожие</button></div>
     <div id="detailTop" class="detailtop"></div>
     <section id="relatedPanel" class="panel" hidden>
       <h3>Связанные тайтлы</h3>
@@ -1064,7 +1073,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 7.0 Beta 4 · метаданные и постеры
+  ANIKAI 7.0 Beta 5 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>

@@ -13,7 +13,13 @@ function metadata(a) {
   const result = { id: a.id };
   for (const k of ["russian", "name", "aired_on", "kind", "status", "provider"])
     if (typeof a[k] === "string") result[k] = a[k].slice(0, 500);
-  for (const k of ["episodes", "episodes_aired", "providerId", "shikimoriId"])
+  for (const k of [
+    "duration",
+    "episodes",
+    "episodes_aired",
+    "providerId",
+    "shikimoriId",
+  ])
     if (Number.isSafeInteger(a[k])) result[k] = a[k];
   if (typeof a.completionVerified === "boolean")
     result.completionVerified = a.completionVerified;
@@ -109,7 +115,8 @@ function createSnapshots(shiki, libria, cache) {
         : mode === "libria"
           ? ["AniLiberty"]
           : ["Shikimori"];
-    if (q.status === "anons") names = names.filter((n) => n !== "AniLiberty");
+    if (q.studio || q.score || q.status === "anons")
+      names = names.filter((n) => n !== "AniLiberty");
     return { q, names };
   }
   const keyFor = (name, q) => name + ":" + query(q).toString();
@@ -143,12 +150,10 @@ function createSnapshots(shiki, libria, cache) {
       try {
         const result =
           name === "Shikimori"
-            ? await shiki
-                .catalog(q)
-                .then((list) => ({
-                  list,
-                  hasMore: list.length >= Number(q.limit || 18),
-                }))
+            ? await shiki.catalog(q).then((list) => ({
+                list,
+                hasMore: list.length >= Number(q.limit || 18),
+              }))
             : await libria.catalog(q);
         if (generation === epoch) {
           try {

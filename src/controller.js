@@ -62,6 +62,7 @@ import {
 } from "./media-tools.mjs";
 import { setupDiscovery } from "./discovery.mjs";
 import { setupCinema } from "./cinema.mjs";
+import { setupSearch } from "./search.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -1319,6 +1320,7 @@ export function mountController() {
       params.set("genreKeys", [...includedGenres].sort().join(","));
     if (excludedGenres.size)
       params.set("excludeGenreKeys", [...excludedGenres].sort().join(","));
+    emit("params", params);
     const mode = all ? "all" : lib ? "libria" : "shiki",
       queryData = Object.fromEntries(params);
     const completedOnly = queryData.status === "released",
@@ -1507,6 +1509,7 @@ export function mountController() {
     }
   }
   function renderDetailTop() {
+    emit("metadata", current);
     let d = $("detailTop");
     d.replaceChildren();
     let c = cover(current),
@@ -3365,6 +3368,7 @@ export function mountController() {
   };
   extensions.push(setupDiscovery(ctx));
   extensions.push(setupCinema(ctx));
+  extensions.push(setupSearch(ctx));
   // feature extensions
   emit("ready");
   loadCatalog();

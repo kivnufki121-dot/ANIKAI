@@ -6,3 +6,6 @@ dist-react/
 bootstrap/offline-template.exe
 *.log
 tests/preview.html
+
+tests/*.png
+tests/__pycache__/

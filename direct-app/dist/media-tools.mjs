@@ -738,7 +738,7 @@ export async function traceSeasonChain(
 }
 
 // Diagnostics contain only fixed categories and numeric observations, never URLs or raw errors.
-export const appVersion = "7.0.0-beta.4";
+export const appVersion = "7.0.0-beta.5";
 const diagnosticCodes = new Set([
   "OK",
   "DNS",
@@ -1373,6 +1373,7 @@ export function studioNames(a) {
 export const offlineTitles = [
   {
     id: 16498,
+    japanese: ["進撃の巨人"],
     russian: "Атака титанов",
     name: "Shingeki no Kyojin",
     aired_on: "2013-04-07",
@@ -1394,6 +1395,7 @@ export const offlineTitles = [
   },
   {
     id: 1535,
+    japanese: ["デスノート"],
     russian: "Тетрадь смерти",
     name: "Death Note",
     aired_on: "2006-10-04",
@@ -1422,6 +1424,7 @@ export const offlineTitles = [
   },
   {
     id: 5114,
+    japanese: ["鋼の錬金術師 FULLMETAL ALCHEMIST"],
     russian: "Стальной алхимик: Братство",
     name: "Fullmetal Alchemist: Brotherhood",
     aired_on: "2009-04-05",
@@ -1444,6 +1447,7 @@ export const offlineTitles = [
   },
   {
     id: 38000,
+    japanese: ["鬼滅の刃"],
     russian: "Клинок, рассекающий демонов",
     name: "Kimetsu no Yaiba",
     aired_on: "2019-04-06",
@@ -1464,6 +1468,7 @@ export const offlineTitles = [
   },
   {
     id: 40748,
+    japanese: ["呪術廻戦"],
     russian: "Магическая битва",
     name: "Jujutsu Kaisen",
     aired_on: "2020-10-03",
@@ -1484,6 +1489,7 @@ export const offlineTitles = [
   },
   {
     id: 52991,
+    japanese: ["葬送のフリーレン"],
     russian: "Провожающая в последний путь Фрирен",
     name: "Sousou no Frieren",
     aired_on: "2023-09-29",
@@ -1504,6 +1510,7 @@ export const offlineTitles = [
   },
   {
     id: 21,
+    japanese: ["ONE PIECE"],
     russian: "Ван-Пис",
     name: "One Piece",
     aired_on: "1999-10-20",
@@ -1524,6 +1531,7 @@ export const offlineTitles = [
   },
   {
     id: 20,
+    japanese: ["ナルト"],
     russian: "Наруто",
     name: "Naruto",
     aired_on: "2002-10-03",
@@ -1545,6 +1553,7 @@ export const offlineTitles = [
   },
   {
     id: 11061,
+    japanese: ["HUNTER×HUNTER（ハンター×ハンター）"],
     russian: "Охотник х Охотник (2011)",
     name: "Hunter x Hunter (2011)",
     aired_on: "2011-10-02",
@@ -1565,6 +1574,7 @@ export const offlineTitles = [
   },
   {
     id: 30276,
+    japanese: ["ワンパンマン"],
     russian: "Ванпанчмен",
     name: "One Punch Man",
     aired_on: "2015-10-05",
@@ -1586,6 +1596,7 @@ export const offlineTitles = [
   },
   {
     id: 31043,
+    japanese: ["僕だけがいない街"],
     russian: "Город, в котором меня нет",
     name: "Boku dake ga Inai Machi",
     aired_on: "2016-01-08",
@@ -1615,6 +1626,7 @@ export const offlineTitles = [
   },
   {
     id: 32281,
+    japanese: ["君の名は。"],
     russian: "Твоё имя",
     name: "Kimi no Na wa.",
     aired_on: "2016-08-26",
@@ -1637,6 +1649,7 @@ export const offlineTitles = [
   },
   {
     id: 199,
+    japanese: ["千と千尋の神隠し"],
     russian: "Унесённые призраками",
     name: "Sen to Chihiro no Kamikakushi",
     aired_on: "2001-07-20",
@@ -1659,6 +1672,7 @@ export const offlineTitles = [
   },
   {
     id: 1,
+    japanese: ["カウボーイビバップ"],
     russian: "Ковбой Бибоп",
     name: "Cowboy Bebop",
     aired_on: "1998-04-03",
@@ -1678,6 +1692,7 @@ export const offlineTitles = [
   },
   {
     id: 49387,
+    japanese: ["ヴィンランド・サガ SEASON2"],
     russian: "Сага о Винланде 2",
     name: "Vinland Saga Season 2",
     aired_on: "2023-01-10",
@@ -1699,6 +1714,7 @@ export const offlineTitles = [
   },
   {
     id: 37779,
+    japanese: ["約束のネバーランド"],
     russian: "Обещанный Неверленд",
     name: "Yakusoku no Neverland",
     aired_on: "2019-01-11",
@@ -1725,6 +1741,7 @@ export const offlineTitles = [
   },
   {
     id: 37520,
+    japanese: ["どろろ"],
     russian: "Дороро",
     name: "Dororo",
     aired_on: "2019-01-07",
@@ -1751,6 +1768,7 @@ export const offlineTitles = [
   },
   {
     id: 40028,
+    japanese: ["進撃の巨人 The Final Season"],
     russian: "Атака титанов: Финал",
     name: "Shingeki no Kyojin: The Final Season",
     aired_on: "2020-12-07",
