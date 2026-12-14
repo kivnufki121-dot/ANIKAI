@@ -61,6 +61,8 @@ if (!useInternet)
   tunnel.openTunnel = async (port) => "http://127.0.0.1:" + port;
 dialog.showMessageBox = async () => ({ response: 1 });
 let guest;
+const guests = [];
+const group = !useInternet && process.argv.includes("--four-viewers");
 const get = (win, expr) =>
   win.webContents.executeJavaScript(
     "(async()=>{const $=id=>document.getElementById(id), v=$('video');return (" +
@@ -173,62 +175,110 @@ smoke.smoke = async function (host) {
       console.log("PASS remote check", fallback ? "local copies" : "WebRTC");
       return;
     }
-    guest = new BrowserWindow({
-      show: false,
-      width: 390,
-      height: 844,
-      webPreferences: {
-        partition: "guest-" + randomUUID(),
-        contextIsolation: true,
-        sandbox: true,
-        nodeIntegration: false,
-        backgroundThrottling: false,
-      },
-    });
-    guest.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    phase = "guest page";
-    for (let i = 0; i < 7; i++) {
-      try {
-        await guest.loadURL(url);
-        if (await get(guest, "!!$('join')")) break;
-      } catch {}
-      await delay(1100);
+    for (let i = 0; i < (group ? 4 : 1); i++) {
+      const name = group ? "Зритель " + (i + 1) : guestName;
+      guest = new BrowserWindow({
+        show: false,
+        width: 390,
+        height: 844,
+        webPreferences: {
+          partition: "guest-" + randomUUID(),
+          contextIsolation: true,
+          sandbox: true,
+          nodeIntegration: false,
+          backgroundThrottling: false,
+        },
+      });
+      guests.push(guest);
+      guest.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      phase = "guest page";
+      for (let i = 0; i < 7; i++) {
+        try {
+          await guest.loadURL(url);
+          if (await get(guest, "!!$('join')")) break;
+        } catch {}
+        await delay(1100);
+      }
+      assert.ok(await get(guest, "!!$('join')"));
+      assert.ok(
+        await get(
+          guest,
+          "document.documentElement.scrollWidth <= innerWidth+1",
+        ),
+      );
+      console.log(
+        "PASS guest page on " + (useInternet ? "public HTTPS" : "loopback"),
+      );
+      await get(guest, '($("name").value="' + name + '",$("join").click())');
+      phase = "admission";
+      await wait(
+        host,
+        'document.querySelector(".room-roster").innerText.includes("' +
+          name +
+          '")',
+        "request",
+      );
+      assert.ok(await get(guest, '$("session").hidden && !v.srcObject'));
+      await click("Впустить");
+      phase = "media";
+      await wait(
+        guest,
+        "v.readyState>=2&&v.videoWidth>0&&v.srcObject?.getAudioTracks().length===1",
+        "receiving tracks",
+        22000,
+      );
+      await get(guest, "v.play()");
+      await wait(
+        guest,
+        "v.currentTime>.25&&v.getVideoPlaybackQuality().totalVideoFrames>1",
+        "real frames",
+      );
+      assert.ok(
+        await get(guest, "document.documentElement.scrollWidth<=innerWidth+1"),
+      );
+      console.log("PASS WebRTC audio and video, mobile viewport");
     }
-    assert.ok(await get(guest, "!!$('join')"));
-    assert.ok(
-      await get(guest, "document.documentElement.scrollWidth <= innerWidth+1"),
-    );
-    console.log(
-      "PASS guest page on " + (useInternet ? "public HTTPS" : "loopback"),
-    );
-    await get(guest, '($("name").value="' + guestName + '",$("join").click())');
-    phase = "admission";
-    await wait(
-      host,
-      'document.querySelector(".room-roster").innerText.includes("' +
-        guestName +
-        '")',
-      "request",
-    );
-    assert.ok(await get(guest, '$("session").hidden && !v.srcObject'));
-    await click("Впустить");
-    phase = "media";
-    await wait(
-      guest,
-      "v.readyState>=2&&v.videoWidth>0&&v.srcObject?.getAudioTracks().length===1",
-      "receiving tracks",
-      22000,
-    );
-    await get(guest, "v.play()");
-    await wait(
-      guest,
-      "v.currentTime>.25&&v.getVideoPlaybackQuality().totalVideoFrames>1",
-      "real frames",
-    );
-    assert.ok(
-      await get(guest, "document.documentElement.scrollWidth<=innerWidth+1"),
-    );
-    console.log("PASS WebRTC audio and video, mobile viewport");
+    if (group) {
+      phase = "four viewers";
+      await Promise.all(
+        guests.map((g) =>
+          wait(g, '$("count").textContent.includes("4")', "4 viewers"),
+        ),
+      );
+      const snapshots = await Promise.all(
+        guests.map((g) =>
+          get(g, "v.getVideoPlaybackQuality().totalVideoFrames"),
+        ),
+      );
+      await delay(1200);
+      for (let i = 0; i < 4; i++) {
+        assert.ok(
+          (await get(
+            guests[i],
+            "v.getVideoPlaybackQuality().totalVideoFrames",
+          )) > snapshots[i],
+        );
+        assert.equal(
+          await get(guests[i], "v.srcObject.getAudioTracks().length"),
+          1,
+        );
+      }
+      console.log("PASS four simultaneous picture and audio streams");
+      await get(
+        guests[2],
+        '($("text").value="Четверо",$("send").requestSubmit())',
+      );
+      await Promise.all(
+        guests.map((g) =>
+          wait(
+            g,
+            '$("messages").textContent.includes("Четверо")',
+            "group chat",
+          ),
+        ),
+      );
+    }
+    guest = guests[0];
     phase = "controls";
     await get(guest, 'document.querySelector("[data-cmd=pause]").click()');
     await wait(host, "v.paused", "pause");
@@ -245,12 +295,42 @@ smoke.smoke = async function (host) {
     await click("Отключить");
     await wait(guest, '$("session").hidden && !v.srcObject', "revocation");
     console.log("PASS pause, resume, chat and revocation");
+    if (group) {
+      await Promise.all(
+        guests
+          .slice(1)
+          .map((g) =>
+            wait(
+              g,
+              '$("count").textContent.includes("3") && !!v.srcObject && !v.paused',
+              "others stay connected",
+            ),
+          ),
+      );
+      console.log("PASS group chat, disconnect one and preserve other three");
+    }
+
     await click("Закрыть комнату");
     await wait(
       host,
       'document.querySelector("#connect input[readonly]").value===""',
       "closed",
     );
+    if (group) {
+      await Promise.all(
+        guests
+          .slice(1)
+          .map((g) =>
+            wait(
+              g,
+              '$("session").hidden && !v.srcObject',
+              "all stopped",
+              25000,
+            ),
+          ),
+      );
+      console.log("PASS all viewers stopped");
+    }
     console.log("PASS internet-room checks");
   } catch (e) {
     console.error(
@@ -281,7 +361,7 @@ smoke.smoke = async function (host) {
     try {
       await get(host, 'window.anikai.room("end")');
     } catch {}
-    guest?.destroy();
+    for (const g of guests) if (!g.isDestroyed()) g.destroy();
     app.exit(process.exitCode || 0);
   }
 };
