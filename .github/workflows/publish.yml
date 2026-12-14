@@ -51,7 +51,7 @@ jobs:
           $env:ANIKAI_INSTALL_PARENT = Join-Path $env:RUNNER_TEMP 'Тест ANIKAI'
           $v = $env:VER
           $result = Start-Process "./ANIKAI-$v-Offline-Setup-x64.exe" -ArgumentList '--install-worker' -PassThru -Wait
-          if ($result.ExitCode -ne 0) { Get-Content "$env:LOCALAPPDATA/ANIKAI-Direct/install.log" -Tail 35; throw 'Install failed' }
+          if ($result.ExitCode -ne 0) { Get-Content "$env:LOCALAPPDATA/ANIKAI-Direct/install.log" -Tail 90; throw 'Install failed' }
           $dir = Join-Path $env:ANIKAI_INSTALL_PARENT $v
           Copy-Item "$dir/smoke.json" Windows-smoke.json
           $r = Get-Content Windows-smoke.json -Raw | ConvertFrom-Json

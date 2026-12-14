@@ -13,6 +13,22 @@ import (
 
 var guiBuild = "no"
 
+// Windows may briefly retain handles to the verified runtime after exit.
+func renameStage(stage, dir string) error {
+	var err error
+	for n := 0; n < 12; n++ {
+		if _, e := os.Lstat(dir); !os.IsNotExist(e) {
+			return errors.New("installation target already exists")
+		}
+		err = os.Rename(stage, dir)
+		if !os.IsPermission(err) {
+			return err
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return err
+}
+
 // Stage first; leave the old copy intact if replacement fails.
 func commitInstallation(stage, dir string, repair bool) (string, error) {
 	backup := ""
@@ -30,7 +46,7 @@ func commitInstallation(stage, dir string, repair bool) (string, error) {
 	} else if !os.IsNotExist(e) {
 		return "", e
 	}
-	if e := os.Rename(stage, dir); e != nil {
+	if e := renameStage(stage, dir); e != nil {
 		if backup != "" {
 			if re := os.Rename(backup, dir); re != nil {
 				return backup, fmt.Errorf("replacement failed: %v; rollback failed: %v; backup: %s", e, re, backup)

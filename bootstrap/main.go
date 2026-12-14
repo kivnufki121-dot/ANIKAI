@@ -331,11 +331,17 @@ func assessSmoke(b []byte, exitErr error, log io.Writer) error {
 func smoke(dir string, log io.Writer) error {
 	report := filepath.Join(dir, "smoke.json")
 	os.Remove(report)
-	cmd := command(dir, "--smoke-test")
+	cmd := command(dir, "--smoke-test", "--disable-gpu", "--disable-renderer-backgrounding")
 	cmd.WaitDelay = 5 * time.Second
 	cmd.Env = append(os.Environ(), "ANIKAI_SMOKE_REPORT="+report, "ELECTRON_ENABLE_LOGGING=1")
-	cmd.Stdout = log
-	cmd.Stderr = log
+	capture, err := os.CreateTemp("", "anikai-startup-*.log")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(capture.Name())
+	defer capture.Close()
+	cmd.Stdout = capture
+	cmd.Stderr = capture
 	if e := cmd.Start(); e != nil {
 		return e
 	}
@@ -348,6 +354,9 @@ func smoke(dir string, log io.Writer) error {
 		cmd.Process.Kill()
 		<-done
 		exitErr = errors.New("smoke timeout")
+	}
+	if _, err = capture.Seek(0, 0); err == nil {
+		_, _ = io.Copy(log, io.LimitReader(capture, 65536))
 	}
 	b, e := os.ReadFile(report)
 	if e != nil {
@@ -463,7 +472,12 @@ func run(mode string) (retErr error) {
 		return e
 	}
 	defer log.Close()
-	out := io.MultiWriter(log, os.Stdout)
+	var out io.Writer = log
+	if guiBuild != "yes" || (os.Stdout != nil && os.Stdout.Fd() != ^uintptr(0) && os.Stdout.Fd() != 0) {
+		if _, err := os.Stdout.Stat(); err == nil {
+			out = io.MultiWriter(log, os.Stdout)
+		}
+	}
 	fmt.Fprintln(log, "\nANIKAI 7.0 Beta 3 | "+mode+" | "+time.Now().Format(time.RFC3339))
 	defer func() {
 		if retErr != nil {
