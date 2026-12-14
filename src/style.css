@@ -3250,3 +3250,85 @@ body.feed-mode #pager {
 :is(.reduce-motion, .low-power) #hero:after {
   animation: none !important;
 }
+.tuner {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 2fr 55px;
+  gap: 12px;
+  align-items: center;
+  margin: 15px 0;
+}
+.tuner input {
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--accent);
+}
+.restore-btn {
+  display: block;
+  margin: 20px 0 0;
+}
+#miniTools {
+  display: none;
+}
+body.mini #detailView[hidden] {
+  display: block !important;
+  position: fixed;
+  bottom: 15px;
+  right: 15px;
+  width: min(410px, 94vw);
+  margin: 0;
+  z-index: 150;
+  background: var(--panel);
+  box-shadow: 0 12px 50px #000b;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 0 9px 10px;
+}
+body.mini
+  #detailView
+  :is(
+    .watchgrid,
+    .watchgrid > div:first-child,
+    .watchgrid > div:first-child > .panel:first-child
+  ) {
+  display: contents;
+}
+body.mini
+  :is(#detailView, .watchgrid, .watchgrid > div, .watchgrid > div > .panel)
+  > :not(:has(#playerStage), #playerStage) {
+  display: none !important;
+}
+body.mini #miniTools {
+  display: flex;
+  justify-content: space-between;
+}
+body.mini #miniTools button {
+  font-size: 13px;
+}
+body.mini
+  #playerStage:not(:fullscreen)
+  :is(#playerChrome, #playerOptionsPanel) {
+  display: none;
+}
+body.mini #playerStage:not(:fullscreen) #playerScreen {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+}
+#upNext {
+  position: absolute;
+  inset: auto 10px 24% auto;
+  padding: 10px;
+  background: #11101cec;
+  color: white;
+  border: 1px solid #fff3;
+  border-radius: 12px;
+  z-index: 19;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+#upNext button {
+  padding: 7px 10px;
+}

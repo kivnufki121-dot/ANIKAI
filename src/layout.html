@@ -746,7 +746,8 @@
       <div>
         <div class="panel">
           <div id="playerStage" class="player-stage">
-            <div class="screen" id="playerScreen">
+            <div id="miniTools" class="feature-actions"><button type="button" id="miniPlay">▶ / Ⅱ</button><button type="button" id="miniRestore">Развернуть</button><button type="button" id="miniClose">Закрыть</button></div>
+            <div class="screen" id="playerScreen"><div id="upNext" hidden></div>
               <video
                 id="video"
                 controls
@@ -916,6 +917,13 @@
               >
             </div>
           </div>
+          <div id="cinemaBar" class="feature-actions">
+            <button type="button" id="miniToggle">▣ Мини-плеер</button>
+            <button type="button" id="cinemaOpen">Звук и видео</button>
+            <button type="button" id="moment">＋ Закладка</button>
+            <button type="button" id="saveShot">Снимок</button>
+            <button type="button" id="sleepTimer">Таймер сна</button>
+          </div><div id="moments" class="feature-actions"></div>
           <div id="playerStatus" class="status" role="status"></div>
           <section class="panel" id="sourceCheckPanel">
             <div class="smallbuttons">
@@ -1056,7 +1064,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 7.0 Beta 3 · метаданные и постеры
+  ANIKAI 7.0 Beta 4 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>

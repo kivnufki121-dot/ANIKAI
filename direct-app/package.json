@@ -1,7 +1,7 @@
 {
   "name": "anikai-desktop",
   "productName": "ANIKAI",
-  "version": "7.0.0-beta.3",
+  "version": "7.0.0-beta.4",
   "main": "electron/main.cjs",
   "private": true
 }

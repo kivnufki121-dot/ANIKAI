@@ -61,6 +61,7 @@ import {
   studioNames,
 } from "./media-tools.mjs";
 import { setupDiscovery } from "./discovery.mjs";
+import { setupCinema } from "./cinema.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -1453,9 +1454,11 @@ export function mountController() {
   function changeView(v, query = "", returning = false) {
     saveProgress(true);
     detailFailed = false;
-    stopVideo();
-    ++detailRequest;
-    remoteEpisodes = [];
+    if (!document.body.classList.contains("mini")) {
+      stopVideo();
+      ++detailRequest;
+      remoteEpisodes = [];
+    }
     view = v;
     emit("view", v, returning);
     $("catalogView").hidden = false;
@@ -1800,6 +1803,7 @@ export function mountController() {
       episode >= c && !!(current.episodes || current.episodes_aired);
   }
   function openAnime(a) {
+    document.body.classList.remove("mini");
     $("yummyDetail").onclick = () =>
       openYummy(current?.provider === "yummy" ? current.alias : undefined);
     triedSources.clear();
@@ -1971,6 +1975,7 @@ export function mountController() {
     loadSources(undefined, forcePlay);
   }
   function stopVideo() {
+    emit("stop");
     stableSample = null;
     clearReconnect();
     sessionKey = "";
@@ -2108,6 +2113,7 @@ export function mountController() {
     stopVideo();
     resetControls();
     selectedSource = s;
+    emit("source", s);
     playbackEvidence = {
       kind: current.demo
         ? s.id
@@ -2986,7 +2992,7 @@ export function mountController() {
             remoteEpisodes.find((e) => e.ordinal === n)?.sources || [],
           ).length > 0,
       );
-      if (next !== null) chooseEpisode(next, true);
+      if (next !== null) emit("advance", next);
       else
         setStatus(
           "playerStatus",
@@ -3273,6 +3279,14 @@ export function mountController() {
     chooseEpisode,
     stepEpisode,
     saveProgress,
+    stopVideo,
+    restorePlayer: () => {
+      view = "detail";
+      $("detailView").hidden = false;
+      $("catalogView").hidden = true;
+      $("playerStage").scrollIntoView({ block: "center" });
+    },
+    sourcesForEpisode,
     episodeList,
     activeSources,
     loadSources,
@@ -3350,6 +3364,7 @@ export function mountController() {
     },
   };
   extensions.push(setupDiscovery(ctx));
+  extensions.push(setupCinema(ctx));
   // feature extensions
   emit("ready");
   loadCatalog();

@@ -41,6 +41,7 @@ protocol.registerSchemesAsPrivileged([
   {
     scheme: "anikai-media",
     privileges: {
+      corsEnabled: true,
       standard: true,
       secure: true,
       stream: true,
@@ -164,10 +165,13 @@ async function create() {
     )
       return new Response("Not found", { status: 404 });
     try {
-      return await net.fetch(pathToFileURL(f).href, {
+      const r = await net.fetch(pathToFileURL(f).href, {
         method: req.method,
         headers: req.headers,
       });
+      const headers = new Headers(r.headers);
+      headers.set("Access-Control-Allow-Origin", "anikai-app://app");
+      return new Response(r.body, { status: r.status, headers });
     } catch {
       return new Response("File unavailable", { status: 404 });
     }
