@@ -7,6 +7,23 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const useInternet = process.argv.includes("--test-public-link");
 if (!process.argv.includes("--smoke-test"))
   throw Error("Run in a temporary Electron profile");
+if (useInternet && process.env.ANIKAI_ROOM_RESULT) {
+  const write = (...args) => {
+    const line = args
+      .map((a) => (typeof a === "string" ? a : JSON.stringify(a)))
+      .join(" ");
+    if (
+      /^(FAIL |PASS |Room diagnostic|Host UI|Guest UI)/.test(line) &&
+      !line.includes("://")
+    )
+      require("node:fs").appendFileSync(
+        process.env.ANIKAI_ROOM_RESULT,
+        line + "\n",
+      );
+  };
+  console.log = console.error = write;
+  console.log("Room diagnostic starting");
+}
 const tunnel = require("../electron/tunnel.cjs");
 if (!useInternet)
   tunnel.openTunnel = async (port) => "http://127.0.0.1:" + port;

@@ -21,9 +21,11 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           node scripts/prepare-rooms.cjs
           npm ci --no-fund --no-audit
+          node node_modules/electron/install.js
           npm run build
           $log = Join-Path $env:RUNNER_TEMP 'result.txt'
           $err = Join-Path $env:RUNNER_TEMP 'electron.txt'
+          $env:ANIKAI_ROOM_RESULT = Join-Path $env:RUNNER_TEMP 'room-check.txt'
           $test = Start-Process "./node_modules/electron/dist/electron.exe" -ArgumentList 'tests/stream-smoke.cjs','--smoke-test','--disable-gpu','--test-public-link' -RedirectStandardOutput $log -RedirectStandardError $err -PassThru -Wait
-          Get-Content $log,$err | Where-Object { $_ -match '^(PASS|FAIL |Host UI|Guest UI|Room diagnostic)' -and $_ -notmatch 'https?://' }
-          if ($test.ExitCode -ne 0 -or !(Select-String -Path $log -Pattern '^PASS internet-room checks' -Quiet)) { throw 'Room check failed' }
+          Get-Content $env:ANIKAI_ROOM_RESULT | Where-Object { $_ -match '^(PASS|FAIL |Host UI|Guest UI|Room diagnostic)' -and $_ -notmatch 'https?://' }
+          if ($test.ExitCode -ne 0 -or !(Select-String -Path $env:ANIKAI_ROOM_RESULT -Pattern '^PASS internet-room checks' -Quiet)) { throw 'Room check failed' }
