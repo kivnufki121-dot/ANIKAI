@@ -50,6 +50,7 @@ async function openTunnel(port, signal, disconnect) {
     let ready = false,
       origin,
       registered = false,
+      limited = false,
       timer,
       settled = false;
     const child = spawn(
@@ -101,6 +102,10 @@ async function openTunnel(port, signal, disconnect) {
         const rows = (pending + data).split(/\r?\n/);
         pending = rows.pop().slice(-1024);
         for (const line of rows) {
+          if (
+            /provisioning failed with status 429|too many requests/i.test(line)
+          )
+            limited = true;
           origin = origin || readOrigin(line);
           if (/Registered tunnel connection/i.test(line)) registered = true;
           if (origin && registered) finish();
@@ -116,7 +121,9 @@ async function openTunnel(port, signal, disconnect) {
       if (ready && !signal.aborted) disconnect();
       finish(
         Error(
-          "Cloudflare Quick Tunnel недоступен. Проверьте подключение и повторите попытку.",
+          limited
+            ? "Cloudflare временно ограничил создание комнат. Подождите несколько минут и попробуйте снова."
+            : "Cloudflare Quick Tunnel недоступен. Проверьте подключение и повторите попытку.",
         ),
       );
     });

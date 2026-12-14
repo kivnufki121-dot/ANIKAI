@@ -67,30 +67,7 @@ jobs:
             sleep 4
           done
           exit 1
-      - name: Open room with synthetic video
-        shell: pwsh
-        run: |
-          $env:ANIKAI_ROOM_RESULT = Join-Path $env:RUNNER_TEMP 'room-check.txt'
-          $env:ANIKAI_REMOTE_TEST = $env:RUNNER_TEMP
-          $app = Start-Process "./node_modules/electron/dist/electron.exe" -ArgumentList 'tests/stream-smoke.cjs','--smoke-test','--disable-gpu','--test-public-link' -PassThru
-          for ($i=0; $i -lt 100; $i++) {
-            if ($app.HasExited) { Get-Content $env:ANIKAI_ROOM_RESULT; throw "Room unavailable" }
-            if (Test-Path "$env:RUNNER_TEMP/invite.bin") { break }
-            Start-Sleep 1
-          }
-      - uses: actions/upload-artifact@v4
-        with:
-          path: ${{ runner.temp }}/invite.bin
-          name: room-${{ github.run_attempt }}
-          retention-days: 1
-          if-no-files-found: error
-      - name: Verify remote playback and guest controls
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:RUNNER_TEMP 'room-check.txt'
-          for ($i=0; $i -lt 155; $i++) {
-            if (Select-String -Path $log -Pattern '^(PASS remote check|FAIL )' -Quiet) { break }
-            Start-Sleep 1
-          }
-          Get-Content $log
-          if (!(Select-String -Path $log -Pattern '^PASS remote check' -Quiet)) { throw "Remote check failed" }
+      - name: Prepare artifact exchange
+        run: npm ci --prefix .github/actions/remote-host --no-fund --no-audit --ignore-scripts
+      - name: Verify playback with a separate viewer
+        uses: ./.github/actions/remote-host
