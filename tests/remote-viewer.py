@@ -60,9 +60,12 @@ try:
             time.sleep(1)
         phase = "playback controls"
         page.locator('[data-cmd="pause"]').click()
-        page.wait_for_function("document.querySelector('#info').innerText.includes('паузу')")
+        phase = "confirming pause"
+        page.locator("#info").filter(has_text="паузу").wait_for()
+        phase = "resume"
         page.locator('[data-cmd="play"]').click()
-        page.wait_for_function("!document.querySelector('#info').innerText.includes('паузу')")
+        phase = "confirming resume"
+        page.locator("#info").filter(has_text="управляет воспроизведением").wait_for()
         time.sleep(.6)
         phase = "chat"
         page.locator("#text").fill("confirmed")
@@ -73,5 +76,8 @@ try:
         print("PASS cross-machine pause, resume, chat and revocation", flush=True)
         browser.close()
 except Exception as error:
-    print("FAIL",phase,type(error).__name__)
+    reason = str(error).splitlines()[0][:140] if str(error) else "unknown"
+    if "://" in reason or "#" in reason or "trycloudflare" in reason:
+        reason = "unavailable"
+    print("FAIL",phase,type(error).__name__,reason)
     sys.exit(1)
