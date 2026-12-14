@@ -128,7 +128,7 @@ func exportPortable(dir, parent string) error {
 			return errors.New("choose a folder outside the installation")
 		}
 	}
-	target := filepath.Join(parent, "ANIKAI-Portable-7.0-Beta7")
+	target := filepath.Join(parent, "ANIKAI-Portable-7.0-RC1")
 	if _, e = os.Lstat(target); !os.IsNotExist(e) {
 		return errors.New("portable destination already exists")
 	}

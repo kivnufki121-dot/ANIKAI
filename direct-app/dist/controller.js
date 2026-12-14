@@ -65,6 +65,7 @@ import { setupCinema } from "./cinema.mjs";
 import { setupSearch } from "./search.mjs";
 import { setupProfiles } from "./profiles.mjs";
 import { setupDownloads, detectEpisodes } from "./downloads.mjs";
+import { setupSystem } from "./system.mjs";
 export function mountController() {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -3378,6 +3379,7 @@ export function mountController() {
   extensions.push(setupSearch(ctx));
   extensions.push(setupProfiles(ctx));
   extensions.push(setupDownloads(ctx));
+  extensions.push(setupSystem(ctx));
   // feature extensions
   emit("ready");
   loadCatalog();

@@ -219,6 +219,20 @@ async function create() {
     lastReleaseNotice = Date.now();
     return true;
   });
+  const presence = require("./presence.cjs").discord();
+  app.on("will-quit", presence.stop);
+  handle("discord", (id, title, episode) =>
+    presence.update(id, title, episode),
+  );
+  handle(
+    "versions",
+    require("./releases.cjs").releaseManager({
+      app,
+      dialog,
+      shell,
+      window: () => win,
+    }),
+  );
   const updater = require("./update-check.cjs").createUpdateCheck(
     app.getVersion(),
   );
@@ -527,6 +541,7 @@ async function create() {
       },
     });
   }
+  let lastCrash = 0;
   win.webContents.on("render-process-gone", (_event, details) => {
     awake(false);
     if (smokeMode) {
@@ -537,6 +552,12 @@ async function create() {
           details.exitCode +
           ")",
       );
+      return;
+    }
+    presence.stop();
+    if (Date.now() - lastCrash > 60000 && !win.isDestroyed()) {
+      lastCrash = Date.now();
+      win.loadURL(entry).catch(startupFailure);
       return;
     }
     dialog.showErrorBox(

@@ -28,7 +28,7 @@ import (
 //go:embed project.zip
 var project []byte
 
-const version = "7.0.0-beta.7"
+const version = "7.0.0-rc.1"
 const electronVersion = "45.6.2"
 const electronFile = "electron-v" + electronVersion + "-win32-x64.zip"
 const electronBase = "https://github.com/electron/electron/releases/download/v" + electronVersion + "/"
@@ -478,7 +478,7 @@ func run(mode string) (retErr error) {
 			out = io.MultiWriter(log, os.Stdout)
 		}
 	}
-	fmt.Fprintln(log, "\nANIKAI 7.0 Beta 7 | "+mode+" | "+time.Now().Format(time.RFC3339))
+	fmt.Fprintln(log, "\nANIKAI 7.0 RC 1 | "+mode+" | "+time.Now().Format(time.RFC3339))
 	defer func() {
 		if retErr != nil {
 			fmt.Fprintln(log, "ERROR:", retErr)
@@ -543,6 +543,9 @@ func run(mode string) (retErr error) {
 		return errors.New("installation incomplete; close ANIKAI and use Repair")
 	}
 	if e = os.MkdirAll(parent, 0755); e != nil {
+		return e
+	}
+	if e = checkSpace(parent); e != nil {
 		return e
 	}
 	stage, e := os.MkdirTemp(parent, "anikai-stage-")
