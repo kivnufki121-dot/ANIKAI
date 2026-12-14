@@ -21,7 +21,7 @@ with sync_playwright() as p:
  page.locator('#settingsOpen').click();page.locator('#checkRuntime').click();page.wait_for_function("document.querySelector('#diagnosticsResult').textContent.includes('проверка целостности пройдена')")
  page.locator('#diagnostics').click();page.wait_for_function("document.querySelector('#diagnosticsResult').textContent.includes('DNS')")
  page.locator('#checkEpisodes').click();page.wait_for_function("document.querySelector('#diagnosticsResult').textContent.includes('720p')")
- page.locator('#saveReport').click();page.wait_for_function("window.report?.version==='6.0.0-rc.1'")
+ page.locator('#saveReport').click();page.wait_for_function("version => window.report?.version === version",arg=json.loads((root / "package.json").read_text())["version"])
  assert page.evaluate("window.report.runtime.sqlite==='ok' && window.report.network[0].code==='DNS' && window.report.episodes.count===2 && !JSON.stringify(window.report).includes('PRIVATE_TOKEN')")
  page.evaluate("document.querySelector('#settings').close()")
  page.locator('#featuredOpen').click();page.wait_for_function("document.querySelector('#video').readyState>=2 && document.querySelector('#dub').options.length===1 && document.querySelector('#relatedRows').textContent.includes('Альтернатива')")

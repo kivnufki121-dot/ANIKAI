@@ -8,7 +8,11 @@
 
 Выпуск проходит автоматическую установку и проверку интерфейса, SQLite, WebM, HLS и DASH на Windows. Для проверки файла прилагается SHA256SUMS.txt. В разделе Source code находятся исходники.
 
-[Все изменения](docs/CHANGELOG.md) · [Инструкция](docs/guide.md) · [Архив материалов Beta 2](docs/README-beta2.md)
+[Установка и все версии EXE](docs/windows-releases.md) · [Все изменения](docs/CHANGELOG.md) · [Инструкция](docs/guide.md) · [Архив материалов Beta 2](docs/README-beta2.md)
+
+Для скачивания войдите в GitHub под своей учётной записью с доступом к репозиторию. В разделе Releases раскройте Assets и выберите файл с окончанием `Offline-Setup-x64.exe`. Ссылка ведёт к готовому установщику. Папка с `package.json` и `BUILD-WINDOWS` содержит исходники.
+
+![Главная страница ANIKAI Desktop 8.0](docs/screens/desktop-8.png)
 
 ## Разработка
 
@@ -22,5 +26,7 @@ npm start
 ```
 
 Команда `npm run build:react` отдельно проверяет TypeScript и альтернативный интерфейс Vite. После правок в src, electron и public выполните `npm run build`, затем в bootstrap выполните `go generate .` и `go test ./...`. Каталог direct-app и bootstrap/project.zip обновятся. Сценарий GitHub Actions Windows installer and release запускается вручную из main. Для следующего выпуска требуется новый номер версии.
+
+Для проверок интерфейса в Linux установите Python 3, Playwright для Python и Chromium по пути `/usr/bin/chromium`. После сборки выполните `python3 scripts/test-ui.py`. Для выборочного запуска перечислите имена сценариев без расширений, например `python3 scripts/test-ui.py mobile-ui connect-ui`. Часть сценариев использует тестовые ответы каталогов. Мобильный тест запускает комнату на адресе 127.0.0.1 и открывает её в Chromium.
 
 Постеры и обложки принадлежат правообладателям. [Источники изображений](public/art/CREDITS.txt) и [лицензия шрифта](public/fonts/Manrope-OFL.txt).
