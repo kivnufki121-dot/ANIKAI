@@ -1,15 +1,17 @@
 # Установка ANIKAI для Windows x64
 
-Для обычной установки выберите **[ANIKAI 8.0 • Автономный EXE](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.0.0/ANIKAI-8.0.0-Offline-Setup-x64.exe)**. Все компоненты плеера уже внутри. Node.js, Go и архив с исходниками для запуска не нужны.
+Для обычной установки выберите **[ANIKAI 8.1 • Автономный EXE](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/ANIKAI-8.1.0-Offline-Setup-x64.exe)**. Все компоненты плеера уже внутри. Node.js, Go и архив с исходниками для запуска не нужны.
 
 1. Войдите в GitHub под учётной записью, у которой есть доступ к этому репозиторию. Если ссылка возвращает 404, проверьте, что открывается [страница проекта](https://github.com/kivnufki121-dot/ANIKAI).
 2. Если ANIKAI уже установлена, сохраните резервную копию медиатеки и полностью закройте приложение, включая значок в трее.
-3. Скачайте EXE. Чтобы проверить файл, выполните в PowerShell в папке загрузки команду ниже. Сравните результат со строкой версии 8.0. Сборка не имеет цифровой подписи.
+3. Скачайте EXE. Чтобы проверить файл, выполните в PowerShell в папке загрузки команду ниже. Сравните результат со строкой версии 8.1. Сборка не имеет цифровой подписи.
 4. Запустите EXE, выберите папку и нажмите «Установить». В мастере можно создать ярлыки. Если нужно восстановить установленные файлы, повторно запустите тот же EXE и выберите восстановление.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\ANIKAI-8.0.0-Offline-Setup-x64.exe
+Get-FileHash -Algorithm SHA256 .\ANIKAI-8.1.0-Offline-Setup-x64.exe
 ```
+
+Для совместного просмотра из разных городов установщик нужен только ведущему. Гость откроет ссылку из комнаты в браузере. [Как создать комнату и пригласить друга](guide.md#смотреть-вместе-через-интернет).
 
 ## Архив выпусков
 
@@ -17,6 +19,7 @@ Get-FileHash -Algorithm SHA256 .\ANIKAI-8.0.0-Offline-Setup-x64.exe
 
 | Версия | Загрузка | Проверка Windows |
 |---|---|---|
+| [8.1.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.1.0) | [EXE • 220.8 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/ANIKAI-8.1.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/Windows-smoke.json) |
 | [8.0.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.0.0) | [EXE • 200.9 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.0.0/ANIKAI-8.0.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.0.0/Windows-smoke.json) |
 | [7.0.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v7.0.0) | [EXE • 200.9 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v7.0.0/ANIKAI-7.0.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v7.0.0/Windows-smoke.json) |
 | [7.0.0-rc.1](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v7.0.0-rc.1) | [EXE • 200.9 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v7.0.0-rc.1/ANIKAI-7.0.0-rc.1-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v7.0.0-rc.1/Windows-smoke.json) |
@@ -29,6 +32,7 @@ Get-FileHash -Algorithm SHA256 .\ANIKAI-8.0.0-Offline-Setup-x64.exe
 ## Контрольные суммы SHA-256
 
 ```text
+5d20e02d1c55264ca033eb82bbe3b6845f1b331cfedee684a8b6cb14aac2d1c9  ANIKAI-8.1.0-Offline-Setup-x64.exe
 8bf10a5688489eb4acc5557db931391164c7627f1c9d37d138c6f60bf19659fe  ANIKAI-8.0.0-Offline-Setup-x64.exe
 cea51c0c128ef53bf098d1010676186a9e58330471b871bbb7cde7439752ee29  ANIKAI-7.0.0-Offline-Setup-x64.exe
 d6c4ee644625b5e01755cdc245d74e7ac7a8ae15830be2d3464618da05b296b2  ANIKAI-7.0.0-rc.1-Offline-Setup-x64.exe
