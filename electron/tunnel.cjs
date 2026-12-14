@@ -12,6 +12,34 @@ function readOrigin(line) {
   );
   return url ? url[1].toLowerCase() : null;
 }
+// Quick Tunnel can report registration a few seconds before the DNS record resolves.
+// Guests use their own resolver, so an unavailable local resolver must not block sharing.
+async function waitForName(
+  origin,
+  signal,
+  lookup = require("node:dns").promises.lookup,
+  interval = 1100,
+) {
+  const { setTimeout: delay } = require("node:timers/promises");
+  const host = new URL(origin).hostname;
+  for (let i = 0; i < 6 && !signal.aborted; i++) {
+    const attempt = new AbortController();
+    const timeout = delay(interval, false, { signal: attempt.signal }).catch(
+      () => false,
+    );
+    try {
+      const resolved = await Promise.race([
+        lookup(host)
+          .then(() => true)
+          .catch(() => timeout),
+        timeout,
+      ]);
+      if (resolved) return;
+    } finally {
+      attempt.abort();
+    }
+  }
+}
 async function verify(file) {
   const h = createHash("sha256");
   for await (const buf of fs.createReadStream(file)) h.update(buf);
@@ -50,6 +78,7 @@ async function openTunnel(port, signal, disconnect) {
     let ready = false,
       origin,
       registered = false,
+      resolving = false,
       limited = false,
       timer,
       settled = false;
@@ -108,7 +137,13 @@ async function openTunnel(port, signal, disconnect) {
             limited = true;
           origin = origin || readOrigin(line);
           if (/Registered tunnel connection/i.test(line)) registered = true;
-          if (origin && registered) finish();
+          if (origin && registered && !resolving && !settled) {
+            resolving = true;
+            waitForName(origin, signal).then(
+              () => finish(),
+              () => finish(),
+            );
+          }
         }
       });
     }
@@ -129,4 +164,11 @@ async function openTunnel(port, signal, disconnect) {
     });
   });
 }
-module.exports = { openTunnel, readOrigin, version, verify, sha256 };
+module.exports = {
+  openTunnel,
+  readOrigin,
+  waitForName,
+  version,
+  verify,
+  sha256,
+};

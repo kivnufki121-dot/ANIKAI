@@ -248,3 +248,36 @@ test("only temporary HTTPS origins from trycloudflare are recognized", () => {
   ])
     assert.equal(readOrigin(s), null);
 });
+test("invite waits for a new DNS record, tolerates resolver failure and respects cancellation", async () => {
+  const { waitForName } = require("../electron/tunnel.cjs");
+  const origin = "https://temporary-room.trycloudflare.com",
+    controller = new AbortController();
+  let count = 0;
+  const hosts = [];
+  await waitForName(
+    origin,
+    controller.signal,
+    async (host) => {
+      hosts.push(host);
+      if (++count < 3) throw new Error("not yet");
+      return { address: "127.0.0.1" };
+    },
+    2,
+  );
+  assert.equal(count, 3);
+  assert.deepEqual(hosts, Array(3).fill("temporary-room.trycloudflare.com"));
+  count = 0;
+  await waitForName(
+    origin,
+    controller.signal,
+    async () => {
+      count++;
+      throw Error("offline");
+    },
+    2,
+  );
+  assert.equal(count, 6);
+  controller.abort();
+  await waitForName(origin, controller.signal, async () => count++, 2);
+  assert.equal(count, 6);
+});
