@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#11111d" />
+    <title>ANIKAI</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+      <symbol id="home" viewBox="0 0 24 24">
+        <path d="M3 10 12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z" />
+      </symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7.5" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="people" viewBox="0 0 24 24">
+        <circle cx="9" cy="7" r="3.5" />
+        <path
+          d="M2 20v-1a7 5 0 0 1 14 0v1M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5v1"
+        />
+      </symbol>
+      <symbol id="library" viewBox="0 0 24 24">
+        <path d="M4 4v16M9 4v16M14 4l5 16" />
+      </symbol>
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path
+          d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22"
+        />
+      </symbol>
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path d="M12 21 3.6 12.5C-1 6 6.5 0 12 6c5.5-6 13 0 8.4 6.5Z" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M6 4v16l13-8Z" fill="currentColor" />
+      </symbol>
+      <symbol id="screen" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="14" rx="3" />
+        <path d="M8 21h8M10 8l5 3-5 3Z" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand">
+        <img src="/icon.svg" width="36" height="36" alt="" />ANIKAI
+      </div>
+      <button id="openFile" aria-label="Открыть видео с телефона">
+        <svg><use href="#folder" /></svg>Моё видео
+      </button>
+    </header>
+    <main>
+      <section id="main">
+        <div class="hero">
+          <div class="copy">
+            <span class="tag">ВЫБОР ANIKAI</span>
+            <h1>Твоё имя</h1>
+            <div class="meta">
+              2016 &nbsp; · &nbsp; Фильм &nbsp; · &nbsp; 1 ч 46 мин
+            </div>
+            <div class="actions">
+              <button id="feature" class="primary">
+                Подробнее<svg><use href="#next" /></svg>
+              </button>
+              <button
+                class="heart square"
+                id="featureSave"
+                aria-label="В избранное"
+              >
+                <svg><use href="#heart" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button id="party" class="party">
+          <span class="orb"
+            ><svg><use href="#people" /></svg
+          ></span>
+          <span
+            ><b>Смотреть вместе</b
+            ><small>Войти в комнату по ссылке</small></span
+          >
+          <svg><use href="#next" /></svg>
+        </button>
+        <div id="recent" hidden>
+          <h2>Продолжить</h2>
+          <div id="last"></div>
+        </div>
+        <div class="section-head">
+          <h2>Подборка</h2>
+          <button id="explore" class="plain">
+            Поиск<svg><use href="#next" /></svg>
+          </button>
+        </div>
+        <div class="shelf" id="picks"></div>
+        <h2>Фильмы на вечер</h2>
+        <div class="shelf" id="films"></div>
+      </section>
+      <section id="catalog" hidden>
+        <h1>Поиск</h1>
+        <form id="lookup" class="row">
+          <input
+            type="search"
+            maxlength="140"
+            id="query"
+            placeholder="Название аниме"
+            aria-label="Название аниме"
+            enterkeyhint="search"
+          /><button class="primary square" aria-label="Найти">
+            <svg><use href="#search" /></svg>
+          </button>
+        </form>
+        <div class="tabs">
+          <button id="online">AniLiberty</button
+          ><button id="offline">На устройстве</button>
+        </div>
+        <p role="status" id="status"></p>
+        <div class="grid" id="matches"></div>
+        <button hidden id="more" class="wide">Показать ещё</button>
+      </section>
+      <section id="rooms" hidden>
+        <h1>Смотреть вместе</h1>
+        <div class="panel room">
+          <div class="sunset">
+            <div class="orb">
+              <svg><use href="#people" /></svg>
+            </div>
+          </div>
+          <div class="pad">
+            <h2>Вход в комнату</h2>
+            <p>Попросите ведущего прислать ссылку из ANIKAI на компьютере.</p>
+            <form id="invite">
+              <label for="link">Ссылка-приглашение</label>
+              <input
+                id="link"
+                type="url"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                maxlength="256"
+                placeholder="https://….trycloudflare.com/#…"
+                required
+              />
+              <button class="wide primary">
+                Войти в комнату <svg><use href="#next" /></svg>
+              </button>
+              <p id="roomError" role="status"></p>
+            </form>
+          </div>
+        </div>
+        <h2>Как подключиться</h2>
+        <ol>
+          <li>
+            В ANIKAI на ПК откройте серию и выберите «Смотреть вместе» → «Через
+            интернет».
+          </li>
+          <li>
+            Вставьте приглашение выше или отправьте его в ANIKAI через меню
+            «Поделиться».
+          </li>
+          <li>Введите имя и дождитесь подтверждения ведущего.</li>
+        </ol>
+        <p>
+          Камера и микрофон не нужны. При прямой передаче участники могут видеть
+          сетевые адреса друг друга.
+        </p>
+      </section>
+      <section id="mine" hidden>
+        <h1>Медиатека</h1>
+        <div class="tabs">
+          <button id="historyTab">История</button
+          ><button id="favoritesTab">Избранное</button
+          ><button id="importTab">С ПК</button>
+        </div>
+        <div id="library"></div>
+        <div id="transfer" class="panel pad" hidden>
+          <h2>Перенос с компьютера</h2>
+          <p>
+            Выберите копию профиля ANIKAI в формате .anikai или .json. История и
+            избранное телефона сохранятся.
+          </p>
+          <input hidden type="file" id="backup" accept=".anikai,.json" />
+          <button id="load">Открыть копию</button>
+          <form id="decrypt" hidden>
+            <input
+              type="password"
+              id="pass"
+              autocomplete="off"
+              required
+              placeholder="Пароль копии"
+            /><button class="primary wide">Импортировать</button>
+          </form>
+          <p id="report" role="status"></p>
+        </div>
+        <p class="footer">ANIKAI &nbsp; · &nbsp; Android 8.1.0</p>
+      </section>
+      <section id="detail" hidden></section>
+    </main>
+    <nav>
+      <button data-tab="main">
+        <svg><use href="#home" /></svg>Главная
+      </button>
+      <button data-tab="catalog">
+        <svg><use href="#search" /></svg>Поиск
+      </button>
+      <button data-tab="rooms">
+        <svg><use href="#people" /></svg>Вместе
+      </button>
+      <button data-tab="mine">
+        <svg><use href="#library" /></svg>Моё
+      </button>
+    </nav>
+    <div id="toast" role="status" hidden></div>
+    <script src="/selection.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

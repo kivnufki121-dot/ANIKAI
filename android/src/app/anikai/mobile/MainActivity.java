@@ -1,0 +1,344 @@
+package app.anikai.mobile;
+
+import android.app.*;
+import android.content.*;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.*;
+import android.provider.OpenableColumns;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import org.json.*;
+import java.util.UUID;
+
+public final class MainActivity extends Activity {
+    private static final int PICK_VIDEO=101, PICK_WEB=102, INK=0xff11111d;
+    private FrameLayout root, stage;
+    private WebView home, guest;
+    private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private View fullscreen;
+    private ValueCallback<Uri[]> chooser;
+    private VideoView video;
+    private SharedPreferences files;
+    private String currentId, currentTitle, currentEpisode, pendingLink;
+    private int resumeMs, lastPosition;
+    private boolean ready, foreground, resumeAfterPause, prepared, finished;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        files = getSharedPreferences("selected", MODE_PRIVATE);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(INK);
+        root.setOnApplyWindowInsetsListener((v,i)->{
+            if (Build.VERSION.SDK_INT>=30) {
+                android.graphics.Insets edges=i.getInsets(WindowInsets.Type.systemBars()|
+                        WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
+            } else if (Build.VERSION.SDK_INT>=29) {
+                v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
+                        i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
+            }
+            return i;
+        });
+        setContentView(root);
+        CookieManager.getInstance().setAcceptCookie(false);
+        home=makePage(null);
+        root.addView(home);
+        receive(getIntent());
+        home.loadUrl(WebSource.HOME);
+        if (Build.VERSION.SDK_INT>=33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        receive(intent);
+    }
+    private void receive(Intent i) {
+        if (i==null || !Intent.ACTION_SEND.equals(i.getAction()) || !"text/plain".equals(i.getType())) return;
+        String link=WebSource.sharedLink(i.getStringExtra(Intent.EXTRA_TEXT));
+        if (link.isEmpty()) { toast("Нужна полная ссылка из интернет-комнаты ANIKAI."); return; }
+        if (guest!=null || video!=null) {
+            new AlertDialog.Builder(this).setTitle("Открыть приглашение?")
+                .setMessage("Текущий просмотр завершится.")
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Открыть",(d,w)->{
+                    stopVideo(); closeRoom(); showLink(link);
+                }).show();
+        } else showLink(link);
+    }
+    private void showLink(String link) {
+        if (!ready) {pendingLink=link; return;}
+        pendingLink=null;
+        home.evaluateJavascript("window.invitation("+JSONObject.quote(link)+")",null);
+    }
+
+    private WebView makePage(String link) {
+        boolean isRoom=link!=null;
+        WebSource source=new WebSource(getAssets(),link);
+        WebView view=new WebView(this);
+        view.setBackgroundColor(INK);
+        view.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        view.setVerticalScrollBarEnabled(false);
+        WebSettings settings=view.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(!isRoom);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setGeolocationEnabled(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        view.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r) {
+                return source.serve(r);
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (r.isForMainFrame() && !isRoom && v==home && guest==null && video==null &&
+                    "anikai".equals(r.getUrl().getScheme())) action(r.getUrl());
+                return true;
+            }
+            @Override public void onPageFinished(WebView v,String url) {
+                if (v==home && !ready) {
+                    ready=true;
+                    if (pendingLink!=null) showLink(pendingLink);
+                }
+            }
+        });
+        view.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }
+            @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> result,
+                    FileChooserParams params) {
+                if(chooser!=null) chooser.onReceiveValue(null);
+                chooser=result;
+                selectDocument(isRoom?"video/*":"*/*", PICK_WEB);
+                return true;
+            }
+            @Override public void onShowCustomView(View content, CustomViewCallback callback) {
+                if (fullscreen!=null) {callback.onCustomViewHidden();return;}
+                fullscreen=content;fullscreenCallback=callback;
+                root.addView(content, new FrameLayout.LayoutParams(-1,-1));
+                immersive(true);
+            }
+            @Override public void onHideCustomView() { exitScreen(); }
+        });
+        return view;
+    }
+    private void immersive(boolean enabled) {
+        if (Build.VERSION.SDK_INT>=30) {
+            WindowInsetsController c=getWindow().getInsetsController();
+            if(c==null)return;
+            if(enabled) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            } else c.show(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(enabled?
+                View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0);
+        }
+    }
+    private void exitScreen() {
+        if(fullscreen==null)return;
+        root.removeView(fullscreen);
+        fullscreen=null;
+        fullscreenCallback.onCustomViewHidden();
+        fullscreenCallback=null;
+        immersive(false);
+    }
+    private void join(String link) {
+        if (!WebSource.validInvite(link)) { toast("Проверьте ссылку из ANIKAI."); return; }
+        home.setVisibility(View.GONE);
+        guest=makePage(link);
+        root.addView(guest);
+        guest.setKeepScreenOn(true);
+        guest.loadUrl(link);
+    }
+    private void closeRoom() {
+        if(guest==null)return;
+        exitScreen();
+        WebView old=guest;
+        guest=null;
+        old.evaluateJavascript("if(typeof leave==='function')leave()",null);
+        root.removeView(old);
+        root.postDelayed(old::destroy,500);
+        home.setVisibility(View.VISIBLE);
+    }
+    private void action(Uri u) {
+        String op=u.getHost();
+        if("join".equals(op)) { join(u.getQueryParameter("link"));return; }
+        if("exit".equals(op)) { finish();return; }
+        String id=u.getQueryParameter("id");
+        if("forget".equals(op) && id!=null && id.matches("file-[a-f0-9-]{36}")) {
+            String ref=files.getString(id,null);
+            files.edit().remove(id).apply();
+            if (ref!=null && !files.getAll().containsValue(ref)) {
+                try { getContentResolver().releasePersistableUriPermission(Uri.parse(ref),1); }
+                catch (RuntimeException ignored) {}
+            }
+            return;
+        }
+        String title=u.getQueryParameter("title");
+        currentTitle=title==null ? "" : title.substring(0,Math.min(title.length(),180));
+        currentEpisode=u.getQueryParameter("ep");
+        if(currentEpisode==null||!currentEpisode.matches("[0-9]{1,6}(\\.[0-9]{1,3})?")) currentEpisode="1";
+        currentId=id!=null && id.matches("(file-[a-f0-9-]{36}|al-[0-9]{1,9})") ? id : null;
+        try { resumeMs=Math.max(0,Integer.parseInt(u.getQueryParameter("ms"))); }
+        catch (NumberFormatException e) {resumeMs=0;}
+        if("video".equals(op)) {
+            if(currentId!=null && currentId.startsWith("file-")) {
+                String ref=files.getString(currentId,null);
+                if(ref!=null && canRead(Uri.parse(ref))) {startVideo(Uri.parse(ref));return;}
+            }
+            selectDocument("video/*",PICK_VIDEO);
+        } else if ("watch".equals(op) && currentId!=null && currentId.startsWith("al-")) {
+            String raw=u.getQueryParameter("url");
+            if(raw==null || raw.length()>4096)return;
+            Uri hls=Uri.parse(raw);
+            String host=hls.getHost();
+            if ("https".equals(hls.getScheme()) && host!=null &&
+                host.matches("([a-zA-Z0-9-]+\\.)*(libria\\.fun|aniliberty\\.top|anilibria\\.tv)") &&
+                hls.getEncodedAuthority().equals(host) && !raw.contains("\\") && hls.getPath().endsWith(".m3u8")) {
+                startVideo(hls);
+            } else toast("Этот источник пока не поддерживается.");
+        }
+    }
+    private boolean canRead(Uri ref) {
+        return checkUriPermission(ref,android.os.Process.myPid(),android.os.Process.myUid(),
+            Intent.FLAG_GRANT_READ_URI_PERMISSION)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+    private void selectDocument(String type,int code) {
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type)
+            .addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {startActivityForResult(pick,code);}
+        catch(ActivityNotFoundException e) {
+            toast("Не удалось открыть приложение «Файлы».");
+            if(chooser!=null){chooser.onReceiveValue(null);chooser=null;}
+        }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        Uri uri=result==RESULT_OK && data!=null ? data.getData() : null;
+        if(uri!=null && !"content".equals(uri.getScheme()))uri=null;
+        if(request==PICK_WEB && chooser!=null) {
+            chooser.onReceiveValue(uri==null ? null : new Uri[]{uri});
+            chooser=null;
+        } else if(request==PICK_VIDEO && uri!=null) {
+            if(currentId==null || !currentId.startsWith("file-")) currentId="file-"+UUID.randomUUID();
+            if(currentTitle.isEmpty()) {
+                currentTitle="Видео с телефона";
+                try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
+                    if(c!=null && c.moveToFirst() && c.getString(0)!=null)currentTitle=c.getString(0);
+                }catch(RuntimeException ignored){}
+            }
+            try{
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                files.edit().putString(currentId,uri.toString()).apply();
+            }catch(RuntimeException e) { toast("При следующем просмотре снова выберите файл."); }
+            startVideo(uri);
+        }
+    }
+    private int dp(int value) {return (int)(value*getResources().getDisplayMetrics().density+.5f);}
+    private void startVideo(Uri uri) {
+        lastPosition=resumeMs; prepared=false; finished=false;
+        stage=new FrameLayout(this);
+        stage.setBackgroundColor(Color.BLACK);
+        video=new VideoView(this);
+        final VideoView player=video;
+        stage.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        TextView top=new TextView(this);
+        top.setText("  ‹   "+currentTitle+"   ·   "+currentEpisode);
+        top.setTextColor(Color.WHITE);top.setTextSize(17);top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setSingleLine(true);top.setPadding(dp(12),0,dp(16),0);
+        top.setBackgroundColor(0x70000000);top.setOnClickListener(v->stopVideo());
+        stage.addView(top,new FrameLayout.LayoutParams(-1,dp(54),Gravity.TOP));
+        root.addView(stage);
+        home.setVisibility(View.GONE);
+        video.setKeepScreenOn(true);
+        immersive(true);
+        MediaController controls=new MediaController(this);
+        controls.setAnchorView(video); video.setMediaController(controls);
+        video.setOnPreparedListener(mp->{
+            if(player!=video)return;
+            prepared=true;
+            if(resumeMs>0 && resumeMs<mp.getDuration()-3000)video.seekTo(resumeMs);
+            mp.setOnInfoListener((p,what,extra)->{
+                if(what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && video==player) {
+                    top.postDelayed(()->top.setVisibility(View.GONE),3200);
+                }
+                return false;
+            });
+            if(foreground)video.start();
+            savePosition();
+            player.postDelayed(tick,4000);
+        });
+        video.setOnCompletionListener(mp->{if(video==player){finished=true;stopVideo();}});
+        video.setOnErrorListener((mp,what,extra)->{
+            if(video==player){stopVideo();toast("Не удалось открыть видео. Проверьте сеть, качество или формат файла.");}
+            return true;
+        });
+        player.setOnTouchListener((v,e)->{
+            if(e.getAction()==MotionEvent.ACTION_UP) {
+                top.setVisibility(View.VISIBLE);top.postDelayed(()->top.setVisibility(View.GONE),3200);
+            }
+            return false;
+        });
+        try {video.setVideoURI(uri);}
+        catch(RuntimeException e) {stopVideo();toast("Нет доступа к видео.");}
+    }
+    private final Runnable tick=new Runnable() {
+        @Override public void run(){
+            if(video!=null && prepared){savePosition();video.postDelayed(this,4000);}
+        }
+    };
+    private void savePosition() {
+        if(video==null || !prepared || currentId==null)return;
+        int pos=video.getCurrentPosition();
+        if(pos>0)lastPosition=pos;
+        try{
+            JSONObject row=new JSONObject().put("id",currentId).put("title",currentTitle)
+                .put("ep",currentEpisode).put("ms",finished ? 0 : lastPosition)
+                .put("duration",video.getDuration()).put("finished",finished);
+            home.evaluateJavascript("window.progress("+row.toString()+")",null);
+        }catch(JSONException ignored){}
+    }
+    private void stopVideo(){
+        if(video==null)return;
+        savePosition();
+        video.removeCallbacks(tick);
+        VideoView old=video;
+        video=null; prepared=false;resumeAfterPause=false;
+        old.stopPlayback();
+        root.removeView(stage);stage=null;
+        home.setVisibility(View.VISIBLE);
+        immersive(false);
+    }
+    private void toast(String message) {Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
+    private void back() {
+        if(fullscreen!=null)exitScreen();
+        else if(video!=null)stopVideo();
+        else if(guest!=null)closeRoom();
+        else if(ready)home.evaluateJavascript("window.backPressed()",null);
+        else finish();
+    }
+    @Override public void onBackPressed(){back();}
+    @Override protected void onPause(){
+        foreground=false;
+        if(video!=null){resumeAfterPause=video.isPlaying();savePosition();video.pause();}
+        if(guest!=null){guest.evaluateJavascript("document.querySelector('video')?.pause()",null);guest.onPause();}
+        super.onPause();
+    }
+    @Override protected void onResume(){
+        super.onResume();foreground=true;
+        if(video!=null && resumeAfterPause){video.start();resumeAfterPause=false;}
+        if(guest!=null){guest.onResume();guest.evaluateJavascript("if(typeof play==='function')play()",null);}
+    }
+    @Override protected void onDestroy(){
+        stopVideo();
+        if(chooser!=null)chooser.onReceiveValue(null);
+        if(guest!=null)guest.destroy();
+        home.destroy();super.onDestroy();
+    }
+}
