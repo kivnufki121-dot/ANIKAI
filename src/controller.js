@@ -67,6 +67,7 @@ import { setupProfiles } from "./profiles.mjs";
 import { setupDownloads, detectEpisodes } from "./downloads.mjs";
 import { setupSystem } from "./system.mjs";
 import { setupAlerts } from "./alerts.mjs";
+import { liveHost } from "./invite.mjs";
 import { setupConnect } from "./connect.mjs";
 export function mountController() {
   "use strict";
@@ -2006,6 +2007,7 @@ export function mountController() {
     }
     video.pause();
     video.removeAttribute("src");
+    video.removeAttribute("crossorigin");
     video.load();
     sessionKey = "";
     selectedSource = null;
@@ -2279,6 +2281,7 @@ export function mountController() {
         "Этот браузер не поддерживает HLS, либо библиотека не загрузилась.",
       );
     } else {
+      if(url.startsWith("anikai-media://"))video.crossOrigin="anonymous";
       video.src = url;
       setStatus(
         "playerStatus",
@@ -3402,6 +3405,7 @@ export function mountController() {
   extensions.push(setupDownloads(ctx));
   extensions.push(setupSystem(ctx));
   extensions.push(setupAlerts(ctx));
+  ctx.liveHost=liveHost;
   extensions.push(setupConnect(ctx));
   // feature extensions
   emit("ready");

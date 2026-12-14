@@ -3358,3 +3358,19 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
 #connect .room-status{color:var(--green)}
 #connect .feature-actions{flex-wrap:wrap}
 #watchParty.connected{box-shadow:inset 0 0 0 1px var(--green);color:var(--green)}
+
+
+#connect .room-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:14px;padding:4px;margin:12px 0}
+#connect .room-modes button{border-color:transparent;background:transparent;color:var(--muted);height:auto;padding:10px 6px}
+#connect .room-modes button[aria-pressed=true]{background:var(--accent);color:#171429;font-weight:800}
+#connect details{padding:10px 0}#connect summary{cursor:pointer;color:var(--muted);font-size:14px}
+#connect .room-warning{color:var(--ink);border-left:3px solid #ec996d;padding-left:9px}
+#connect .room-warning:empty,#connect .room-status:empty{display:none}
+#connect .room-name{min-width:120px;flex:1;overflow-wrap:anywhere;font-weight:700}
+#connect .room-name small{display:block;font-weight:500;font-size:.86rem}
+#connect .room-roster .feature-actions{padding:8px 0;border-bottom:1px solid var(--line)}
+#connect .room-roster{max-height:230px;overflow:auto}
+#connect .room-roster h4{margin:12px 0 4px}
+#connect .room-roster:empty{display:none}
+#connect #roomQR{width:min(170px,100%);margin:8px auto}
+.room-toast{position:fixed;bottom:22px;right:22px;background:var(--accent);color:#19172a;font-weight:800;max-width:calc(100vw - 44px);z-index:5000;box-shadow:0 12px 30px #0005}

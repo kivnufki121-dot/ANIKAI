@@ -248,4 +248,4 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
   }
   return { invoke, stop };
 }
-module.exports = { room, addresses, parseRange, isPrivate };
+module.exports = { room, addresses, parseRange, isPrivate, qrData };

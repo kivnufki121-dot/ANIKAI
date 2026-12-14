@@ -1,0 +1,183 @@
+// Real Electron host + isolated guest. Uses only synthetic test media.
+// By default the guest page and signaling stay on loopback.
+const { app, BrowserWindow, dialog } = require("electron");
+const assert = require("node:assert/strict");
+const { randomUUID } = require("node:crypto");
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+const useInternet = process.argv.includes("--test-public-link");
+if (!process.argv.includes("--smoke-test"))
+  throw Error("Run in a temporary Electron profile");
+const tunnel = require("../electron/tunnel.cjs");
+if (!useInternet)
+  tunnel.openTunnel = async (port) => "http://127.0.0.1:" + port;
+dialog.showMessageBox = async () => ({ response: 1 });
+let guest;
+const get = (win, expr) =>
+  win.webContents.executeJavaScript(
+    "(async()=>{const $=id=>document.getElementById(id), v=$('video');return (" +
+      expr +
+      ")})()",
+    true,
+  );
+async function wait(win, expr, label, limit = 16000) {
+  const until = Date.now() + limit;
+  while (Date.now() < until) {
+    if (await get(win, expr)) return;
+    await delay(120);
+  }
+  throw Error("Timeout at " + label);
+}
+const guestName = "Guest-" + randomUUID().slice(0, 8);
+const smoke = require("../electron/smoke.cjs");
+smoke.smoke = async function (host) {
+  let phase = "initialization";
+  const timeout = setTimeout(() => {
+    console.error("FAIL timeout", phase);
+    app.exit(1);
+  }, 130000);
+  try {
+    await wait(host, "$('offlineDemo')", "app");
+    await get(host, "$('offlineDemo').click()");
+    await wait(host, "v.readyState>=2", "playback");
+    await get(host, "(v.loop=true,v.play())");
+    await wait(host, "v.currentTime>0.15", "clock");
+    await get(host, "$('watchParty').click()");
+    const click = (label) =>
+      get(
+        host,
+        '[...$("connect").querySelectorAll("button")].find(b=>b.textContent===' +
+          JSON.stringify(label) +
+          ").click()",
+      );
+    await click("Через интернет");
+    await get(
+      host,
+      'document.querySelector("#connect input[aria-label^=Гости]").click()',
+    );
+    await click("Создать комнату");
+    phase = "open";
+    await wait(
+      host,
+      'document.querySelector("#connect input[readonly]").value || document.querySelector(".room-warning").textContent',
+      "invite",
+      55000,
+    );
+    const url = await get(
+      host,
+      'document.querySelector("#connect input[readonly]").value',
+    );
+    if (!url) throw Error("Room unavailable");
+    assert.ok(url.startsWith(useInternet ? "https://" : "http://127.0.0.1:"));
+    guest = new BrowserWindow({
+      show: false,
+      width: 390,
+      height: 844,
+      webPreferences: {
+        partition: "guest-" + randomUUID(),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        backgroundThrottling: false,
+      },
+    });
+    guest.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    phase = "guest page";
+    for (let i = 0; i < 7; i++) {
+      try {
+        await guest.loadURL(url);
+        if (await get(guest, "!!$('join')")) break;
+      } catch {}
+      await delay(1100);
+    }
+    assert.ok(await get(guest, "!!$('join')"));
+    assert.ok(
+      await get(guest, "document.documentElement.scrollWidth <= innerWidth+1"),
+    );
+    console.log(
+      "PASS guest page on " + (useInternet ? "public HTTPS" : "loopback"),
+    );
+    await get(guest, '($("name").value="' + guestName + '",$("join").click())');
+    phase = "admission";
+    await wait(
+      host,
+      'document.querySelector(".room-roster").innerText.includes("' +
+        guestName +
+        '")',
+      "request",
+    );
+    assert.ok(await get(guest, '$("session").hidden && !v.srcObject'));
+    await click("Впустить");
+    phase = "media";
+    await wait(
+      guest,
+      "v.readyState>=2&&v.videoWidth>0&&v.srcObject?.getAudioTracks().length===1",
+      "receiving tracks",
+      22000,
+    );
+    await get(guest, "v.play()");
+    await wait(
+      guest,
+      "v.currentTime>.25&&v.getVideoPlaybackQuality().totalVideoFrames>1",
+      "real frames",
+    );
+    assert.ok(
+      await get(guest, "document.documentElement.scrollWidth<=innerWidth+1"),
+    );
+    console.log("PASS WebRTC audio and video, mobile viewport");
+    phase = "controls";
+    await get(guest, 'document.querySelector("[data-cmd=pause]").click()');
+    await wait(host, "v.paused", "pause");
+    await delay(450);
+    await get(guest, 'document.querySelector("[data-cmd=play]").click()');
+    await wait(host, "!v.paused", "resume");
+    await delay(410);
+    await get(guest, '($("text").value="Привет",$("send").requestSubmit())');
+    await wait(
+      host,
+      'document.querySelector(".chat-scroll").innerText.includes("Привет")',
+      "chat",
+    );
+    await click("Отключить");
+    await wait(guest, '$("session").hidden && !v.srcObject', "revocation");
+    console.log("PASS pause, resume, chat and revocation");
+    await click("Закрыть комнату");
+    await wait(
+      host,
+      'document.querySelector("#connect input[readonly]").value===""',
+      "closed",
+    );
+    console.log("PASS internet-room checks");
+  } catch (e) {
+    console.error(
+      "FAIL",
+      phase,
+      String(e.message).split("https:")[0].slice(0, 120),
+    );
+    try {
+      console.error(
+        "Host UI",
+        await get(
+          host,
+          '[...document.querySelectorAll(".room-warning,.room-roster,.room-status")].map(e=>e.innerText.slice(0,140))',
+        ),
+      );
+      if (guest)
+        console.error(
+          "Guest UI",
+          await get(
+            guest,
+            '[$("state")?.textContent,$("info")?.textContent,v?.readyState,v?.videoWidth,v?.currentTime]',
+          ),
+        );
+    } catch {}
+    process.exitCode = 1;
+  } finally {
+    clearTimeout(timeout);
+    try {
+      await get(host, 'window.anikai.room("end")');
+    } catch {}
+    guest?.destroy();
+    app.exit(process.exitCode || 0);
+  }
+};
+require("../electron/main.cjs");

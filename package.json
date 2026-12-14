@@ -1,6 +1,6 @@
 {
   "name": "anikai-desktop",
-  "version": "8.0.0",
+  "version": "8.1.0",
   "private": true,
   "description": "ANIKAI Desktop — личная аниме-медиатека",
   "author": "ANIKAI",
@@ -11,7 +11,8 @@
     "start": "npm run build && electron .",
     "test": "node --test tests/*.test.cjs",
     "dist:win": "npm run build && electron-builder --win --x64",
-    "build:react": "tsc --noEmit && vite build"
+    "build:react": "tsc --noEmit && vite build",
+    "rooms:prepare": "node scripts/prepare-rooms.cjs"
   },
   "dependencies": {
     "react": "^19.0.0",

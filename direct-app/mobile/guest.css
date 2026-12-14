@@ -1,0 +1,245 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: dark;
+  --accent: #b9a6ff;
+  --line: #343448;
+  --panel: #1a1b29;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 42% 0%, #28233e, transparent 58vh), #0f1019;
+  color: #f6f5ff;
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    sans-serif;
+}
+header,
+main {
+  max-width: 1280px;
+  margin: auto;
+  padding: 20px clamp(14px, 3vw, 34px);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header strong {
+  letter-spacing: 0.03em;
+  font-size: 1.13rem;
+}
+#state {
+  margin-left: auto;
+  color: #ddcffc;
+  background: #b9a6ff11;
+  border: 1px solid #b9a6ff38;
+  font-size: 0.88rem;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+main {
+  padding-top: 10px;
+}
+section {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  min-width: 0;
+  background: var(--panel);
+  overflow: hidden;
+  box-shadow: 0 12px 52px #06051139;
+}
+#lobby {
+  max-width: 444px;
+  margin: clamp(0px, 4vh, 58px) auto 0;
+}
+.art svg {
+  width: 100%;
+  display: block;
+}
+.inside,
+.chat {
+  padding: clamp(16px, 3vw, 26px);
+}
+h1,
+h2,
+.kicker {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  line-height: 1.13;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 1.25rem;
+}
+p,
+small {
+  color: #bbbdce;
+}
+.kicker {
+  font-size: 0.875rem;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  font-weight: 750;
+  margin: 0 0 10px;
+}
+.fine,
+small {
+  font-size: 0.875rem;
+}
+.fine {
+  margin: 18px 0 0;
+}
+input,
+button,
+.file {
+  font: inherit;
+  min-height: 45px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #28293b;
+  color: inherit;
+  min-width: 0;
+}
+input {
+  background: #12131f;
+  width: 100%;
+}
+button,
+.file {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.94rem;
+}
+button:hover,
+.file:hover,
+input:focus {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #19162a;
+}
+#joinForm {
+  display: grid;
+  gap: 10px;
+}
+#joinForm label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#cancel {
+  margin-top: 16px;
+}
+#session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 29%);
+  gap: 18px;
+  align-items: start;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.player {
+  background: #060611;
+  aspect-ratio: 16/9;
+}
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 70vh;
+}
+.chat {
+  padding: 18px;
+}
+#count,
+#leave {
+  margin-left: auto;
+}
+#leave {
+  min-height: 34px;
+  padding: 5px 12px;
+}
+#messages {
+  overflow: auto;
+  max-height: 43vh;
+  min-height: 112px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+#messages p {
+  margin: 6px 0 14px;
+  color: #eeedf6;
+}
+#messages b {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+#send {
+  display: flex;
+  gap: 6px;
+}
+#send button {
+  padding: 10px;
+}
+#error {
+  display: block;
+  color: #ffb598;
+}
+#controls button {
+  flex: auto;
+}
+@media (max-width: 850px) {
+  #session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .screen,
+  .chat {
+    border-radius: 18px;
+  }
+  #messages {
+    max-height: 230px;
+    min-height: 50px;
+  }
+  .kicker {
+    letter-spacing: 0.06em;
+  }
+  #state {
+    max-width: 55%;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .inside,
+  .chat {
+    padding: 14px;
+  }
+  .row button {
+    padding: 8px 10px;
+  }
+}

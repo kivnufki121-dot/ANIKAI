@@ -35,10 +35,192 @@ export function setupConnect(ctx) {
   msg.maxLength = 240;
   const control = checkbox("Гости могут ставить на паузу и перематывать"),
     share = checkbox("Передавать текущий локальный видеофайл");
+  let remote = false,
+    starting = false,
+    cast = null,
+    people = [],
+    owner = null,
+    revision = 0;
+  const chooseMode = el("div", "room-modes");
+  const internet = button("Через интернет", () => mode(true)),
+    lan = button("По Wi-Fi", () => mode(false));
+  chooseMode.append(internet, lan);
+  const note = description(""),
+    role = el("div", "room-roster"),
+    inviteText = description(""),
+    err = el("p", "room-warning");
+  err.setAttribute("role", "status");
+  const live = checkbox("Передавать видео и звук плеера");
+  live.f.checked = true;
+  const remoteOptions = el("div"),
+    advanced = el("details"),
+    turn = input("turns:turn.example.org:5349"),
+    user = input("Имя пользователя TURN"),
+    secret = input("Пароль TURN", "password");
+  secret.autocomplete = "off";
+  user.autocomplete = "off";
+  advanced.append(
+    el("summary", "", "Сложные сети · настройки TURN"),
+    description(
+      "Необязательно. Если мобильная сеть блокирует прямое соединение, укажите свой TURN-сервер. Данные используются только на этом ПК до закрытия комнаты.",
+    ),
+    turn,
+    user,
+    secret,
+  );
+  const help = description("");
+  live.f.onchange = () => {
+    help.textContent = live.f.checked
+      ? "Зрители получат изображение и звук через WebRTC. Камера и микрофон не используются."
+      : "Каждый зритель открывает свой видеофайл. Паузы и перемотка будут общими.";
+    advanced.hidden = !live.f.checked;
+  };
+  live.f.onchange();
+  remoteOptions.append(live.label, help, advanced);
+  function mode(isRemote) {
+    if (starting || session) return;
+    remote = isRemote;
+    lan.setAttribute("aria-pressed", String(!remote));
+    internet.setAttribute("aria-pressed", String(remote));
+    note.textContent = remote
+      ? "Откройте серию и отправьте ссылку друзьям. Им понадобится только браузер. Вы решаете, кого пустить в комнату."
+      : "Подключите устройства к одной доверенной сети Wi-Fi. HTTP не шифруется. Гости выбирают свою копию серии или получают разрешённый локальный файл.";
+    remoteOptions.hidden = !remote;
+    share.label.hidden = remote;
+    host.hidden = remote;
+    err.textContent = "";
+  }
+  const badge = el(
+    "p",
+    "sub",
+    "До 4 зрителей · 4 часа · Cloudflare Quick Tunnel",
+  );
+  remoteOptions.prepend(badge);
+  function configure() {
+    if (!turn.value.trim()) return null;
+    const urls = turn.value.trim();
+    if (
+      !/^turns?:[a-z0-9.-]+(?::\d{1,5})?(?:\?transport=(?:udp|tcp))?$/i.test(
+        urls,
+      ) ||
+      !user.value.trim() ||
+      !secret.value
+    )
+      throw Error("Проверьте адрес TURN, имя и пароль.");
+    return { urls, username: user.value.trim(), credential: secret.value };
+  }
+  const labels = new Map();
+  function feedback(id, text) {
+    if (!id) err.textContent = text;
+    else {
+      labels.set(id, text);
+      roster();
+    }
+  }
+  const toast = button(
+    "",
+    () => {
+      if (!d.open) open();
+    },
+    "room-toast",
+  );
+  toast.hidden = true;
+  document.body.append(toast);
+  function roster() {
+    role.replaceChildren();
+    const waiting = people.filter((p) => !p.approved);
+    toast.hidden = !waiting.length || d.open || !session?.internet;
+    toast.textContent =
+      "Заявка на вход · " + (waiting[0]?.name || "") + "  ·  Открыть";
+    if (!session?.internet) return;
+    $("watchParty").textContent = waiting.length
+      ? "Заявки · " + waiting.length
+      : "Комната · " + people.filter((p) => p.approved).length;
+    role.append(
+      el(
+        "h4",
+        "",
+        "Зрители · " + people.filter((p) => p.approved).length + " из 4",
+      ),
+    );
+    if (!people.length)
+      role.append(
+        description(
+          "Пока никто не подключился. Здесь появятся заявки на вход.",
+        ),
+      );
+    for (const p of people) {
+      const who = el("div", "room-name", p.name);
+      who.append(
+        el(
+          "small",
+          "sub",
+          p.approved
+            ? session.live
+              ? labels.get(p.id) || "Подключение…"
+              : "Синхронизация"
+            : "Запрашивает доступ",
+        ),
+      );
+      const action = async (cmd) => {
+        try {
+          await api.room(cmd, { id: p.id });
+        } catch (e) {
+          err.textContent = e.message;
+        }
+      };
+      const row = line(who);
+      if (!p.approved)
+        row.append(button("Впустить", () => action("admit"), "primary"));
+      row.append(
+        button(p.approved ? "Отключить" : "Отклонить", () => action("remove")),
+      );
+      role.append(row);
+    }
+  }
+  function rosterUpdate(list) {
+    people = list;
+    for (const id of labels.keys())
+      if (!people.some((p) => p.id === id)) labels.delete(id);
+    roster();
+    cast?.update(people);
+  }
+  function initCast(settings) {
+    if (!window.RTCPeerConnection || !video.captureStream)
+      throw Error("В этой версии плеера трансляция недоступна.");
+    cast = ctx.liveHost(
+      video,
+      (cmd, m) => api.room(cmd, m),
+      feedback,
+      settings,
+    );
+    cast.prepare();
+    owner = state().current?.id;
+  }
+  function lock(on) {
+    starting = on;
+    for (const f of setup.querySelectorAll("input,button,select"))
+      f.disabled = on;
+    cancel.disabled = false;
+    cancel.hidden = !on;
+    start.textContent = on ? "Подключение…" : "Создать комнату";
+  }
+  const cancel = button("Отмена", async () => {
+    revision++;
+    cast?.close();
+    cast = null;
+    await api.room("end");
+    lock(false);
+    status.textContent = "";
+  });
+  cancel.hidden = true;
   const start = button(
     "Создать комнату",
     async () => {
-      start.disabled = true;
+      if (starting || session) return;
+      const version = ++revision;
+      lock(true);
+      err.textContent = "";
       try {
         const s = state(),
           source = s.current?.demo
@@ -46,30 +228,55 @@ export function setupConnect(ctx) {
             : s.selectedSource?.url?.match(
                 /^anikai-media:\/\/([a-f0-9-]+)\/video$/i,
               )?.[1];
-        if (share.f.checked && !source)
+        if (!remote && share.f.checked && !source)
           throw Error("Сначала откройте свой локальный файл в плеере.");
-        const r = await api.room("start", {
-          host: host.value,
-          control: control.f.checked,
-          share: share.f.checked ? source : false,
-        });
+        if (remote && live.f.checked) {
+          if (!s.current || !s.selectedSource)
+            throw Error(
+              "Откройте нужную серию и запустите видео перед созданием комнаты.",
+            );
+          initCast(configure());
+        }
+        status.textContent = remote
+          ? "Создаём защищённую ссылку. Это может занять до 45 секунд…"
+          : "";
+        const r = await api.room(
+          "start",
+          remote
+            ? {
+                internet: true,
+                live: live.f.checked,
+                control: control.f.checked,
+              }
+            : {
+                host: host.value,
+                control: control.f.checked,
+                share: share.f.checked ? source : false,
+              },
+        );
+        if (version !== revision) return;
         if (r) show(r);
+        else show(null);
       } catch (e) {
-        status.textContent = e.message;
+        if (version === revision) {
+          show(null);
+          err.textContent = e.message;
+        }
       } finally {
-        start.disabled = false;
+        if (version === revision) lock(false);
       }
     },
     "primary",
   );
   setup.append(
-    description(
-      "Сканируйте QR-код телефоном в той же доверенной сети Wi-Fi. По умолчанию гости выбирают свою копию серии. Ссылка действует до 4 часов. Соединение по HTTP без шифрования.",
-    ),
-    line(host, start),
-    control.label,
+    chooseMode,
+    note,
+    remoteOptions,
     share.label,
+    control.label,
+    line(host, start, cancel),
   );
+  mode(false);
   const url = input("Ссылка для подключения"),
     qr = el("img");
   url.readOnly = true;
@@ -96,6 +303,7 @@ export function setupConnect(ctx) {
     }
   };
   active.append(
+    inviteText,
     qr,
     url,
     line(
@@ -109,15 +317,21 @@ export function setupConnect(ctx) {
       }),
       button("Закрыть комнату", end),
     ),
+    role,
     chat,
     msg,
     button("Отправить", send),
   );
-  room.append(el("h3", "", "Смотреть вместе"), status, setup, active);
+  room.append(el("h3", "", "Смотреть вместе"), status, err, setup, active);
   active.hidden = true;
   async function broadcast() {
     if (!session) return;
+    const run = session;
     const s = state();
+    if (session.internet && session.live && owner !== s.current?.id) {
+      await end();
+      return;
+    }
     const alive = await api
       .room("state", {
         title: s.current ? ctx.title(s.current) : "ANIKAI",
@@ -127,7 +341,7 @@ export function setupConnect(ctx) {
         speed: video.playbackRate,
       })
       .catch(() => false);
-    if (!alive) show(null);
+    if (!alive && run === session) show(null);
   }
   function show(r) {
     session = r;
@@ -142,11 +356,41 @@ export function setupConnect(ctx) {
         (r.shared ? "Общий файл" : "Синхронизация позиции")
       : "";
     if (r) {
+      if (r.internet) {
+        status.textContent = r.live
+          ? "Трансляция · через интернет"
+          : "Свои копии · через интернет";
+        inviteText.textContent =
+          "Поделитесь ссылкой или QR-кодом. Подтвердите каждую заявку. Комната закроется в " +
+          new Date(r.until).toLocaleTimeString("ru-RU", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }) +
+          ".";
+        if (r.live && !cast)
+          try {
+            initCast(null);
+          } catch (e) {
+            err.textContent = e.message;
+            end();
+            return;
+          }
+        rosterUpdate(r.list || []);
+      } else
+        inviteText.textContent =
+          "Ссылка и QR-код работают в одной локальной сети.";
       url.value = r.url;
       qr.src = r.qr;
       broadcast();
       timer = setInterval(broadcast, 600);
     } else {
+      cast?.close();
+      cast = null;
+      owner = null;
+      secret.value = "";
+      people = [];
+      labels.clear();
+      roster();
       qr.removeAttribute("src");
       chat.replaceChildren();
       url.value = "";
@@ -155,7 +399,24 @@ export function setupConnect(ctx) {
     }
   }
   api?.onRoom?.((m) => {
-    if (m.cmd === "ended") show(null);
+    if (m.cmd === "ended") {
+      show(null);
+      if (m.reason) {
+        err.textContent = m.reason;
+        ctx.notice(m.reason);
+      }
+      return;
+    }
+    if (session?.internet) {
+      if (m.cmd === "members") {
+        rosterUpdate(m.list);
+        return;
+      }
+      if (["answer", "ice", "reconnect"].includes(m.cmd)) {
+        cast?.signal(m);
+        return;
+      }
+    }
     if (!session) return;
     if (m.cmd === "chat") {
       chat.replaceChildren(
@@ -241,6 +502,7 @@ export function setupConnect(ctx) {
   content.append(room, cloud);
   async function open() {
     d.showModal();
+    toast.hidden = true;
     unread = 0;
     if (!api?.room) {
       content.replaceChildren(
@@ -250,16 +512,23 @@ export function setupConnect(ctx) {
       );
       return;
     }
-    if (!session) {
+    if (!session && !starting) {
+      mode(!!state().selectedSource);
       const hosts = await api.room("addresses");
       host.replaceChildren(
         ...hosts.map(
           (h) => new Option(h === "127.0.0.1" ? "Только этот ПК" : h, h),
         ),
       );
-    } else $("watchParty").textContent = "Комната открыта";
+    } else if (session?.internet) roster();
+    else if (session) $("watchParty").textContent = "Комната открыта";
   }
-  d.addEventListener("close", () => (pass.value = ""));
+  d.addEventListener("close", () => {
+    pass.value = "";
+    secret.value = "";
+    roster();
+    if (starting) cancel.click();
+  });
   for (const id of ["watchParty", "settingsConnect", "connectOpen"])
     $(id).onclick = open;
   return {
@@ -270,7 +539,20 @@ export function setupConnect(ctx) {
         });
     },
     stop() {
+      cast?.detach();
       if (session?.shared) end();
+    },
+    detail(a) {
+      if (session?.internet && session.live && owner !== a.id) end();
+    },
+    view(v) {
+      if (
+        session?.internet &&
+        session.live &&
+        v !== "detail" &&
+        !document.body.classList.contains("mini")
+      )
+        end();
     },
   };
 }

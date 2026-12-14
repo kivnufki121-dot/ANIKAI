@@ -9,3 +9,7 @@ tests/preview.html
 
 tests/*.png
 tests/__pycache__/
+
+/assets/cloudflared.exe
+/direct-app/assets/cloudflared.exe
+/assets/cloudflared.exe.tmp

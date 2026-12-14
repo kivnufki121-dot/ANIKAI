@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     loc('#settingsOpen').click()
     loc('#settingsConnect').click()
     loc('#connect').get_by_text('Выбрать папку',exact=True).click()
-    loc('#connect input[type=password]').fill('123456789012')
+    loc("#connect input[placeholder^='Пароль от']").fill("123456789012")
     loc('#connect').get_by_text('Сохранить в папку',exact=True).click()
     loc('#connect').get_by_text('Файл ANIKAI.anikai записан.',exact=False).wait_for()
     loc('#connect').get_by_text('Создать комнату',exact=True).click()

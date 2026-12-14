@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#10101a" />
+    <title>ANIKAI • Смотреть вместе</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/guest.css" />
+  </head>
+  <body>
+    <header>
+      <img width="40" height="40" alt="" src="/icon.svg" /><strong
+        >ANIKAI</strong
+      ><span id="state" role="status">Приглашение</span>
+    </header>
+    <main>
+      <section id="lobby">
+        <div class="art">
+          <svg
+            viewBox="0 0 420 150"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="sky" x2="0.8" y2="1">
+                <stop stop-color="#292155" />
+                <stop offset="1" stop-color="#bf79b1" />
+              </linearGradient>
+              <linearGradient id="sun" x2="0" y2="1">
+                <stop stop-color="#fff5c3" />
+                <stop offset="1" stop-color="#ffab98" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#sky)" d="M0 0h420v150H0z" />
+            <circle fill="url(#sun)" cx="271" cy="82" r="51" />
+            <path
+              fill="none"
+              stroke="#fff4da"
+              d="M62 36h5m-2-2v5m68 31h6m-3-3v6m223-49h6m-3-3v6M92 58l46-39m60 4h3m-2-2v5"
+            />
+            <path
+              fill="#554383"
+              d="m0 79 53 24 47-18 25 12 61-30 65 34 49-18 13 8 67-32 40 15v76H0z"
+            />
+            <path
+              fill="#30295b"
+              d="m0 70 84 44 31-10 77 19 39-12 64-4 125-27v70H0z"
+            />
+            <path
+              fill="#17172b"
+              d="M0 104l66 15 64-2 60 17 102-2 40-20 88-10v48H0zM51 130V39h4v91m-16-80h28v4H39zM352 130V64h3v66m-13-59h24v4h-24z"
+            />
+            <path
+              d="M-10 36Q21 60 51 51Q202 97 353 72Q395 81 432 48M-10 45Q21 70 51 58Q202 125 353 77Q395 94 432 61"
+              stroke="#17172b"
+              fill="none"
+            />
+          </svg>
+        </div>
+        <div class="inside">
+          <p class="kicker">СОВМЕСТНЫЙ ПРОСМОТР</p>
+          <h1>Вас пригласили в комнату</h1>
+          <p id="intro">
+            Введите имя, по которому вас узнает ведущий. Он подтвердит вход.
+          </p>
+          <form id="joinForm">
+            <label for="name">Ваше имя</label
+            ><input
+              id="name"
+              autocomplete="nickname"
+              maxlength="24"
+              required
+              placeholder="Например, Саша"
+            /><button class="primary" id="join">Запросить вход</button>
+          </form>
+          <p class="fine" id="privacy">
+            Камера и микрофон не нужны. При прямой передаче видео ведущий и
+            зритель могут видеть сетевые адреса друг друга.
+          </p>
+          <button id="cancel" hidden>Отменить заявку</button>
+        </div>
+      </section>
+      <div id="session" hidden>
+        <section class="screen">
+          <div class="player">
+            <video id="video" playsinline controls autoplay></video>
+          </div>
+          <div class="inside">
+            <div class="row">
+              <strong class="kicker" id="episode"></strong
+              ><small id="count"></small>
+            </div>
+            <h1 id="title"></h1>
+            <p id="info" role="status"></p>
+            <div class="row">
+              <button id="listen" class="primary" hidden>Включить звук</button
+              ><button id="retry" hidden>Переподключиться</button>
+              <label class="file" id="own"
+                >Своя копия серии<input
+                  id="file"
+                  type="file"
+                  accept="video/*"
+                  hidden
+              /></label>
+            </div>
+            <div id="controls" hidden>
+              <p>Общее управление</p>
+              <div class="row">
+                <button data-cmd="back">−10 с</button
+                ><button data-cmd="play" class="primary">Пуск</button
+                ><button data-cmd="pause">Пауза</button
+                ><button data-cmd="forward">+10 с</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="chat">
+          <div class="row">
+            <h2>Чат</h2>
+            <button id="leave">Выйти</button>
+          </div>
+          <div id="messages" role="log"></div>
+          <form id="send">
+            <input
+              id="text"
+              placeholder="Написать сообщение"
+              aria-label="Сообщение"
+              maxlength="240"
+              required
+            /><button class="primary">Отправить</button>
+          </form>
+          <small id="error" role="alert"></small>
+        </section>
+      </div>
+    </main>
+    <script src="/guest.js"></script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+name: Test invited viewer over HTTPS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  room:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Check temporary internet room using synthetic video and an isolated guest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/prepare-rooms.cjs
+          npm ci --no-fund --no-audit
+          npm run build
+          $log = Join-Path $env:RUNNER_TEMP 'result.txt'
+          $err = Join-Path $env:RUNNER_TEMP 'electron.txt'
+          $test = Start-Process "./node_modules/electron/dist/electron.exe" -ArgumentList 'tests/stream-smoke.cjs','--smoke-test','--disable-gpu','--test-public-link' -RedirectStandardOutput $log -RedirectStandardError $err -PassThru -Wait
+          Get-Content $log,$err | Where-Object { $_ -match '^(PASS|FAIL |Host UI|Guest UI|Room diagnostic)' -and $_ -notmatch 'https?://' }
+          if ($test.ExitCode -ne 0 -or !(Select-String -Path $log -Pattern '^PASS internet-room checks' -Quiet)) { throw 'Room check failed' }

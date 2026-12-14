@@ -28,6 +28,7 @@ jobs:
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($v -notmatch '^\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$') { throw 'Invalid version' }
           "VER=$v" >> $env:GITHUB_ENV
+          node scripts/prepare-rooms.cjs
           node scripts/build-static.cjs
           npm test
           Push-Location bootstrap
@@ -53,6 +54,8 @@ jobs:
           $result = Start-Process "./ANIKAI-$v-Offline-Setup-x64.exe" -ArgumentList '--install-worker' -PassThru -Wait
           if ($result.ExitCode -ne 0) { Get-Content "$env:LOCALAPPDATA/ANIKAI-Direct/install.log" -Tail 90; throw 'Install failed' }
           $dir = Join-Path $env:ANIKAI_INSTALL_PARENT $v
+          if (!(Test-Path "$dir/app/assets/cloudflared.exe")) { throw 'Room connector missing' }
+          if (!(Test-Path "$dir/app/mobile/guest.html")) { throw 'Guest player missing' }
           Copy-Item "$dir/smoke.json" Windows-smoke.json
           $r = Get-Content Windows-smoke.json -Raw | ConvertFrom-Json
           $r | ConvertTo-Json

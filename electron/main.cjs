@@ -532,8 +532,56 @@ async function create() {
       return r.response === 1 ? { file } : null;
     },
   });
-  handle("room", session.invoke);
-  app.on("before-quit", session.stop);
+  const online = require("./internet.cjs").inviteRoom({
+    mobile: path.join(__dirname, "../mobile"),
+    send: (msg) => {
+      if (win && !win.isDestroyed()) win.webContents.send("room-event", msg);
+    },
+    ask: async ({ control, live }) => {
+      const r = await dialog.showMessageBox(win, {
+        type: "question",
+        message: "Открыть интернет-комнату на 4 часа?",
+        detail:
+          "Cloudflare Quick Tunnel выдаст временную HTTPS-ссылку и будет передавать чат и данные подключения. Принимайте только знакомых гостей. " +
+          (live
+            ? "Гости увидят видео и услышат звук текущего тайтла через WebRTC. При прямом соединении участникам доступны сетевые адреса друг друга. Передавайте только материалы, которыми вы вправе делиться."
+            : "Каждый участник открывает свою копию серии. Передаются название и положение плеера.") +
+          (control ? " Гости смогут управлять воспроизведением." : ""),
+        buttons: ["Отмена", "Создать комнату"],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      return r.response === 1;
+    },
+  });
+  let opening = false;
+  async function routeRoom(cmd, data) {
+    if (cmd === "start") {
+      if (
+        opening ||
+        online.busy() ||
+        (await session.invoke("info")) ||
+        opening ||
+        online.busy()
+      )
+        throw Error("Сначала закройте текущую комнату");
+      opening = true;
+      try {
+        return await (data?.internet === true ? online : session).invoke(
+          cmd,
+          data,
+        );
+      } finally {
+        opening = false;
+      }
+    }
+    return (online.busy() ? online : session).invoke(cmd, data);
+  }
+  handle("room", routeRoom);
+  app.on("before-quit", () => {
+    online.stop();
+    session.stop();
+  });
   handle("restoreLibrary", (data) => {
     store.restore(data);
     return true;
@@ -579,6 +627,12 @@ async function create() {
       webSecurity: true,
     },
   });
+  win.webContents.on(
+    "did-start-navigation",
+    (_e, _url, _inPlace, mainFrame) => {
+      if (mainFrame && online.busy()) online.stop();
+    },
+  );
   win.webContents.setWindowOpenHandler(({ url }) => {
     external(url);
     return { action: "deny" };
@@ -619,6 +673,7 @@ async function create() {
     }
     presence.stop();
     session.stop();
+    online.stop();
     if (Date.now() - lastCrash > 60000 && !win.isDestroyed()) {
       lastCrash = Date.now();
       win.loadURL(entry).catch(startupFailure);

@@ -1,0 +1,5 @@
+ANIKAI Windows installers include the unmodified cloudflared Windows amd64 executable by Cloudflare, Inc.
+Version 2026.12.0, Apache License 2.0. See cloudflared-LICENSE.txt.
+Source and distribution: https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0
+The optional Quick Tunnel service is provided by Cloudflare and subject to its terms.
+https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/
