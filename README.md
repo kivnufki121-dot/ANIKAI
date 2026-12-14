@@ -1,6 +1,8 @@
-# ANIKAI Desktop 8.1.0
+# ANIKAI 8.1.0
 
 **[Скачать установщик ANIKAI 8.1.0 для Windows 10 и 11 x64](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/ANIKAI-8.1.0-Offline-Setup-x64.exe)** · [Все файлы](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.1.0)
+
+**[Скачать APK для Android 8.0 и новее](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/ANIKAI-8.1.0-Android.apk)** · [Установка и функции на телефоне](android/README.md)
 
 **Смотрите вместе из разных городов.** Запустите серию, нажмите «Смотреть вместе» → «Через интернет» → «Создать комнату» и подтвердите подключение. Нажмите «Копировать» и отправьте ссылку другу. Он откроет её в браузере телефона или компьютера, введёт имя и нажмёт «Запросить вход». Нажмите «Впустить». Гостю не нужны ANIKAI и учётная запись GitHub.
 
@@ -12,7 +14,7 @@
 
 [Установка и все версии EXE](docs/windows-releases.md) · [Все изменения](docs/CHANGELOG.md) · [Инструкция](docs/guide.md) · [Архив материалов Beta 2](docs/README-beta2.md)
 
-Для скачивания войдите в GitHub под своей учётной записью с доступом к репозиторию. В разделе Releases раскройте Assets и выберите файл с окончанием `Offline-Setup-x64.exe`. Ссылка ведёт к готовому установщику. Папка с `package.json` и `BUILD-WINDOWS` содержит исходники.
+Для скачивания файлов из репозитория войдите в GitHub под своей учётной записью с доступом к репозиторию. В разделе Releases раскройте Assets. На ПК выберите файл с окончанием `Offline-Setup-x64.exe`, а на Android — `ANIKAI-8.1.0-Android.apk`. Папка с `package.json` и `BUILD-WINDOWS` содержит исходники.
 
 ## Как выглядит комната
 
