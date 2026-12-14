@@ -1,0 +1,96 @@
+name: Check internet room on two computers
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  viewer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Create temporary encryption key
+        working-directory: ${{ runner.temp }}
+        run: |
+          openssl genrsa -out viewer.pem 3072 2>/dev/null
+          openssl rsa -in viewer.pem -pubout -out public.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          path: ${{ runner.temp }}/public.pem
+          name: viewer-${{ github.run_attempt }}
+          retention-days: 1
+      - name: Prepare Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright==1.56.0
+      - name: Receive encrypted invitation from Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..54}; do
+            if gh run download "$GITHUB_RUN_ID" -n "room-$GITHUB_RUN_ATTEMPT" -D "$RUNNER_TEMP" 2>/dev/null; then exit 0; fi
+            sleep 4
+          done
+          exit 1
+      - name: Verify playback in a phone-sized Chrome window
+        working-directory: ${{ runner.temp }}
+        run: ./venv/bin/python "$GITHUB_WORKSPACE/tests/remote-viewer.py"
+  host:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare host
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/prepare-rooms.cjs
+          npm ci --no-fund --no-audit
+          node node_modules/electron/install.js
+          npm run build
+      - name: Receive public key
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for i in {1..18}; do
+            if gh run download "$GITHUB_RUN_ID" -n "viewer-$GITHUB_RUN_ATTEMPT" -D "$RUNNER_TEMP" 2>/dev/null; then exit 0; fi
+            sleep 4
+          done
+          exit 1
+      - name: Open room with synthetic video
+        shell: pwsh
+        run: |
+          $env:ANIKAI_ROOM_RESULT = Join-Path $env:RUNNER_TEMP 'room-check.txt'
+          $env:ANIKAI_REMOTE_TEST = $env:RUNNER_TEMP
+          $app = Start-Process "./node_modules/electron/dist/electron.exe" -ArgumentList 'tests/stream-smoke.cjs','--smoke-test','--disable-gpu','--test-public-link' -RedirectStandardOutput "$env:RUNNER_TEMP/out.txt" -RedirectStandardError "$env:RUNNER_TEMP/err.txt" -PassThru
+          for ($i=0; $i -lt 100; $i++) {
+            if ($app.HasExited) { Get-Content $env:ANIKAI_ROOM_RESULT; throw "Room unavailable" }
+            if (Test-Path "$env:RUNNER_TEMP/invite.bin") { break }
+            Start-Sleep 1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          path: ${{ runner.temp }}/invite.bin
+          name: room-${{ github.run_attempt }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Verify remote playback and guest controls
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'room-check.txt'
+          for ($i=0; $i -lt 155; $i++) {
+            if (Select-String -Path $log -Pattern '^(PASS remote check|FAIL )' -Quiet) { break }
+            Start-Sleep 1
+          }
+          Get-Content $log
+          if (!(Select-String -Path $log -Pattern '^PASS remote check' -Quiet)) { throw "Remote check failed" }

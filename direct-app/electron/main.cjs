@@ -557,16 +557,12 @@ async function create() {
   let opening = false;
   async function routeRoom(cmd, data) {
     if (cmd === "start") {
-      if (
-        opening ||
-        online.busy() ||
-        (await session.invoke("info")) ||
-        opening ||
-        online.busy()
-      )
+      if (opening || online.busy())
         throw Error("Сначала закройте текущую комнату");
       opening = true;
       try {
+        if (await session.invoke("info"))
+          throw Error("Сначала закройте текущую комнату");
         return await (data?.internet === true ? online : session).invoke(
           cmd,
           data,
@@ -629,8 +625,8 @@ async function create() {
   });
   win.webContents.on(
     "did-start-navigation",
-    (_e, _url, _inPlace, mainFrame) => {
-      if (mainFrame && online.busy()) online.stop();
+    ({ isMainFrame, isSameDocument }) => {
+      if (isMainFrame && !isSameDocument) online.stop();
     },
   );
   win.webContents.setWindowOpenHandler(({ url }) => {

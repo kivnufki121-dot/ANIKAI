@@ -1,6 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0bootstrap"
+node ..\scripts\prepare-rooms.cjs || exit /b 1
 node ..\scripts\build-static.cjs || exit /b 1
 go generate . || exit /b 1
 set GOOS=windows

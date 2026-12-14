@@ -30,7 +30,10 @@ async function request(data, auth = key, leaving = false) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(8000),
+    signal:
+      typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(8000)
+        : undefined,
   });
   if (!r.ok)
     throw Object.assign(Error("Соединение недоступно"), { status: r.status });
@@ -101,6 +104,12 @@ async function connect(signal) {
   clearPeer();
   rev = signal.rev;
   offset = 0;
+  if (!window.RTCPeerConnection) {
+    $("retry").hidden = false;
+    info.textContent =
+      "Откройте ссылку в актуальном браузере с поддержкой WebRTC или выберите свою копию серии.";
+    return;
+  }
   const pc = (peer = new RTCPeerConnection({
     iceServers: [
       {
@@ -269,6 +278,7 @@ async function poll() {
     const r = await request({ cmd: "poll", rev, offset });
     if (done) return;
     errors = 0;
+    const recovered = joined && !online;
     online = true;
     if (r.pending) {
       $("state").textContent = "Ожидаем входа";
@@ -280,6 +290,13 @@ async function poll() {
       $("lobby").hidden = true;
       $("session").hidden = false;
       display(r);
+      if (
+        recovered &&
+        !local &&
+        peer?.connectionState === "connected" &&
+        !r.view.paused
+      )
+        play();
       if (r.live && !local) await syncPeer(r.signal);
     }
   } catch (e) {

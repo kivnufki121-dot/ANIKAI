@@ -1,0 +1,73 @@
+"""Independent browser machine for the optional cross-network room test.
+Only the encrypted invite is exchanged between the test runners."""
+from pathlib import Path
+import json
+import re
+import subprocess
+import sys
+import time
+
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+phase = "invitation"
+try:
+    raw = subprocess.check_output([
+        'openssl', 'pkeyutl', '-decrypt', '-inkey', 'viewer.pem',
+        '-pkeyopt', 'rsa_padding_mode:oaep', '-pkeyopt', 'rsa_oaep_md:sha256',
+        '-in', 'invite.bin',
+    ])
+    url, name = json.loads(raw)
+    assert re.fullmatch(r"https://[a-z0-9-]+\.trycloudflare\.com/#[\w-]{32}", url)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True)
+        page = browser.new_page(viewport={"width":390, "height":844}, is_mobile=True, has_touch=True)
+        page.set_default_timeout(12000)
+        phase = "guest page"
+        for attempt in range(6):
+            try:
+                page.goto(url, wait_until='domcontentloaded', timeout=6500)
+                if page.locator('#join').is_visible():
+                    break
+            except Exception:
+                pass
+            time.sleep(2)
+        page.locator("#name").fill(name)
+        page.locator("#join").click()
+        phase = "admission"
+        page.locator("#session").wait_for(timeout=18000)
+        print("PASS HTTPS invitation on a separate computer", flush=True)
+        phase = "receiving media"
+        try:
+            page.wait_for_function("""() => {
+                const v = document.querySelector("video");
+                return v.readyState >= 2 && v.srcObject?.getAudioTracks().length === 1 &&
+                    v.videoWidth > 0 && v.currentTime > .25 &&
+                    v.getVideoPlaybackQuality().totalVideoFrames > 1
+            }""", timeout=38000)
+            print("PASS cross-machine WebRTC video and audio tracks", flush=True)
+        except Exception:
+            print("Direct media unavailable. Checking synchronized local copy.", flush=True)
+            page.locator("#file").set_input_files(root/"public/test-video.webm")
+            page.wait_for_function("document.querySelector('video').currentTime > .2")
+            print("PASS copy playback", flush=True)
+            page.locator("#text").fill("fallback")
+            page.locator("#send button").click()
+            time.sleep(1)
+        phase = "playback controls"
+        page.locator('[data-cmd="pause"]').click()
+        page.wait_for_function("document.querySelector('#info').innerText.includes('паузу')")
+        page.locator('[data-cmd="play"]').click()
+        page.wait_for_function("!document.querySelector('#info').innerText.includes('паузу')")
+        time.sleep(.6)
+        phase = "chat"
+        page.locator("#text").fill("confirmed")
+        page.locator("#send button").click()
+        phase = "revocation"
+        page.locator("#session").wait_for(state="hidden")
+        assert page.evaluate("!document.querySelector('video').srcObject")
+        print("PASS cross-machine pause, resume, chat and revocation", flush=True)
+        browser.close()
+except Exception as error:
+    print("FAIL",phase,type(error).__name__)
+    sys.exit(1)

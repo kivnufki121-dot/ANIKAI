@@ -80,10 +80,13 @@ const guestName = "Guest-" + randomUUID().slice(0, 8);
 const smoke = require("../electron/smoke.cjs");
 smoke.smoke = async function (host) {
   let phase = "initialization";
-  const timeout = setTimeout(() => {
-    console.error("FAIL timeout", phase);
-    app.exit(1);
-  }, 130000);
+  const timeout = setTimeout(
+    () => {
+      console.error("FAIL timeout", phase);
+      app.exit(1);
+    },
+    process.env.ANIKAI_REMOTE_TEST ? 215000 : 130000,
+  );
   try {
     await wait(host, "$('offlineDemo')", "app");
     await get(host, "$('offlineDemo').click()");
@@ -117,6 +120,46 @@ smoke.smoke = async function (host) {
     );
     if (!url) throw Error("Room unavailable");
     assert.ok(url.startsWith(useInternet ? "https://" : "http://127.0.0.1:"));
+    if (useInternet && process.env.ANIKAI_REMOTE_TEST) {
+      phase = "second computer";
+      const fs = require("node:fs"),
+        path = require("node:path"),
+        crypto = require("node:crypto");
+      const dir = process.env.ANIKAI_REMOTE_TEST;
+      const key = fs.readFileSync(path.join(dir, "public.pem"));
+      const ciphertext = crypto.publicEncrypt(
+        { key, oaepHash: "sha256" },
+        Buffer.from(JSON.stringify([url, guestName])),
+      );
+      fs.writeFileSync(path.join(dir, "invite.bin"), ciphertext);
+      await wait(
+        host,
+        'document.querySelector(".room-roster").innerText.includes("' +
+          guestName +
+          '")',
+        "remote request",
+        73000,
+      );
+      await click("Впустить");
+      console.log("PASS remote request");
+      phase = "remote controls";
+      await wait(host, "v.paused", "remote pause", 65000);
+      await wait(host, "!v.paused", "remote resume", 18000);
+      await wait(
+        host,
+        'document.querySelector(".chat-scroll").innerText.includes("confirmed")',
+        "remote chat",
+      );
+      const fallback = await get(
+        host,
+        'document.querySelector(".chat-scroll").innerText.includes("fallback")',
+      );
+      await click("Отключить");
+      await delay(5000);
+      await click("Закрыть комнату");
+      console.log("PASS remote check", fallback ? "local copies" : "WebRTC");
+      return;
+    }
     guest = new BrowserWindow({
       show: false,
       width: 390,

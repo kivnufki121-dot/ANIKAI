@@ -107,7 +107,18 @@ export function setupConnect(ctx) {
       !secret.value
     )
       throw Error("Проверьте адрес TURN, имя и пароль.");
-    return { urls, username: user.value.trim(), credential: secret.value };
+    const settings = {
+      urls,
+      username: user.value.trim(),
+      credential: secret.value,
+    };
+    try {
+      const probe = new RTCPeerConnection({ iceServers: [settings] });
+      probe.close();
+    } catch {
+      throw Error("Проверьте адрес и порт TURN-сервера.");
+    }
+    return settings;
   }
   const labels = new Map();
   function feedback(id, text) {
@@ -119,13 +130,24 @@ export function setupConnect(ctx) {
   }
   const toast = button(
     "",
-    () => {
-      if (!d.open) open();
+    async () => {
+      if (document.fullscreenElement)
+        await document.exitFullscreen().catch(() => {});
+      if (!d.open) await open();
+      role.scrollIntoView({ block: "nearest" });
     },
     "room-toast",
   );
   toast.hidden = true;
-  document.body.append(toast);
+  function placeToast() {
+    const stage = $("playerStage");
+    (stage && document.fullscreenElement === stage
+      ? stage
+      : document.body
+    ).append(toast);
+  }
+  document.addEventListener("fullscreenchange", placeToast);
+  placeToast();
   function roster() {
     role.replaceChildren();
     const waiting = people.filter((p) => !p.approved);
@@ -149,7 +171,7 @@ export function setupConnect(ctx) {
           "Пока никто не подключился. Здесь появятся заявки на вход.",
         ),
       );
-    for (const p of people) {
+    for (const p of [...waiting, ...people.filter((p) => p.approved)]) {
       const who = el("div", "room-name", p.name);
       who.append(
         el(
@@ -179,10 +201,17 @@ export function setupConnect(ctx) {
     }
   }
   function rosterUpdate(list) {
+    const newRequest = list.some(
+      (p) => !p.approved && !people.some((x) => x.id === p.id),
+    );
     people = list;
     for (const id of labels.keys())
       if (!people.some((p) => p.id === id)) labels.delete(id);
     roster();
+    if (newRequest && d.open) {
+      role.scrollTop = 0;
+      role.scrollIntoView({ block: "nearest" });
+    }
     cast?.update(people);
   }
   function initCast(settings) {

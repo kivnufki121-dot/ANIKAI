@@ -20,6 +20,7 @@ set "STAGE=Windows packaging"
 for /f "usebackq delims=" %%V in (`node -p "require('./package.json').version"`) do set "VERSION=%%V"
 if not defined VERSION goto failed
 echo [3/4] Building EXE files...
+call npm run rooms:prepare >>"%LOG%" 2>&1 || goto failed
 call npm run dist:win -- --publish never >>"%LOG%" 2>&1 || goto failed
 if not exist "release\ANIKAI-Portable-%VERSION%.exe" goto failed
 if not exist "release\ANIKAI-Setup-%VERSION%.exe" goto failed
