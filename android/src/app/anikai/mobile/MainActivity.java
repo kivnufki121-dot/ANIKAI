@@ -269,6 +269,13 @@ public final class MainActivity extends Activity {
         top.setSingleLine(true);top.setPadding(dp(12),0,dp(16),0);
         top.setBackgroundColor(0x70000000);top.setOnClickListener(v->stopVideo());
         stage.addView(top,new FrameLayout.LayoutParams(-1,dp(54),Gravity.TOP));
+        Button audio=new Button(this);
+        audio.setText("Озвучка");
+        audio.setContentDescription("Выбрать аудиодорожку");
+        audio.setVisibility(View.GONE);
+        FrameLayout.LayoutParams audioLayout=new FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP|Gravity.END);
+        audioLayout.topMargin=dp(56);
+        stage.addView(audio,audioLayout);
         root.addView(stage);
         home.setVisibility(View.GONE);
         video.setKeepScreenOn(true);
@@ -278,6 +285,32 @@ public final class MainActivity extends Activity {
         video.setOnPreparedListener(mp->{
             if(player!=video)return;
             prepared=true;
+            try {
+                MediaPlayer.TrackInfo[] tracks=mp.getTrackInfo();
+                java.util.ArrayList<Integer> indices=new java.util.ArrayList<>();
+                java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+                for(int n=0;n<tracks.length;n++) {
+                    if(tracks[n].getTrackType()!=MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO)continue;
+                    String lang=tracks[n].getLanguage();
+                    indices.add(n);
+                    labels.add("Дорожка "+indices.size()+(lang==null||lang.isEmpty()||"und".equals(lang)?"":" · "+lang));
+                }
+                if(indices.size()>1) {
+                    audio.setVisibility(View.VISIBLE);
+                    audio.setOnClickListener(v->{
+                        if(video!=player||!prepared)return;
+                        try {
+                            int current=indices.indexOf(mp.getSelectedTrack(MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO));
+                            new AlertDialog.Builder(this).setTitle("Озвучка / аудиодорожка")
+                                .setSingleChoiceItems(labels.toArray(new String[0]),current,(d,w)->{
+                                    if(video==player&&prepared)try {mp.selectTrack(indices.get(w));}
+                                    catch(RuntimeException e){toast("Не удалось переключить дорожку.");}
+                                    d.dismiss();
+                                }).setNegativeButton("Отмена",null).show();
+                        } catch(RuntimeException e){toast("Аудиодорожки недоступны.");}
+                    });
+                }
+            } catch(RuntimeException ignored) {}
             if(resumeMs>0 && resumeMs<mp.getDuration()-3000)video.seekTo(resumeMs);
             mp.setOnInfoListener((p,what,extra)->{
                 if(what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && video==player) {
@@ -311,7 +344,7 @@ public final class MainActivity extends Activity {
     private void savePosition() {
         if(video==null || !prepared || currentId==null)return;
         int pos=video.getCurrentPosition();
-        if(pos>0)lastPosition=pos;
+        if(pos>=0)lastPosition=pos;
         try{
             JSONObject row=new JSONObject().put("id",currentId).put("title",currentTitle)
                 .put("ep",currentEpisode).put("ms",finished ? 0 : lastPosition)

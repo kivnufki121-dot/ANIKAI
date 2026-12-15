@@ -290,7 +290,7 @@ async function create() {
   handle("multiCatalog", (q) => multi.catalog(q || {}));
   handle("linkedDetails", (a) => multi.linked(a));
   handle("libriaCatalog", (q) => libria.catalog(q || {}));
-  handle("libriaDetails", (id) => libria.details(id));
+  handle("libriaDetails", (id) => multi.editions(id));
   handle("runtimeDiagnostics", () => ({
     platform: process.platform,
     arch: process.arch,

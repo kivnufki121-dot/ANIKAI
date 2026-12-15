@@ -58,6 +58,7 @@ function normalize(r) {
     id: "libria-" + r.id,
     provider: "libria",
     providerId: r.id,
+    playbackRestricted: !!(r.is_blocked_by_geo || r.is_blocked_by_copyrights),
     ...(Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0
       ? { shikimoriId: r.shikimori.id }
       : {}),
@@ -117,6 +118,7 @@ function timing(v) {
     : null;
 }
 function episodeSources(r) {
+  if (r?.is_blocked_by_geo || r?.is_blocked_by_copyrights) return [];
   let episodes = [];
   for (const e of Array.isArray(r.episodes) ? r.episodes : []) {
     if (

@@ -343,7 +343,41 @@ async function details(a) {
       pane.append(el("p", "Поставщик ограничил просмотр этого релиза."));
       return;
     }
-    const episodes = (r.episodes || [])
+    // Search only by verified season ID; never infer or fabricate stream URLs.
+    if (Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0) {
+      const editions = el("div", null, "panel pad");
+      const status = el("p", "Другие версии того же сезона, если опубликованы поставщиком.");
+      status.setAttribute("role", "status");
+      const find = button("Найти другие версии озвучки", async () => {
+        find.disabled = true;
+        status.textContent = "Проверяем совпадения…";
+        try {
+          const result = await get("catalog?page=1&q=" + encodeURIComponent(a.title.slice(0, 140)));
+          const ids = [...new Set((Array.isArray(result.data) ? result.data : [])
+            .filter(x => x?.shikimori?.id === r.shikimori.id && Number.isSafeInteger(x.id) && x.id > 0 && x.id !== r.id && !x.is_blocked_by_geo && !x.is_blocked_by_copyrights)
+            .map(x => x.id))].slice(0, 3);
+          const results = await Promise.allSettled(ids.map(id => get("releases/" + id)));
+          if (seq !== sequence || selected !== a || tab !== "detail") return;
+          const verified = results.flatMap((item,i) => {
+            const x = item.value;
+            return item.status === "fulfilled" && x?.id === ids[i] && x.shikimori?.id === r.shikimori.id && !x.is_blocked_by_geo && !x.is_blocked_by_copyrights && Array.isArray(x.episodes) && x.episodes.some(e=>[480,720,1080].some(h=>e["hls_"+h])) && normalize(x) ? [normalize(x)] : [];
+          });
+          status.textContent = verified.length ? "Доступные версии AniLiberty (название релиза не гарантирует другой дубляж):" : "В проверенной части каталога других доступных версий не найдено.";
+          if (verified.length) {
+            const pick = selectChoice(editions,"dubEdition","Версия озвучки / релиза",[[a.id,a.title+" · текущая"],...verified.map(x=>[x.id,x.title+" · #"+x.id.slice(3)])],()=>{});
+            editions.append(button("Открыть выбранную версию",()=>{
+              const next=verified.find(x=>x.id===pick.value);
+              if(next) details(next);
+            }));
+            find.hidden=true;
+          }
+        } catch { status.textContent = "Не удалось проверить другие версии. Повторите позже."; }
+        finally { find.disabled = false; }
+      }, "wide");
+      editions.append(status,find);
+      box.append(editions);
+    }
+    const episodes = (Array.isArray(r.episodes) ? r.episodes : [])
       .filter(
         (e) =>
           Number(e.ordinal) > 0 && [480, 720, 1080].some((h) => e["hls_" + h]),
