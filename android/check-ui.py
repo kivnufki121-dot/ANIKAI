@@ -77,7 +77,7 @@ def route(r):
 
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=shutil.which("chromium") or pw.chromium.executable_path)
+    b = pw.chromium.launch()
     p = b.new_page(
         viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
     )
