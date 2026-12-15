@@ -23,6 +23,20 @@ title = {
         for n in range(1, 4)
     ],
 }
+alternate = {
+    **title,
+    "id": 10318,
+    "name": {"main": "Тестовый сериал — другой релиз"},
+    "episodes": [
+        {"ordinal": 2, "hls_480": "https://cdn.libria.fun/alternate.m3u8"},
+        {"ordinal": 4, "hls_1080": "https://cdn.libria.fun/alternate4.m3u8"},
+    ],
+}
+wrong = {**alternate, "id": 10319, "shikimori": {"id": 999}}
+blocked = {**alternate, "id": 10320, "is_blocked_by_copyrights": True}
+invalid = {**alternate, "id": 10321, "episodes": [
+    {"ordinal": 2, "hls_720": "https://example.invalid/not-a-stream.m3u8"}
+]}
 errors = []
 
 
@@ -37,12 +51,17 @@ def route(r):
     if u.path == "/api/official/123":
         r.fulfill(body=json.dumps([{"url":"https://www.crunchyroll.com/series/test"},{"url":"https://evil.invalid/watch"}]), content_type="application/json")
         return
-    if u.path == "/api/catalog" or u.path == "/api/releases/10317":
+    if u.path == "/api/catalog":
         r.fulfill(
-            body=json.dumps({"data": [title]} if u.path == "/api/catalog" else title),
+            body=json.dumps({"data": [title, alternate, wrong, blocked, invalid]}),
             content_type="application/json",
         )
         return
+    if u.path.startswith("/api/releases/"):
+        for release in [title, alternate, wrong, blocked, invalid]:
+            if u.path == "/api/releases/" + str(release["id"]):
+                r.fulfill(body=json.dumps(release), content_type="application/json")
+                return
     key = "assets" + u.path + ("index.html" if u.path == "/" else "")
     if key not in z.namelist():
         r.fulfill(status=404, body="missing")
@@ -80,9 +99,24 @@ with sync_playwright() as pw:
     p.locator("#episode").wait_for()
     shot("episode")
     p.get_by_text("Crunchyroll · открыть сайт ↗").wait_for()
-    p.get_by_text("В проверенной части каталога других доступных версий не найдено.").wait_for()
+    p.get_by_text("Найдены версии: 2.", exact=False).wait_for()
     assert p.get_by_text("evil.invalid").count() == 0
-    p.locator("#episode").select_option(index=1)
+    assert p.locator("#dubEdition option").count() == 1
+    assert p.locator("#dubEdition").is_disabled()
+    p.locator("#episode").select_option("2")
+    assert p.locator("#dubEdition option").count() == 2
+    assert p.locator("#quality").input_value() == "720"
+    p.locator("#dubEdition").select_option("10318")
+    assert p.locator("#quality").input_value() == "480"
+    assert p.evaluate("localStorage.getItem('dub-edition:al-10317')") == "10318"
+    p.locator("#episode").select_option("3")
+    assert p.locator("#dubEdition").input_value() == "10317"
+    p.locator("#episode").select_option("4")
+    assert p.locator("#dubEdition").input_value() == "10318"
+    assert p.locator("#quality").input_value() == "1080"
+    p.locator("#episode").select_option("2")
+    assert p.locator("#dubEdition").input_value() == "10318"
+    p.locator("#dubEdition").select_option("10317")
     assert p.locator("#quality").input_value() == "720"
     p.evaluate(
         """window.progress({id:'al-10317',title:'Тест',ep:'2',ms:70000,duration:300000,finished:false})"""
