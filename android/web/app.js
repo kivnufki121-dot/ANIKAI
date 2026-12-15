@@ -367,95 +367,93 @@ async function details(a) {
         info.textContent = seen.size ? "Найдены страницы по ID сезона. Наличие нужной озвучки и условия просмотра уточняются на площадке." : "В каталоге нет подтверждённых ссылок на другие площадки.";
       }).catch(()=>{if(seq===sequence && selected===a)info.textContent="Не удалось проверить другие площадки."});
     }
-    // Search only by verified season ID; never infer or fabricate stream URLs.
-    if (Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0) {
-      const editions = el("div", null, "panel pad");
-      const status = el("p", "Другие версии того же сезона, если опубликованы поставщиком.");
-      status.setAttribute("role", "status");
-      const find = button("Найти другие версии озвучки", async () => {
-        find.disabled = true;
-        status.textContent = "Проверяем совпадения…";
-        try {
-          const result = await get("catalog?page=1&q=" + encodeURIComponent(a.title.slice(0, 140)));
-          const ids = [...new Set((Array.isArray(result.data) ? result.data : [])
-            .filter(x => x?.shikimori?.id === r.shikimori.id && Number.isSafeInteger(x.id) && x.id > 0 && x.id !== r.id && !x.is_blocked_by_geo && !x.is_blocked_by_copyrights)
-            .map(x => x.id))].slice(0, 3);
-          const results = await Promise.allSettled(ids.map(id => get("releases/" + id)));
-          if (seq !== sequence || selected !== a || tab !== "detail") return;
-          const verified = results.flatMap((item,i) => {
-            const x = item.value;
-            return item.status === "fulfilled" && x?.id === ids[i] && x.shikimori?.id === r.shikimori.id && !x.is_blocked_by_geo && !x.is_blocked_by_copyrights && Array.isArray(x.episodes) && x.episodes.some(e=>[480,720,1080].some(h=>e["hls_"+h])) && normalize(x) ? [normalize(x)] : [];
-          });
-          status.textContent = verified.length ? "Доступные версии AniLiberty (название релиза не гарантирует другой дубляж):" : "В проверенной части каталога других доступных версий не найдено.";
-          if (verified.length) {
-            const pick = selectChoice(editions,"dubEdition","Версия озвучки / релиза",[[a.id,a.title+" · текущая"],...verified.map(x=>[x.id,x.title+" · #"+x.id.slice(3)])],()=>{});
-            editions.append(button("Открыть выбранную версию",()=>{
-              const next=verified.find(x=>x.id===pick.value);
-              if(next) details(next);
-            }));
-            find.hidden=true;
-          }
-        } catch { status.textContent = "Не удалось проверить другие версии. Повторите позже."; }
-        finally { find.disabled = false; }
-      }, "wide");
-      editions.append(status,find);
-      box.append(editions);
-      find.click();
+    const releases = [r];
+    const heights = [720,1080,480];
+    const usable = x => Array.isArray(x?.episodes) ? x.episodes.filter(e =>
+      Number.isFinite(e?.ordinal) && e.ordinal > 0 && heights.some(h => validStream(e["hls_"+h]))) : [];
+    function validStream(value) {
+      if(typeof value !== "string" || value.length > 4096) return false;
+      try {
+        const u = new URL(value);
+        return u.protocol === "https:" && !u.username && !u.password && !u.port &&
+          /(^|\.)(libria\.fun|aniliberty\.top|anilibria\.tv)$/.test(u.hostname) &&
+          u.pathname.endsWith(".m3u8") && !value.includes("\\");
+      } catch { return false; }
     }
-    const episodes = (Array.isArray(r.episodes) ? r.episodes : [])
-      .filter(
-        (e) =>
-          Number(e.ordinal) > 0 && [480, 720, 1080].some((h) => e["hls_" + h]),
-      )
-      .sort((x, y) => x.ordinal - y.ordinal);
-    if (!episodes.length) {
-      pane.append(el("p", "У релиза пока нет доступных серий."));
-      return;
-    }
+    const label = x => "AniLiberty · " + (x.name?.main || a.title) + " (#" + x.id + ")";
     const old = previous(a.id);
-    const ep = selectChoice(
-      pane,
-      "episode",
-      "Серия",
-      episodes.map((e) => [
-        e.ordinal,
-        e.ordinal + (e.name ? " · " + e.name : ""),
-      ]),
-      refresh,
-    );
-    if (old && episodes.some((e) => String(e.ordinal) === String(old.ep)))
-      ep.value = String(old.ep);
-    const quality = selectChoice(pane, "quality", "Качество", [], () => {});
-    const play = button(
-      null,
-      () => {
-        const item = episodes[ep.selectedIndex],
-          url = item["hls_" + quality.value];
-        native("watch", {
-          id: a.id,
-          title: a.title,
-          url,
-          ep: ep.value,
-          ms: offset(),
-        });
-      },
-      "wide primary",
-    );
-    const offset = () => {
-      const latest = previous(a.id);
-      return latest && String(latest.ep) === ep.value ? latest.ms : 0;
-    };
-    function refresh() {
-      const e = episodes[ep.selectedIndex];
-      const heights = [720, 1080, 480].filter((h) => e["hls_" + h]);
-      quality.replaceChildren(...heights.map((h) => new Option(h + "p", h)));
-      play.textContent = offset()
-        ? "Продолжить с " + time(offset())
-        : "Смотреть";
+    let preferred = String(r.id);
+    try { preferred = localStorage.getItem("dub-edition:"+a.id) || preferred; } catch {}
+    const ep = selectChoice(pane,"episode","Серия",[],refresh);
+    const dub = selectChoice(pane,"dubEdition","Озвучка / версия релиза",[],()=>{
+      preferred = dub.value;
+      try { localStorage.setItem("dub-edition:"+a.id, preferred); } catch {}
+      refreshQuality();
+    });
+    const quality = selectChoice(pane,"quality","Качество",[],()=>{});
+    const status = el("p","Ищем доступные версии…");
+    status.setAttribute("role","status");
+    function chosen() { return releases.find(x=>String(x.id)===dub.value); }
+    function item() { return usable(chosen()).find(e=>String(e.ordinal)===ep.value); }
+    function offset() {
+      const latest = previous("al-"+dub.value);
+      return latest && String(latest.ep)===ep.value ? latest.ms||0 : 0;
+    }
+    const play = button("Смотреть",()=>{
+      const x=chosen(), e=item(), url=e?.["hls_"+quality.value];
+      if(!x || !validStream(url))return;
+      native("watch",{id:"al-"+x.id,title:x.name?.main||a.title,url,ep:ep.value,ms:offset()});
+    },"wide primary");
+    function refreshQuality() {
+      const e=item(), oldQuality=quality.value;
+      quality.replaceChildren(...heights.filter(h=>validStream(e?.["hls_"+h])).map(h=>new Option(h+"p",h)));
+      if([...quality.options].some(o=>o.value===oldQuality))quality.value=oldQuality;
+      quality.disabled=!quality.options.length;
+      play.disabled=quality.disabled;
+      play.textContent=offset()?"Продолжить с "+time(offset()):"Смотреть";
       play.prepend(icon("play"));
     }
-    refresh();
-    pane.append(play);
+    function refresh() {
+      const options=releases.filter(x=>usable(x).some(e=>String(e.ordinal)===ep.value));
+      dub.replaceChildren(...options.map(x=>new Option(label(x),String(x.id))));
+      if(options.some(x=>String(x.id)===preferred))dub.value=preferred;
+      dub.disabled=options.length<2;
+      refreshQuality();
+    }
+    function updateEpisodes(wanted) {
+      const ordinals=[...new Set(releases.flatMap(x=>usable(x).map(e=>e.ordinal)))].sort((a,b)=>a-b);
+      ep.replaceChildren(...ordinals.map(n=>new Option(String(n),String(n))));
+      if(ordinals.some(n=>String(n)===String(wanted)))ep.value=String(wanted);
+      ep.disabled=!ordinals.length;
+      refresh();
+    }
+    pane.append(play,status);
+    updateEpisodes(old?.ep);
+    const key=r.shikimori?.id;
+    if(Number.isSafeInteger(key)&&key>0){
+      const find=button("Повторить поиск озвучек",async()=>{
+        find.disabled=true;
+        status.textContent="Проверяем совпадения…";
+        try {
+          const result=await get("catalog?page=1&q="+encodeURIComponent(a.title.slice(0,140)));
+          const ids=[...new Set((Array.isArray(result.data)?result.data:[])
+            .filter(x=>x?.shikimori?.id===key&&Number.isSafeInteger(x.id)&&x.id>0&&x.id!==r.id&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights)
+            .map(x=>x.id))].slice(0,3);
+          const results=await Promise.allSettled(ids.map(id=>get("releases/"+id)));
+          if(seq!==sequence||selected!==a||tab!=="detail")return;
+          const verified=results.flatMap((result,i)=>{
+            const x=result.value;
+            return result.status==="fulfilled"&&x?.id===ids[i]&&x.shikimori?.id===key&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights&&usable(x).length&&typeof x.name?.main==="string"?[x]:[];
+          });
+          releases.splice(1,releases.length-1,...verified);
+          updateEpisodes(ep.value||old?.ep);
+          status.textContent=verified.length?"Найдены версии: "+releases.length+". Варианты зависят от серии; другая версия не всегда означает другую студию.":"В проверенной части каталога других доступных версий не найдено.";
+        } catch {status.textContent="Поиск других версий недоступен. Текущая версия сохранена.";}
+        finally {find.disabled=false;}
+      },"wide");
+      pane.append(find);
+      find.click();
+    }else status.textContent="Нет подтверждённого ID сезона для поиска других версий.";
     if (r.description) {
       const desc = el("details");
       desc.append(
@@ -526,10 +524,10 @@ window.progress = (v) => {
   if (tab === "mine") library();
   if (
     tab === "detail" &&
-    selected?.id === v.id &&
+    (selected?.id === v.id || "al-"+$("dubEdition")?.value === v.id) &&
     $("episode")?.value === v.ep
   ) {
-    const play = $("detail").querySelector("button.primary");
+    const play = $("detail").querySelector(".panel button.primary");
     if (play) {
       play.textContent = v.finished ? "Смотреть" : "Продолжить с " + time(v.ms);
       play.prepend(icon("play"));

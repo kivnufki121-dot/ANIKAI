@@ -19,7 +19,7 @@ title = {
     "year": 2024,
     "shikimori": {"id": 123},
     "episodes": [
-        {"ordinal": n, "hls_720": "https://example.invalid/test.m3u8"}
+        {"ordinal": n, "hls_720": "https://cdn.libria.fun/test.m3u8"}
         for n in range(1, 4)
     ],
 }

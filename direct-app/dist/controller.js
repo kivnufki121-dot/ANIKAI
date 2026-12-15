@@ -2061,7 +2061,7 @@ export function mountController() {
       list.find(
         (s) =>
           preferredStudio() &&
-          String(s.studio || s.name).toLowerCase() ===
+          String(s.edition || s.studio || s.name).toLowerCase() ===
             preferredStudio().toLowerCase(),
       ) ||
       list.find(
@@ -2624,7 +2624,7 @@ export function mountController() {
     saveProgress(true);
     let s = activeSources().find((x) => x.id === $("dub").value);
     if (s) {
-      rememberPref("studio", s.studio || s.name);
+      rememberPref("studio", s.edition || s.studio || s.name);
       let t = switchPosition({
           oldSource: selectedSource,
           newSource: s,

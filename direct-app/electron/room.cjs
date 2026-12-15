@@ -52,13 +52,21 @@ function clean(s, max) {
     : "";
 }
 function parseRange(raw, size) {
+  if (!Number.isSafeInteger(size) || size < 0) return null;
   if (!raw) return [0, size - 1];
-  const m = raw.match(/^bytes=(\d+)-(\d*)$/);
-  if (!m) return null;
+  if (typeof raw !== "string" || size === 0) return null;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(raw);
+  if (!m || (!m[1] && !m[2])) return null;
+  if (!m[1]) {
+    const count = Number(m[2]);
+    if (!Number.isSafeInteger(count) || count <= 0) return null;
+    return [Math.max(0, size - count), size - 1];
+  }
   const start = Number(m[1]),
-    end = m[2] ? Math.min(size - 1, Number(m[2])) : size - 1;
-  if (!Number.isSafeInteger(start) || start > end || start >= size) return null;
-  return [start, end];
+    requestedEnd = m[2] ? Number(m[2]) : size - 1;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) ||
+      start >= size || start > requestedEnd) return null;
+  return [start, Math.min(size - 1, requestedEnd)];
 }
 function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
   let server,
@@ -140,7 +148,10 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
         )
           return answer(409);
         const range = parseRange(req.headers.range, st.size);
-        if (!range) return answer(416);
+        if (!range) {
+          res.setHeader("Content-Range", "bytes */" + st.size);
+          return answer(416);
+        }
         const [start, end] = range;
         res.setHeader("Content-Type", mime);
         res.setHeader("Content-Length", end - start + 1);
@@ -151,7 +162,7 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
             "bytes " + start + "-" + end + "/" + st.size,
           );
         res.writeHead(req.headers.range ? 206 : 200);
-        if (req.method === "HEAD") return res.end();
+        if (req.method === "HEAD" || st.size === 0) return res.end();
         const stream = fs.createReadStream(file, { start, end });
         stream.on("error", () => res.destroy());
         res.on("close", () => stream.destroy());
