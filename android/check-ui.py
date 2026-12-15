@@ -1,4 +1,4 @@
-"""Exercise the actual UI files from a signed APK with a synthetic catalog and profile."""
+"""Exercise the actual UI files from a built APK with a synthetic catalog and profile."""
 
 import json
 import mimetypes
@@ -77,7 +77,7 @@ def route(r):
 
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    b = pw.chromium.launch(executable_path=shutil.which("chromium") or pw.chromium.executable_path)
     p = b.new_page(
         viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
     )
