@@ -200,13 +200,15 @@ with sync_playwright() as pw:
     # without clicking the manual search button or accepting a dialog.
     p.set_viewport_size({"width":390,"height":844})
     title["shikimori"] = {"id":32281}
+    title["id"] = 10444
+    title["episodes"] = title["episodes"][:1]
     title["year"] = 2016
     title["name"] = {"main":"Твоё имя"}
     p.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
     p.reload()
     p.locator("#feature").click()
     p.locator("#episode").wait_for()
-    assert p.locator("#dubEdition").input_value()=="10317"
+    assert p.locator("#dubEdition").input_value()=="10444"
     assert p.locator("#voicePanel button").count()==1
     assert not errors, errors
     print(
