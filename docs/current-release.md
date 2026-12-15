@@ -1,6 +1,6 @@
 **[Скачать установщик ANIKAI 8.2.0 для Windows 10 и 11 x64](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.2.0/ANIKAI-8.2.0-Offline-Setup-x64.exe)** · [Все файлы](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.2.0)
 
-**[Скачать APK для Android 8.0 и новее](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.2.0/ANIKAI-8.2.0-Android.apk)** · [Инструкция для телефона](https://github.com/kivnufki121-dot/ANIKAI/blob/v8.2.0/android/README.md)
+**[Скачать APK для Android 8.0 и новее](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.2.0/ANIKAI-8.2.0-Android.apk)** · [Инструкция для телефона](https://github.com/kivnufki121-dot/ANIKAI/blob/main/android/README.md)
 
 **Автоматический подбор озвучек.** Откройте аниме и выберите серию. ANIKAI ищет дополнительные релизы AniLiberty по идентификатору сезона и показывает доступные варианты в плеере. Для подбора не нужны подписка, ключ API или подтверждение. Разные релизы иногда используют одну и ту же озвучку.
 
@@ -16,4 +16,4 @@
 
 Перед обновлением сохраните копию медиатеки и закройте приложение, включая трей. Скачайте EXE, выберите папку и нажмите «Установить». В автономную сборку входят Electron, HLS.js, DASH и модуль интернет-комнат. Интернет нужен для сетевых функций. Цифровая подпись Windows отсутствует.
 
-Выпуск проходит автоматическую установку и проверку интерфейса, SQLite, WebM, HLS и DASH на Windows. Для проверки файла прилагается SHA256SUMS.txt. В разделе Source code находятся исходники.
+Выпуск проходит автоматическую установку и проверку интерфейса, SQLite, WebM, HLS и DASH на Windows. Для проверки файла прилагается SHA256SUMS.txt. В архиве [ANIKAI-8.2.0-Source.zip](https://github.com/kivnufki121-dot/ANIKAI/archive/f0de1428de420a369a45c65578a79e5c4b6c6a64.zip) находятся исходники обеих сборок. [Код Android](https://github.com/kivnufki121-dot/ANIKAI/tree/f0de1428de420a369a45c65578a79e5c4b6c6a64/android) включает обновлённое распознавание аудиодорожек после начала воспроизведения. Автоматический архив GitHub соответствует более ранней метке сборки Windows.
