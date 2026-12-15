@@ -30,6 +30,14 @@ def find(needle, tap=False):
             items = list(ET.fromstring(shell("cat", path)).iter("node"))
         except (ET.ParseError, sp.CalledProcessError, sp.TimeoutExpired):
             continue
+        # A fresh Pixel emulator shows Android's full-screen tutorial
+        # on first playback. Dismiss only this specific system overlay.
+        if any(n.get("text")=="Viewing full screen" and n.get("package")=="com.android.systemui" for n in items):
+            got_it=next((n for n in items if n.get("text")=="Got it" and n.get("package")=="com.android.systemui"),None)
+            if got_it is not None:
+                x,y,x1,y1=map(int,re.findall(r"\d+", got_it.get("bounds")))
+                shell("input","tap",str((x+x1)//2),str((y+y1)//2))
+                continue
         choices = [i for i in items if i.get("checkable") == "true"]
         for item in items:
             text = item.get("text", "") + " " + item.get("content-desc", "")

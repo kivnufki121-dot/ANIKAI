@@ -45,6 +45,7 @@ for i in {1..100}; do
 done
 if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; fi
 adb shell input keyevent 82
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
