@@ -639,3 +639,20 @@ nav svg {
     height: 55px;
   }
 }
+
+.voice-panel:not([hidden]) {
+  display:flex;
+  align-items:center;
+  gap:10px 16px;
+  flex-wrap:wrap;
+  padding:15px 16px;
+  margin:12px 0;
+  background:#9276fc12;
+  border:1px solid #a68dfb44;
+  border-radius:16px;
+}
+.voice-panel strong {font-size:15px}
+.voice-panel small {display:block;flex-basis:100%;font-size:13px;line-height:1.55;opacity:.82}
+.voice-actions {display:flex;flex-wrap:wrap;gap:8px}
+.voice-actions button {font-size:14px;min-height:44px;padding:8px 14px;background:#a78dff22;color:inherit;border:1px solid #a68dfb55;border-radius:12px;cursor:pointer}
+.voice-actions button:hover {border-color:#aa92fc}

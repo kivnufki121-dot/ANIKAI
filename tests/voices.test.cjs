@@ -1,0 +1,60 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { voiceURL } = require("../electron/voice-pages.cjs");
+const voices = import("../src/voices.mjs");
+test("studio names accept Unicode aliases and reject ambiguous labels", async () => {
+  const { voiceStudio, audioTitle } = await voices;
+  for (const [text, expected] of [
+    ["Ани-Даб [720p]", "AniDub"],
+    ["S01E01.AniStar.mkv", "AniStar"],
+    ["Студийная Банда", "StudioBand"],
+    ["Studio_Band ru", "StudioBand"],
+    ["AniDub + AniStar", ""],
+    ["Anidubbers", ""],
+    ["Russian", ""],
+  ]) {
+    assert.equal(voiceStudio(text), expected);
+  }
+  assert.equal(
+    audioTitle({ labels: [{ text: "StudioBand" }], lang: "ru" }, 0),
+    "StudioBand · ru",
+  );
+  assert.equal(audioTitle({}, 1), "Дорожка 2");
+});
+test("studio links require the correct season and an in-range episode", async () => {
+  const { knownVoicePages, voicePages } = await voices;
+  assert.deepEqual(
+    knownVoicePages(40748, 2020, 24).map((x) => x.site),
+    ["AniDub", "AniStar"],
+  );
+  for (const args of [
+    [40748, 2021, 1],
+    [40748, 2020, 25],
+    [40748, 2020, 0],
+    [40748, 2020, 1.5],
+    ["libria-40748", 2020, 1],
+    [32281, 2016, 2],
+  ])
+    assert.deepEqual(knownVoicePages(...args), []);
+  for (const [id, entry] of Object.entries(voicePages))
+    for (const { site, path } of knownVoicePages(Number(id), entry.year)) {
+      assert.equal(
+        new URL(voiceURL(site, path)).hostname,
+        site === "AniDub" ? "anidub.com" : "anistar.org",
+      );
+    }
+});
+test("only fixed origins and numeric release pages may open externally", () => {
+  for (const bad of [
+    "https://example.org",
+    "1-watch.html?ref=2",
+    "01-foo.html",
+    "1-../watch.html",
+    "1-foo%2fother.html",
+    "1-a.html#x",
+    "sitemap.xml",
+    null,
+  ])
+    assert.throws(() => voiceURL("AniDub", bad));
+  assert.throws(() => voiceURL("unknown", "1-watch.html"));
+});

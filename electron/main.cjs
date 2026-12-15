@@ -434,6 +434,8 @@ async function create() {
   handle("details", details);
   handle("related", related);
   handle("externalLinks", externalLinks);
+  const {voiceURL} = require("./voice-pages.cjs");
+  handle("openVoice", (site,path) => shell.openExternal(voiceURL(site,path)));
   const discovery = require("./provider-discovery.cjs");
   handle("openOfficial", (url) => {
     const link = discovery.officialLink(url);

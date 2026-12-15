@@ -10,8 +10,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 remote = "--remote" in sys.argv
-pkg = "app.anikai.mobile"
-activity = pkg + "/.MainActivity"
+pkg = "app.anikai.mobile.next"
+activity = pkg + "/app.anikai.mobile.MainActivity"
 screens = Path("android/screens")
 screens.mkdir(exist_ok=True)
 
@@ -110,7 +110,7 @@ try:
     tap("Подробнее")
     time.sleep(1)
     screen("detail")
-    ui("Найти озвучку")
+    ui("AniStar")
     shell("input", "keyevent", "KEYCODE_BACK")
     ui("Смотреть вместе")
     shell(

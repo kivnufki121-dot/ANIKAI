@@ -3,18 +3,18 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Signed package commit from release/android-8.1.1
+        description: Signed package commit from release/android-8.2.0
         required: true
       publish:
         type: boolean
-        description: Attach verified APK to ANIKAI 8.1.1
+        description: Attach verified APK to ANIKAI 8.2.0
         default: false
 permissions:
   contents: read
 jobs:
   android:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || !inputs.publish
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v6
@@ -29,6 +29,10 @@ jobs:
         run: bash android/ci-emulator.sh
       - name: Verify home and guest screens
         run: python android/device-test.py
+      - name: Check audio selection in the native Android player
+        run: |
+          python -m pip install --quiet imageio-ffmpeg==0.6.0
+          python android/check-audio.py
       - name: Test screens
         if: always()
         uses: actions/upload-artifact@v4
@@ -42,7 +46,7 @@ jobs:
         run: "$ANDROID_HOME/platform-tools/adb emu kill || true"
   publish:
     needs: android
-    if: inputs.publish
+    if: inputs.publish && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -57,4 +61,4 @@ jobs:
         run: |
           set -eu
           sha256sum -c SHA256-Android.txt
-          gh release upload v8.1.1 ANIKAI-8.1.1-Android.apk SHA256-Android.txt
+          gh release upload v8.2.0 ANIKAI-8.2.0-Android.apk SHA256-Android.txt

@@ -3374,3 +3374,23 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
 #connect .room-roster:empty{display:none}
 #connect #roomQR{width:min(170px,100%);margin:8px auto}
 .room-toast{position:fixed;bottom:22px;right:22px;background:var(--accent);color:#19172a;font-weight:800;max-width:calc(100vw - 44px);z-index:5000;box-shadow:0 12px 30px #0005}
+
+.voice-panel:not([hidden]) {
+  display:flex;
+  align-items:center;
+  gap:10px 16px;
+  flex-wrap:wrap;
+  padding:15px 16px;
+  margin:12px 0;
+  background:#9276fc12;
+  border:1px solid #a68dfb44;
+  border-radius:16px;
+}
+.voice-panel strong {font-size:15px}
+.voice-panel small {display:block;flex-basis:100%;font-size:13px;line-height:1.55;opacity:.82}
+.voice-actions {display:flex;flex-wrap:wrap;gap:8px}
+.voice-actions button {font-size:14px;min-height:44px;padding:8px 14px;background:#a78dff22;color:inherit;border:1px solid #a68dfb55;border-radius:12px;cursor:pointer}
+.voice-actions button:hover {border-color:#aa92fc}
+
+#trackShortcuts:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+#trackShortcuts button[aria-pressed=true] {background:#baa6ff;color:#181229;border-color:#baa6ff}

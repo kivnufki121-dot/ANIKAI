@@ -180,23 +180,18 @@ public final class MainActivity extends Activity {
         String op=u.getHost();
         if("join".equals(op)) { join(u.getQueryParameter("link"));return; }
         if("exit".equals(op)) { finish();return; }
-        if("official".equals(op)) {
-            String raw=u.getQueryParameter("url");
-            if(raw==null||raw.length()>2048)return;
-            Uri link=Uri.parse(raw);
-            String host=link.getHost(), path=link.getPath();
-            if("https".equals(link.getScheme())&&host!=null&&host.equals(link.getEncodedAuthority())&&
-                host.matches("(www\\.)?(deep-ent\\.ru|kinopoisk\\.ru|ivi\\.ru|okko\\.tv|crunchyroll\\.com|netflix\\.com|amediateka\\.ru|wink\\.ru|kion\\.ru)")&&
-                path!=null&&!path.isEmpty()&&!"/".equals(path)&&!raw.contains("\\")) {
-                try {startActivity(new Intent(Intent.ACTION_VIEW,link).addCategory(Intent.CATEGORY_BROWSABLE));}
-                catch(ActivityNotFoundException e){toast("Не удалось открыть браузер.");}
-            }
+        if("voice".equals(op)) {
+            String site=u.getQueryParameter("site"), path=u.getQueryParameter("path");
+            String base="AniDub".equals(site)?"https://anidub.com/":"AniStar".equals(site)?"https://anistar.org/":null;
+            if(base==null || path==null || !path.matches("[1-9][0-9]{0,7}-[a-zA-Z0-9_-]{1,260}\\.html"))return;
+            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(base+path)).addCategory(Intent.CATEGORY_BROWSABLE));}
+            catch(ActivityNotFoundException e){toast("Не удалось открыть браузер.");}
             return;
         }
         String id=u.getQueryParameter("id");
         if("forget".equals(op) && id!=null && id.matches("file-[a-f0-9-]{36}")) {
             String ref=files.getString(id,null);
-            files.edit().remove(id).apply();
+            files.edit().remove(id).remove("audio:"+id).apply();
             if (ref!=null && !files.getAll().containsValue(ref)) {
                 try { getContentResolver().releasePersistableUriPermission(Uri.parse(ref),1); }
                 catch (RuntimeException ignored) {}
@@ -306,9 +301,23 @@ public final class MainActivity extends Activity {
                     if(tracks[n].getTrackType()!=MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO)continue;
                     String lang=tracks[n].getLanguage();
                     indices.add(n);
-                    labels.add("Дорожка "+indices.size()+(lang==null||lang.isEmpty()||"und".equals(lang)?"":" · "+lang));
+                    String label="Дорожка "+indices.size();
+                    try {
+                        android.media.MediaFormat f=tracks[n].getFormat();
+                        if(f!=null)for(String tag:new String[]{"title","label","handler-name"}) {
+                            String name=f.containsKey(tag)?f.getString(tag):null;
+                            if(name!=null&&!name.trim().isEmpty()){label=name.trim();break;}
+                        }
+                    } catch(RuntimeException ignored){}
+                    labels.add(label+(lang==null||lang.isEmpty()||"und".equals(lang)?"":" · "+lang));
                 }
                 if(indices.size()>1) {
+                    final String key="audio:"+currentId;
+                    String saved=files.getString(key,null);
+                    int choice=labels.indexOf(saved);
+                    if(choice>=0 && labels.lastIndexOf(saved)==choice) {
+                        try {mp.selectTrack(indices.get(choice));}catch(RuntimeException ignored){}
+                    }
                     audio.setVisibility(View.VISIBLE);
                     audio.setOnClickListener(v->{
                         if(video!=player||!prepared)return;
@@ -316,7 +325,7 @@ public final class MainActivity extends Activity {
                             int current=indices.indexOf(mp.getSelectedTrack(MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO));
                             new AlertDialog.Builder(this).setTitle("Озвучка / аудиодорожка")
                                 .setSingleChoiceItems(labels.toArray(new String[0]),current,(d,w)->{
-                                    if(video==player&&prepared)try {mp.selectTrack(indices.get(w));}
+                                    if(video==player&&prepared)try {mp.selectTrack(indices.get(w));files.edit().putString(key,labels.get(w)).apply();}
                                     catch(RuntimeException e){toast("Не удалось переключить дорожку.");}
                                     d.dismiss();
                                 }).setNegativeButton("Отмена",null).show();

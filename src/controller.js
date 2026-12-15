@@ -1,3 +1,4 @@
+import { voiceStudio, audioTitle, renderVoicePages } from "./voices.mjs";
 import {
   appVersion,
   offlineTitles,
@@ -1733,6 +1734,18 @@ export function mountController() {
     return a?.provider === "libria";
   }
   function renderEpisodes() {
+    renderVoicePages(
+      $("voicePanel"),
+      current.demo ? 0 : current.shikimoriId || current.id,
+      String(current.aired_on || "").slice(0, 4),
+      episode,
+      window.anikai?.openVoice &&
+        (async (site, path) => {
+          await window.anikai.openVoice(site, path);
+          if (!video.paused && !$("watchParty").classList.contains("connected"))
+            video.pause();
+        }),
+    );
     refreshWatchedButton();
     const movie = singleMovie();
     $("detailView").classList.toggle("single-movie", movie);
@@ -1830,6 +1843,7 @@ export function mountController() {
     current = a;
     for (const id of [
       "localVideo",
+      "voiceFiles",
       "localSeason",
       "importProvider",
       "addSource",
@@ -2017,6 +2031,8 @@ export function mountController() {
     updateRecovery();
   }
   function resetControls() {
+    $("trackShortcuts").replaceChildren();
+    $("trackShortcuts").hidden = true;
     $("subs").replaceChildren();
     option($("subs"), "-1", "Выкл.");
     $("subs").disabled = true;
@@ -2079,24 +2095,57 @@ export function mountController() {
       forcePlay || settings.autoPlay,
     );
   }
-  function refreshTracks() {
+  function showVoiceTracks(restore = false) {
+    const row = $("trackShortcuts"),
+      audio = $("audio");
+    row.replaceChildren();
+    row.hidden = true;
+    const tracks = [...audio.options].filter((o) => o.value !== "-1");
+    if (tracks.length < 2) return;
+    const target = pref().voiceTrack ?? voiceStudio(preferredStudio());
+    const matches = target
+      ? tracks.filter((o) => voiceStudio(o.textContent) === target)
+      : [];
+    if (restore && matches.length === 1 && matches[0].value !== audio.value) {
+      audio.value = matches[0].value;
+      applyAudio();
+    }
+    const names = tracks.map((o) => voiceStudio(o.textContent));
+    if (!names.some(Boolean)) return;
+    row.append(el("strong", "", "Озвучка"));
+    tracks.forEach((o, i) => {
+      const name = names[i];
+      const b = el(
+        "button",
+        "",
+        name && names.filter((x) => x === name).length === 1
+          ? name
+          : o.textContent,
+      );
+      b.type = "button";
+      b.title = o.textContent;
+      b.setAttribute("aria-pressed", String(audio.value === o.value));
+      b.onclick = () => {
+        audio.value = o.value;
+        audio.dispatchEvent(new Event("change"));
+      };
+      row.append(b);
+    });
+    row.hidden = false;
+  }
+  function refreshTracks(restore = false) {
     if (!hls) return;
     let a = $("audio");
     a.replaceChildren();
     if (hls.audioTracks.length) {
-      hls.audioTracks.forEach((t, i) =>
-        option(
-          a,
-          String(i),
-          [t.name, t.lang].filter(Boolean).join(" · ") || "Дорожка " + (i + 1),
-        ),
-      );
+      hls.audioTracks.forEach((t, i) => option(a, String(i), audioTitle(t, i)));
       a.value = String(hls.audioTrack >= 0 ? hls.audioTrack : 0);
       a.disabled = hls.audioTracks.length < 2;
     } else {
       option(a, "-1", "Дорожка по умолчанию");
       a.disabled = true;
     }
+    showVoiceTracks(restore);
   }
   function refreshSubs() {
     if (!hls) return;
@@ -2225,7 +2274,7 @@ export function mountController() {
               nextPrefs(settings).cap,
             );
         }
-        refreshTracks();
+        refreshTracks(true);
         refreshSubs();
         playbackEvidence.manifest = true;
         report("playback", "manifest-parsed");
@@ -2239,7 +2288,7 @@ export function mountController() {
           }
         });
       instance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
-        if (active()) refreshTracks();
+        if (active()) refreshTracks(true);
       });
       instance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => {
         if (active()) refreshSubs();
@@ -2281,7 +2330,7 @@ export function mountController() {
         "Этот браузер не поддерживает HLS, либо библиотека не загрузилась.",
       );
     } else {
-      if(url.startsWith("anikai-media://"))video.crossOrigin="anonymous";
+      if (url.startsWith("anikai-media://")) video.crossOrigin = "anonymous";
       video.src = url;
       setStatus(
         "playerStatus",
@@ -2666,13 +2715,39 @@ export function mountController() {
       hls.currentLevel = value;
     }
   };
-  $("audio").onchange = () => {
+  function applyAudio() {
     if (dash) {
       let t = dash.getTracksFor("audio")[Number($("audio").value)];
       if (t) dash.setCurrentTrack(t);
     } else if (hls && Number($("audio").value) >= 0)
       hls.audioTrack = Number($("audio").value);
+    else if (!hls && !dash && video.audioTracks) {
+      const n = Number($("audio").value);
+      if (video.audioTracks[n])
+        for (let i = 0; i < video.audioTracks.length; i++)
+          video.audioTracks[i].enabled = i === n;
+    }
+  }
+  $("audio").onchange = () => {
+    rememberPref(
+      "voiceTrack",
+      voiceStudio($("audio").selectedOptions[0]?.textContent),
+    );
+    applyAudio();
+    showVoiceTracks();
   };
+  video.addEventListener("loadedmetadata", () => {
+    if (hls || dash || !(video.audioTracks?.length > 1)) return;
+    const audio = $("audio");
+    audio.replaceChildren();
+    audio.disabled = false;
+    for (let i = 0; i < video.audioTracks.length; i++) {
+      const t = video.audioTracks[i];
+      option(audio, String(i), audioTitle(t, i));
+      if (t.enabled) audio.value = String(i);
+    }
+    showVoiceTracks(true);
+  });
   $("speed").onchange = () => {
     video.playbackRate = Number($("speed").value);
     rememberPref("speed", video.playbackRate);
@@ -3070,6 +3145,83 @@ export function mountController() {
     if (action === "volumeDown") video.volume = Math.max(0, video.volume - 0.1);
     if (action === "next") stepEpisode(1);
   });
+  $("voiceFiles").onclick = async () => {
+    if (!current || current.demo || !window.anikai?.pickVideos) return;
+    const origin = key(),
+      id = current.id;
+    try {
+      const files = await window.anikai.pickVideos();
+      if (
+        !files?.length ||
+        view !== "detail" ||
+        key() !== origin ||
+        feedCommitPending
+      )
+        return;
+      const seasons = new Set(
+        files.map((f) => f.name.match(/s(\d{1,2})e\d/i)?.[1]).filter(Boolean),
+      );
+      if (seasons.size > 1) throw Error("Выберите файлы только одного сезона.");
+      const studios = files.map((f) => voiceStudio(f.name));
+      let added = 0,
+        first = Infinity;
+      for (const [i, file] of files.entries()) {
+        const studio = studios[i];
+        if (!studio) continue;
+        // Never attach several ambiguous files of the same studio to one episode.
+        const clean = file.name.replace(/\s*\[[^\]]+\](?=\.[^.]+$)/, "");
+        const explicit =
+          /(?:s\d{1,2}e|(?:^|[\s._-])(?:e(?:p(?:isode)?)?|серия)[\s._-]*)\d{1,4}(?!\d)/i.test(
+            clean,
+          );
+        const plain = /(?:^|[\s._-])(?!360\.|480\.|720\.)\d{1,3}\.[^.]+$/.test(
+          clean,
+        );
+        const number =
+          explicit || plain
+            ? detectEpisodes([{ name: clean }])?.[0]
+            : studios.filter((s) => s === studio).length === 1
+              ? episode
+              : 0;
+        if (!number || (current.episodes > 0 && number > current.episodes))
+          continue;
+        const k = id + ":" + number,
+          old = sources[k] || [];
+        if (old.some((s) => s.url === file.url)) continue;
+        sources[k] = [
+          ...old,
+          {
+            id: crypto.randomUUID(),
+            studio,
+            provider: "Локальные файлы",
+            name: studio + " · " + file.name,
+            url: file.url,
+            type: "file",
+          },
+        ];
+        first = Math.min(first, number);
+        added++;
+      }
+      if (added) {
+        put("sources", sources);
+        if (!activeSources().length) episode = first;
+        refreshCurrentSources();
+      }
+      setStatus(
+        "playerStatus",
+        "Добавлено файлов с озвучкой — " +
+          added +
+          (files.length > added
+            ? ". Пропущено — " +
+              (files.length - added) +
+              ". Проверьте имена файлов и номера серий."
+            : ""),
+        !added,
+      );
+    } catch (error) {
+      setStatus("playerStatus", error.message, true);
+    }
+  };
   $("localVideo").onclick = async () => {
     if (current?.demo) return;
     if (!window.anikai) {
@@ -3091,6 +3243,7 @@ export function mountController() {
       let s = {
         id: crypto.randomUUID(),
         name: f.name,
+        studio: voiceStudio(f.name),
         url: f.url,
         type: "file",
       };
@@ -3405,7 +3558,7 @@ export function mountController() {
   extensions.push(setupDownloads(ctx));
   extensions.push(setupSystem(ctx));
   extensions.push(setupAlerts(ctx));
-  ctx.liveHost=liveHost;
+  ctx.liveHost = liveHost;
   extensions.push(setupConnect(ctx));
   // feature extensions
   emit("ready");
@@ -3764,9 +3917,7 @@ export function mountController() {
           let a = $("audio");
           a.replaceChildren();
           let audio = instance.getTracksFor("audio") || [];
-          audio.forEach((v, i) =>
-            option(a, String(i), v.lang || "Дорожка " + (i + 1)),
-          );
+          audio.forEach((v, i) => option(a, String(i), audioTitle(v, i)));
           if (!audio.length) option(a, "-1", "По умолчанию");
           a.disabled = audio.length < 2;
           let selected = instance.getCurrentTrackFor("audio");
@@ -3775,6 +3926,7 @@ export function mountController() {
               t === selected || (selected?.id != null && t.id === selected.id),
           );
           if (ai >= 0) a.value = String(ai);
+          showVoiceTracks(true);
           let sub = $("subs");
           sub.replaceChildren();
           option(sub, "-1", "Выкл.");

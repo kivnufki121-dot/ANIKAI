@@ -20,7 +20,7 @@ func patchStartupFiles(dir string, payload []byte) (string, error) {
 		return "", e
 	}
 	if !ready(dir) {
-		return "", errors.New("8.1.1 files incomplete; use full installer Repair")
+		return "", errors.New("8.2.0 files incomplete; use full installer Repair")
 	}
 	z, e := zip.NewReader(bytes.NewReader(payload), int64(len(payload)))
 	if e != nil {
@@ -112,7 +112,7 @@ func fixStartup(dir string, out io.Writer) error {
 	if e = os.WriteFile(marker, []byte("Startup fix: verification pending"), 0600); e != nil {
 		return e
 	}
-	fmt.Fprintln(out, "Testing installed 8.1.1 without downloading components...")
+	fmt.Fprintln(out, "Testing installed 8.2.0 without downloading components...")
 	if e = smoke(dir, out); e != nil {
 		_ = os.WriteFile(marker, []byte(e.Error()), 0600)
 		return e

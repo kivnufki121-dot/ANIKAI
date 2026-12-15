@@ -1,4 +1,4 @@
-"use strict";
+import { renderVoicePages } from "./voices.mjs";
 const $ = (id) => document.getElementById(id);
 function el(tag, text, cls) {
   const n = document.createElement(tag);
@@ -263,18 +263,29 @@ function selectChoice(box, id, text, options, onChange) {
   return select;
 }
 const previous = (id) => log.find((a) => a.id === id);
-let episodeProgress = stored("episodeProgress").filter(x=>x && /^al-\d+$/.test(x.id) && /^\d+(?:\.\d+)?$/.test(String(x.ep)) && Number.isFinite(x.ms) && x.ms>=0).slice(0,500);
-function episodePosition(id,ep) {
-  const match=episodeProgress.find(x=>x.id===id&&String(x.ep)===String(ep));
-  if(match)return match;
-  const legacy=previous(id);
-  return legacy&&String(legacy.ep)===String(ep)?legacy:null;
+let episodeProgress = stored("episodeProgress")
+  .filter(
+    (x) =>
+      x &&
+      /^al-\d+$/.test(x.id) &&
+      /^\d+(?:\.\d+)?$/.test(String(x.ep)) &&
+      Number.isFinite(x.ms) &&
+      x.ms >= 0,
+  )
+  .slice(0, 500);
+function episodePosition(id, ep) {
+  const match = episodeProgress.find(
+    (x) => x.id === id && String(x.ep) === String(ep),
+  );
+  if (match) return match;
+  const legacy = previous(id);
+  return legacy && String(legacy.ep) === String(ep) ? legacy : null;
 }
 const time = (ms) =>
   Math.floor(ms / 60000) +
   ":" +
   String(Math.floor(ms / 1000) % 60).padStart(2, "0");
-async function details(a) {
+async function details(a, verifiedRelease = null) {
   if (tab !== "detail") {
     from = tab;
     scroll = window.scrollY;
@@ -303,6 +314,15 @@ async function details(a) {
   );
   summary.append(poster(a), body);
   box.replaceChildren(head, summary);
+  const pages = el("div", null, "voice-panel");
+  pages.id = "voicePanel";
+  let seasonId = /^sh-[1-9]\d*$/.test(a.id) ? Number(a.id.slice(3)) : null;
+  function showPages(episode) {
+    renderVoicePages(pages, seasonId, a.year, episode, (site, path) =>
+      native("voice", { site, path }),
+    );
+  }
+  showPages(a.ep || 1);
   const local = button(
     "Открыть файл серии",
     () =>
@@ -324,160 +344,283 @@ async function details(a) {
       "primary wide",
     );
     find.prepend(icon("search"));
-    box.append(find, local);
+    box.append(find, pages, local);
     if (a.ep)
       box.append(
         el("p", "Сохранено на ПК · Серия " + a.ep + " · " + time(a.ms || 0)),
       );
-    else
-      box.append(
-        el(
-          "p",
-          "Для онлайн-просмотра выберите подходящий релиз в каталоге AniLiberty.",
-        ),
+    if (!seasonId || !seed.some((entry) => entry.id === a.id)) return;
+    // Search only public catalogue records from the built-in selection.
+    // Never use a user's filenames, imported library or history as search text.
+    const tip = el("p", "Ищем озвучку этого сезона в AniLiberty…");
+    box.append(tip);
+    const preset = seed.find((entry) => entry.id === a.id);
+    try {
+      const result = await get(
+        "catalog?page=1&q=" + encodeURIComponent(preset.title),
       );
+      if (seq !== sequence || selected !== a || tab !== "detail") return;
+      const match = result.data?.find(
+        (x) =>
+          x?.shikimori?.id === seasonId &&
+          Number.isSafeInteger(x.id) &&
+          x.id > 0 &&
+          !x.is_blocked_by_geo &&
+          !x.is_blocked_by_copyrights,
+      );
+      if (!match) {
+        tip.textContent =
+          "Автоматически найти релиз не удалось. Доступен поиск по названию.";
+        return;
+      }
+      const resolved = normalize(match);
+      if (!resolved) throw Error();
+      const verified = await get("releases/" + match.id);
+      if (seq !== sequence || selected !== a || tab !== "detail") return;
+      if (
+        verified.id !== match.id ||
+        verified.shikimori?.id !== seasonId ||
+        verified.is_blocked_by_geo ||
+        verified.is_blocked_by_copyrights
+      )
+        throw Error();
+      await details(resolved, verified);
+    } catch {
+      tip.textContent = "Поиск временно недоступен. Можно открыть свой файл.";
+    }
     return;
   }
   const pane = el("div", null, "panel pad");
   pane.append(el("p", "Загружаем серии…"));
-  box.append(pane, local);
+  box.append(pane, pages, local);
   try {
-    const r = await get("releases/" + a.id.slice(3));
+    const r = verifiedRelease || (await get("releases/" + a.id.slice(3)));
     if (seq !== sequence || selected !== a || tab !== "detail") return;
     if ("al-" + r.id !== a.id) throw Error();
+    seasonId = r.shikimori?.id;
+    showPages(a.ep || 1);
     pane.replaceChildren();
-    // Automatically discover external provider pages; these are not verified audio streams.
-    if (Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0) {
-      const external = el("div", null, "panel pad");
-      const info = el("p", "Ищем официальные площадки…");
-      info.setAttribute("role", "status");
-      external.append(el("h3", "Другие площадки и озвучки"), info);
-      box.append(external);
-      const names = {"deep-ent.ru":"DEEP","kinopoisk.ru":"Кинопоиск","ivi.ru":"Иви","okko.tv":"Okko","crunchyroll.com":"Crunchyroll","netflix.com":"Netflix","amediateka.ru":"Амедиатека","wink.ru":"Wink","kion.ru":"KION"};
-      void get("official/" + r.shikimori.id).then(rows => {
-        if (seq !== sequence || selected !== a || tab !== "detail") return;
-        const seen = new Set();
-        for (const row of (Array.isArray(rows) ? rows.slice(0,200) : [])) {
-          try {
-            const u = new URL(row?.url);
-            const host = u.hostname.replace(/^www\./,"");
-            if (u.protocol !== "https:" || u.username || u.password || u.port || u.pathname === "/" || !Object.hasOwn(names,host) || seen.has(u.href)) continue;
-            seen.add(u.href);
-            external.append(button(names[host]+" · открыть сайт ↗",()=>native("official",{url:u.href}),"wide"));
-            if(seen.size===15)break;
-          } catch {}
-        }
-        info.textContent = seen.size ? "Найдены страницы по ID сезона. Наличие нужной озвучки и условия просмотра уточняются на площадке." : "В каталоге нет подтверждённых ссылок на другие площадки.";
-      }).catch(()=>{if(seq===sequence && selected===a)info.textContent="Не удалось проверить другие площадки."});
-    }
     if (r.is_blocked_by_geo || r.is_blocked_by_copyrights) {
       pane.append(el("p", "Поставщик ограничил просмотр этого релиза."));
       return;
     }
     const releases = [r];
-    const heights = [720,1080,480];
-    const usable = x => Array.isArray(x?.episodes) ? x.episodes.filter(e =>
-      Number.isFinite(e?.ordinal) && e.ordinal > 0 && heights.some(h => validStream(e["hls_"+h]))) : [];
+    const heights = [720, 1080, 480];
+    const usable = (x) =>
+      Array.isArray(x?.episodes)
+        ? x.episodes.filter(
+            (e) =>
+              Number.isFinite(e?.ordinal) &&
+              e.ordinal > 0 &&
+              heights.some((h) => validStream(e["hls_" + h])),
+          )
+        : [];
     function validStream(value) {
-      if(typeof value !== "string" || value.length > 4096) return false;
+      if (typeof value !== "string" || value.length > 4096) return false;
       try {
         const u = new URL(value);
-        return u.protocol === "https:" && !u.username && !u.password && !u.port &&
-          /(^|\.)(libria\.fun|aniliberty\.top|anilibria\.tv)$/.test(u.hostname) &&
-          u.pathname.endsWith(".m3u8") && !value.includes("\\");
-      } catch { return false; }
+        return (
+          u.protocol === "https:" &&
+          !u.username &&
+          !u.password &&
+          !u.port &&
+          /(^|\.)(libria\.fun|aniliberty\.top|anilibria\.tv)$/.test(
+            u.hostname,
+          ) &&
+          u.pathname.endsWith(".m3u8") &&
+          !value.includes("\\")
+        );
+      } catch {
+        return false;
+      }
     }
-    const label = x => "AniLiberty · " + (x.name?.main || a.title) + " (#" + x.id + ")";
+    const label = (x) =>
+      "AniLiberty · " + (x.name?.main || a.title) + " (#" + x.id + ")";
     const old = previous(a.id);
     let preferred = String(r.id);
-    try { preferred = localStorage.getItem("dub-edition:"+a.id) || preferred; } catch {}
-    const ep = selectChoice(pane,"episode","Серия",[],refresh);
-    const dub = selectChoice(pane,"dubEdition","Озвучка / версия релиза",[],()=>{
-      preferred = dub.value;
-      try { localStorage.setItem("dub-edition:"+a.id, preferred); } catch {}
-      refreshQuality();
-    });
-    const quality = selectChoice(pane,"quality","Качество",[],()=>{});
-    const status = el("p","Ищем доступные версии…");
-    status.setAttribute("role","status");
-    function chosen() { return releases.find(x=>String(x.id)===dub.value); }
-    function item() { return usable(chosen()).find(e=>String(e.ordinal)===ep.value); }
-    function offset() {
-      const latest = episodePosition("al-"+dub.value,ep.value);
-      return latest && !latest.finished ? latest.ms||0 : 0;
+    try {
+      preferred = localStorage.getItem("dub-edition:" + a.id) || preferred;
+    } catch {}
+    const ep = selectChoice(pane, "episode", "Серия", [], refresh);
+    const dub = selectChoice(
+      pane,
+      "dubEdition",
+      "Озвучка / версия релиза",
+      [],
+      () => {
+        preferred = dub.value;
+        try {
+          localStorage.setItem("dub-edition:" + a.id, preferred);
+        } catch {}
+        refreshQuality();
+      },
+    );
+    const quality = selectChoice(pane, "quality", "Качество", [], () => {});
+    const status = el("p", "Ищем доступные версии…");
+    status.setAttribute("role", "status");
+    function chosen() {
+      return releases.find((x) => String(x.id) === dub.value);
     }
-    const play = button("Смотреть",()=>{
-      const x=chosen(), e=item(), url=e?.["hls_"+quality.value];
-      if(!x || !validStream(url))return;
-      native("watch",{id:"al-"+x.id,title:x.name?.main||a.title,url,ep:ep.value,ms:offset()});
-    },"wide primary");
+    function item() {
+      return usable(chosen()).find((e) => String(e.ordinal) === ep.value);
+    }
+    function offset() {
+      const latest = episodePosition("al-" + dub.value, ep.value);
+      return latest && !latest.finished ? latest.ms || 0 : 0;
+    }
+    const play = button(
+      "Смотреть",
+      () => {
+        const x = chosen(),
+          e = item(),
+          url = e?.["hls_" + quality.value];
+        if (!x || !validStream(url)) return;
+        native("watch", {
+          id: "al-" + x.id,
+          title: x.name?.main || a.title,
+          url,
+          ep: ep.value,
+          ms: offset(),
+        });
+      },
+      "wide primary",
+    );
     function refreshQuality() {
-      const e=item(), oldQuality=quality.value;
-      quality.replaceChildren(...heights.filter(h=>validStream(e?.["hls_"+h])).map(h=>new Option(h+"p",h)));
-      if([...quality.options].some(o=>o.value===oldQuality))quality.value=oldQuality;
-      quality.disabled=!quality.options.length;
-      play.disabled=quality.disabled;
-      play.textContent=offset()?"Продолжить с "+time(offset()):"Смотреть";
+      const e = item(),
+        oldQuality = quality.value;
+      quality.replaceChildren(
+        ...heights
+          .filter((h) => validStream(e?.["hls_" + h]))
+          .map((h) => new Option(h + "p", h)),
+      );
+      if ([...quality.options].some((o) => o.value === oldQuality))
+        quality.value = oldQuality;
+      quality.disabled = !quality.options.length;
+      play.disabled = quality.disabled;
+      play.textContent = offset()
+        ? "Продолжить с " + time(offset())
+        : "Смотреть";
       play.prepend(icon("play"));
     }
     function refresh() {
-      const options=releases.filter(x=>usable(x).some(e=>String(e.ordinal)===ep.value));
-      dub.replaceChildren(...options.map(x=>new Option(label(x),String(x.id))));
-      if(options.some(x=>String(x.id)===preferred))dub.value=preferred;
-      dub.disabled=options.length<2;
+      showPages(ep.value || 1);
+      const options = releases.filter((x) =>
+        usable(x).some((e) => String(e.ordinal) === ep.value),
+      );
+      dub.replaceChildren(
+        ...options.map((x) => new Option(label(x), String(x.id))),
+      );
+      if (options.some((x) => String(x.id) === preferred))
+        dub.value = preferred;
+      dub.disabled = options.length < 2;
       refreshQuality();
     }
     function updateEpisodes(wanted) {
-      const ordinals=[...new Set(releases.flatMap(x=>usable(x).map(e=>e.ordinal)))].sort((a,b)=>a-b);
-      ep.replaceChildren(...ordinals.map(n=>new Option(String(n),String(n))));
-      if(ordinals.some(n=>String(n)===String(wanted)))ep.value=String(wanted);
-      ep.disabled=!ordinals.length;
+      const ordinals = [
+        ...new Set(releases.flatMap((x) => usable(x).map((e) => e.ordinal))),
+      ].sort((a, b) => a - b);
+      ep.replaceChildren(
+        ...ordinals.map((n) => new Option(String(n), String(n))),
+      );
+      if (ordinals.some((n) => String(n) === String(wanted)))
+        ep.value = String(wanted);
+      ep.disabled = !ordinals.length;
       refresh();
     }
-    pane.append(play,status);
+    pane.append(play, status);
     updateEpisodes(old?.ep);
-    const key=r.shikimori?.id;
-    if(Number.isSafeInteger(key)&&key>0){
-      const find=button("Повторить поиск озвучек",async()=>{
-        find.disabled=true;
-        status.textContent="Проверяем совпадения…";
-        try {
-          const candidates=new Set();
-          let partial=false, successful=false;
-          const queries=[...new Set([a.title,r.name?.english].filter(x=>typeof x==="string"&&x.trim()))].slice(0,2);
-          for(const q of queries) {
-            for(let page=1;page<=2;page++){
-              try {
-                const result=await get("catalog?page="+page+"&q="+encodeURIComponent(q.slice(0,140)));
-                if(seq!==sequence||selected!==a||tab!=="detail")return;
-                if(!Array.isArray(result.data))throw Error("catalog");
-                successful=true;
-                for(const x of result.data)if(x?.shikimori?.id===key&&Number.isSafeInteger(x.id)&&x.id>0&&x.id!==r.id&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights)candidates.add(x.id);
-                if(!(Number(result.meta?.pagination?.total_pages)>page))break;
-                if(page===2)partial=true;
-              }catch{partial=true;break;}
+    const key = r.shikimori?.id;
+    if (Number.isSafeInteger(key) && key > 0) {
+      const find = button(
+        "Повторить поиск озвучек",
+        async () => {
+          find.disabled = true;
+          status.textContent = "Проверяем совпадения…";
+          try {
+            const candidates = new Set();
+            let partial = false,
+              successful = false;
+            const queries = [
+              ...new Set(
+                [a.title, r.name?.english].filter(
+                  (x) => typeof x === "string" && x.trim(),
+                ),
+              ),
+            ].slice(0, 2);
+            for (const q of queries) {
+              for (let page = 1; page <= 2; page++) {
+                try {
+                  const result = await get(
+                    "catalog?page=" +
+                      page +
+                      "&q=" +
+                      encodeURIComponent(q.slice(0, 140)),
+                  );
+                  if (seq !== sequence || selected !== a || tab !== "detail")
+                    return;
+                  if (!Array.isArray(result.data)) throw Error("catalog");
+                  successful = true;
+                  for (const x of result.data)
+                    if (
+                      x?.shikimori?.id === key &&
+                      Number.isSafeInteger(x.id) &&
+                      x.id > 0 &&
+                      x.id !== r.id &&
+                      !x.is_blocked_by_geo &&
+                      !x.is_blocked_by_copyrights
+                    )
+                      candidates.add(x.id);
+                  if (!(Number(result.meta?.pagination?.total_pages) > page))
+                    break;
+                  if (page === 2) partial = true;
+                } catch {
+                  partial = true;
+                  break;
+                }
+              }
             }
+            if (!successful) throw Error("catalog");
+            const ids = [...candidates].slice(0, 3);
+            partial ||= candidates.size > ids.length;
+            const results = await Promise.allSettled(
+              ids.map((id) => get("releases/" + id)),
+            );
+            if (seq !== sequence || selected !== a || tab !== "detail") return;
+            const verified = results.flatMap((result, i) => {
+              const x = result.value;
+              return result.status === "fulfilled" &&
+                x?.id === ids[i] &&
+                x.shikimori?.id === key &&
+                !x.is_blocked_by_geo &&
+                !x.is_blocked_by_copyrights &&
+                usable(x).length &&
+                typeof x.name?.main === "string"
+                ? [x]
+                : [];
+            });
+            partial ||= results.some((x) => x.status === "rejected");
+            releases.splice(1, releases.length - 1, ...verified);
+            updateEpisodes(ep.value || old?.ep);
+            status.textContent = verified.length
+              ? "Найдено версий — " +
+                releases.length +
+                ". Для каждой серии показаны доступные варианты. У них может быть одна и та же студия."
+              : "В проверенной части каталога других доступных версий не найдено.";
+            if (partial) status.textContent += " Поиск неполный.";
+          } catch {
+            status.textContent =
+              "Поиск других версий недоступен. Текущая версия сохранена.";
+          } finally {
+            find.disabled = false;
           }
-          if(!successful)throw Error("catalog");
-          const ids=[...candidates].slice(0,3);
-          partial ||= candidates.size>ids.length;
-          const results=await Promise.allSettled(ids.map(id=>get("releases/"+id)));
-          if(seq!==sequence||selected!==a||tab!=="detail")return;
-          const verified=results.flatMap((result,i)=>{
-            const x=result.value;
-            return result.status==="fulfilled"&&x?.id===ids[i]&&x.shikimori?.id===key&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights&&usable(x).length&&typeof x.name?.main==="string"?[x]:[];
-          });
-          partial ||= results.some(x=>x.status==="rejected");
-          releases.splice(1,releases.length-1,...verified);
-          updateEpisodes(ep.value||old?.ep);
-          status.textContent=verified.length?"Найдены версии: "+releases.length+". Варианты зависят от серии; другая версия не всегда означает другую студию.":"В проверенной части каталога других доступных версий не найдено.";
-          if(partial)status.textContent+=" Поиск неполный."
-        } catch {status.textContent="Поиск других версий недоступен. Текущая версия сохранена.";}
-        finally {find.disabled=false;}
-      },"wide");
+        },
+        "wide",
+      );
       pane.append(find);
-      find.click();
-    }else status.textContent="Нет подтверждённого ID сезона для поиска других версий.";
+      void find.onclick();
+    } else
+      status.textContent =
+        "Нет подтверждённого ID сезона для поиска других версий.";
     if (r.description) {
       const desc = el("details");
       desc.append(
@@ -543,21 +686,34 @@ function recent() {
 window.progress = (v) => {
   const known = (selected?.id === v.id ? selected : previous(v.id)) || {};
   log = [{ ...known, ...v }, ...log.filter((a) => a.id !== v.id)].slice(0, 150);
-  if(/^al-\d+$/.test(v.id)&&/^\d+(?:\.\d+)?$/.test(String(v.ep))&&Number.isFinite(v.ms)&&v.ms>=0) {
-    episodeProgress=[{id:v.id,ep:String(v.ep),ms:v.ms,finished:!!v.finished},...episodeProgress.filter(x=>x.id!==v.id||String(x.ep)!==String(v.ep))].slice(0,500);
-    try { localStorage.setItem("episodeProgress",JSON.stringify(episodeProgress)); } catch {}
+  if (
+    /^al-\d+$/.test(v.id) &&
+    /^\d+(?:\.\d+)?$/.test(String(v.ep)) &&
+    Number.isFinite(v.ms) &&
+    v.ms >= 0
+  ) {
+    episodeProgress = [
+      { id: v.id, ep: String(v.ep), ms: v.ms, finished: !!v.finished },
+      ...episodeProgress.filter(
+        (x) => x.id !== v.id || String(x.ep) !== String(v.ep),
+      ),
+    ].slice(0, 500);
+    try {
+      localStorage.setItem("episodeProgress", JSON.stringify(episodeProgress));
+    } catch {}
   }
   persist();
   recent();
   if (tab === "mine") library();
   if (
     tab === "detail" &&
-    "al-"+$("dubEdition")?.value === v.id &&
+    "al-" + $("dubEdition")?.value === v.id &&
     $("episode")?.value === v.ep
   ) {
     const play = $("detail").querySelector(".panel button.primary");
     if (play) {
-      play.textContent = v.finished || !v.ms ? "Смотреть" : "Продолжить с " + time(v.ms);
+      play.textContent =
+        v.finished || !v.ms ? "Смотреть" : "Продолжить с " + time(v.ms);
       play.prepend(icon("play"));
     }
   }
@@ -586,8 +742,13 @@ function library(next = mode) {
         if (mode === "history" && a.id.startsWith("file-"))
           native("forget", { id: a.id });
         if (mode === "history") {
-          episodeProgress=episodeProgress.filter(x=>x.id!==a.id);
-          try { localStorage.setItem("episodeProgress",JSON.stringify(episodeProgress)); } catch {}
+          episodeProgress = episodeProgress.filter((x) => x.id !== a.id);
+          try {
+            localStorage.setItem(
+              "episodeProgress",
+              JSON.stringify(episodeProgress),
+            );
+          } catch {}
         }
         list.splice(list.indexOf(a), 1);
         persist();

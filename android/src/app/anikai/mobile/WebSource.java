@@ -76,10 +76,10 @@ final class WebSource {
             } else {
                 if (name.isEmpty()) name = "index.html";
                 if (name.startsWith("api/") && !request.isForMainFrame()) return catalog(uri,name);
-                if (!name.matches("index\\.html|app\\.css|(?:app|selection)\\.js|icon\\.svg|art/[0-9]+(?:-banner)?\\.jpg|fonts/[a-z0-9-]+\\.woff2"))
+                if (!name.matches("index\\.html|app\\.css|(?:app|selection)\\.js|voices\\.mjs|icon\\.svg|art/[0-9]+(?:-banner)?\\.jpg|fonts/[a-z0-9-]+\\.woff2"))
                     return error(404);
             }
-            String mime = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "text/javascript" :
+            String mime = name.endsWith(".html") ? "text/html" : (name.endsWith(".js")||name.endsWith(".mjs")) ? "text/javascript" :
                 name.endsWith(".css") ? "text/css" : name.endsWith(".svg") ? "image/svg+xml" :
                 name.endsWith(".woff2") ? "font/woff2" : "image/jpeg";
             return reply(200, mime, files.open(name));
@@ -91,10 +91,7 @@ final class WebSource {
     private WebResourceResponse catalog(Uri uri, String name) throws IOException {
         String path;
         String base="https://aniliberty.top/api/v1/anime/";
-        if (name.matches("api/official/[1-9][0-9]{0,8}")) {
-            base="https://shikimori.io/api/animes/";
-            path=name.substring("api/official/".length())+"/external_links";
-        } else if (name.equals("api/catalog")) {
+        if (name.equals("api/catalog")) {
             String page=uri.getQueryParameter("page"), query=uri.getQueryParameter("q");
             if (page == null || !page.matches("[1-9][0-9]{0,3}")) return error(400);
             path = "catalog/releases?limit=18&page="+page;
@@ -108,7 +105,7 @@ final class WebSource {
 
         HttpURLConnection conn=(HttpURLConnection)new URL(base+path).openConnection();
         conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","ANIKAI Android/8.1.1");
+        conn.setRequestProperty("User-Agent","ANIKAI Android/8.2.0");
         conn.setRequestProperty("Accept","application/json");
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(12000);

@@ -16,8 +16,8 @@ z = zipfile.ZipFile(sys.argv[1])
 title = {
     "id": 10317,
     "name": {"main": "Тестовый сериал"},
-    "year": 2024,
-    "shikimori": {"id": 123},
+    "year": 2020,
+    "shikimori": {"id": 40748},
     "episodes": [
         {"ordinal": n, "hls_720": "https://cdn.libria.fun/test.m3u8"}
         for n in range(1, 4)
@@ -48,9 +48,6 @@ def route(r):
     if u.hostname != "appassets.androidplatform.net":
         r.abort()
         return
-    if u.path == "/api/official/123":
-        r.fulfill(body=json.dumps([{"url":"https://www.crunchyroll.com/series/test"},{"url":"https://evil.invalid/watch"}]), content_type="application/json")
-        return
     if u.path == "/api/catalog":
         r.fulfill(
             body=json.dumps({"data": [title, wrong, blocked] if "page=2" not in u.query else [alternate, invalid],
@@ -77,7 +74,7 @@ def route(r):
 
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch()
+    b = pw.chromium.launch(executable_path=shutil.which("chromium"))
     p = b.new_page(
         viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
     )
@@ -95,16 +92,21 @@ with sync_playwright() as pw:
     assert not errors
     p.locator("#featureSave").click()
     p.locator("#feature").click()
+    p.locator("#voicePanel").get_by_text("AniStar ↗").wait_for()
+    assert p.locator("#voicePanel button").count() == 1
+    shot("detail")
     p.get_by_text("Найти озвучку").click()
     p.locator("#matches .tile").first.click()
     p.locator("#episode").wait_for()
     shot("episode")
-    p.get_by_text("Crunchyroll · открыть сайт ↗").wait_for()
-    p.get_by_text("Найдены версии: 2.", exact=False).wait_for()
+    assert p.locator("#voicePanel button").all_text_contents() == ["AniDub ↗","AniStar ↗"]
+    assert "серию 1" in p.locator("#voicePanel").inner_text()
+    p.get_by_text("Найдено версий — 2.", exact=False).wait_for()
     assert p.get_by_text("evil.invalid").count() == 0
     assert p.locator("#dubEdition option").count() == 1
     assert p.locator("#dubEdition").is_disabled()
     p.locator("#episode").select_option("2")
+    assert "серию 2" in p.locator("#voicePanel").inner_text()
     assert p.locator("#dubEdition option").count() == 2
     assert p.locator("#quality").input_value() == "720"
     p.locator("#dubEdition").select_option("10318")
@@ -194,6 +196,18 @@ with sync_playwright() as pw:
                 tab,
                 w,
             )
+    # A built-in film with an exact season match acquires a playable release
+    # without clicking the manual search button or accepting a dialog.
+    p.set_viewport_size({"width":390,"height":844})
+    title["shikimori"] = {"id":32281}
+    title["year"] = 2016
+    title["name"] = {"main":"Твоё имя"}
+    p.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
+    p.reload()
+    p.locator("#feature").click()
+    p.locator("#episode").wait_for()
+    assert p.locator("#dubEdition").input_value()=="10317"
+    assert p.locator("#voicePanel button").count()==1
     assert not errors, errors
     print(
         "PASS home, search, details, episodes, quality, history, favorites, import, invites and 6 widths"

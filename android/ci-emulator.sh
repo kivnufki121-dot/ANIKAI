@@ -2,17 +2,19 @@
 # Validate the candidate before starting an isolated Android 15 test device.
 set -euo pipefail
 pushd candidate
-apk=ANIKAI-8.1.1-Android.apk
+apk=ANIKAI-8.2.0-Android.apk
 sha256sum -c SHA256-Android.txt
 export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
 apksigner verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/certificate"
-grep 'Signer #1 certificate SHA-256 digest: 7c6040cb9ca716b7ffc10823f1a22a4c40b08475210a3d8ee12fd8d4fcf13c6e' "$RUNNER_TEMP/certificate"
+grep 'Signer #1 certificate SHA-256 digest: fd7513292475cb1dba6229ca9a89474b61713d06aa7dbb289cfbaf23b7ccbf89' "$RUNNER_TEMP/certificate"
 grep 'Number of signers: 1' "$RUNNER_TEMP/certificate"
 zipalign -c -p 4 "$apk"
 for file in guest.html guest.css guest.js playback.js; do
   unzip -p "$apk" "assets/guest/$file" | cmp - "../mobile/$file"
 done
-aapt dump badging "$apk" | grep "name='app.anikai.mobile' versionCode='80101'"
+unzip -p "$apk" assets/voices.mjs | cmp - ../src/voices.mjs
+unzip -p "$apk" assets/app.js | cmp - ../android/web/app.js
+aapt dump badging "$apk" | grep "name='app.anikai.mobile.next' versionCode='80200'"
 popd
 
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -47,4 +49,4 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system screen_off_timeout 600000
-adb install candidate/ANIKAI-8.1.1-Android.apk
+adb install candidate/ANIKAI-8.2.0-Android.apk
