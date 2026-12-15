@@ -293,48 +293,20 @@ public final class MainActivity extends Activity {
         video.setOnPreparedListener(mp->{
             if(player!=video)return;
             prepared=true;
-            try {
-                MediaPlayer.TrackInfo[] tracks=mp.getTrackInfo();
-                java.util.ArrayList<Integer> indices=new java.util.ArrayList<>();
-                java.util.ArrayList<String> labels=new java.util.ArrayList<>();
-                for(int n=0;n<tracks.length;n++) {
-                    if(tracks[n].getTrackType()!=MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO)continue;
-                    String lang=tracks[n].getLanguage();
-                    indices.add(n);
-                    String label="Дорожка "+indices.size();
-                    try {
-                        android.media.MediaFormat f=tracks[n].getFormat();
-                        if(f!=null)for(String tag:new String[]{"title","label","handler-name"}) {
-                            String name=f.containsKey(tag)?f.getString(tag):null;
-                            if(name!=null&&!name.trim().isEmpty()){label=name.trim();break;}
-                        }
-                    } catch(RuntimeException ignored){}
-                    labels.add(label+(lang==null||lang.isEmpty()||"und".equals(lang)?"":" · "+lang));
-                }
-                if(indices.size()>1) {
-                    final String key="audio:"+currentId;
-                    String saved=files.getString(key,null);
-                    int choice=labels.indexOf(saved);
-                    if(choice>=0 && labels.lastIndexOf(saved)==choice) {
-                        try {mp.selectTrack(indices.get(choice));}catch(RuntimeException ignored){}
-                    }
-                    audio.setVisibility(View.VISIBLE);
-                    audio.setOnClickListener(v->{
-                        if(video!=player||!prepared)return;
-                        try {
-                            int current=indices.indexOf(mp.getSelectedTrack(MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO));
-                            new AlertDialog.Builder(this).setTitle("Озвучка / аудиодорожка")
-                                .setSingleChoiceItems(labels.toArray(new String[0]),current,(d,w)->{
-                                    if(video==player&&prepared)try {mp.selectTrack(indices.get(w));files.edit().putString(key,labels.get(w)).apply();}
-                                    catch(RuntimeException e){toast("Не удалось переключить дорожку.");}
-                                    d.dismiss();
-                                }).setNegativeButton("Отмена",null).show();
-                        } catch(RuntimeException e){toast("Аудиодорожки недоступны.");}
-                    });
-                }
-            } catch(RuntimeException ignored) {}
+            // On some devices the complete track list arrives after onPrepared.
+            // Query again when the stream has started and on changes to metadata.
+            final boolean[] restored={false};
+            Runnable refresh=()->{
+                if(video==player && prepared)
+                    discoverTracks(mp,player,audio,uri,restored);
+            };
+            player.post(refresh);
+            player.postDelayed(refresh,1000);
+            player.postDelayed(refresh,4000);
             if(resumeMs>0 && resumeMs<mp.getDuration()-3000)video.seekTo(resumeMs);
             mp.setOnInfoListener((p,what,extra)->{
+                if(what==MediaPlayer.MEDIA_INFO_METADATA_UPDATE || what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START)
+                    player.post(refresh);
                 if(what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && video==player) {
                     top.postDelayed(()->top.setVisibility(View.GONE),3200);
                 }
@@ -357,6 +329,94 @@ public final class MainActivity extends Activity {
         });
         try {video.setVideoURI(uri);}
         catch(RuntimeException e) {stopVideo();toast("Нет доступа к видео.");}
+    }
+    private static String audioLabel(android.media.MediaFormat f, String lang, int number) {
+        String label="Дорожка "+number;
+        if(f!=null) {
+            for(String key:new String[]{"title","label","handler-name"})try {
+                String value=f.containsKey(key)?f.getString(key):null;
+                if(value!=null&&!value.trim().isEmpty()){label=value.trim();break;}
+            }catch(RuntimeException ignored){}
+            if(lang==null)try{lang=f.getString(android.media.MediaFormat.KEY_LANGUAGE);}catch(RuntimeException ignored){}
+        }
+        return label+(lang==null||lang.isEmpty()||"und".equals(lang)?"":" · "+lang);
+    }
+    private void discoverTracks(MediaPlayer mp,VideoView player,Button button,Uri uri,boolean[] restored) {
+        final java.util.ArrayList<Integer> indices=new java.util.ArrayList<>();
+        final java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        try {
+            MediaPlayer.TrackInfo[] tracks=mp.getTrackInfo();
+            for(int n=0;n<tracks.length;n++) {
+                MediaPlayer.TrackInfo track=tracks[n];
+                if(track==null || track.getTrackType()!=MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO)continue;
+                indices.add(n);
+                android.media.MediaFormat format=null;
+                String lang=null;
+                try {lang=track.getLanguage();} catch(RuntimeException ignored){}
+                try {format=track.getFormat();} catch(RuntimeException ignored){}
+                labels.add(audioLabel(format,lang,indices.size()));
+            }
+        } catch(RuntimeException e) {android.util.Log.w("AnikaiAudio","Track list pending: "+e.getClass().getSimpleName());}
+        android.util.Log.d("AnikaiAudio","Player audio tracks: "+indices.size());
+        if(indices.size()>1) {
+            bindTracks(mp,player,button,restored,indices,labels);
+            return;
+        }
+        if(!"content".equals(uri.getScheme()) || button.getTag()!=null)return;
+        // The local container may expose in-band tracks before VideoView does.
+        // Never open a second network stream or block the main thread.
+        button.setTag(Boolean.TRUE);
+        new Thread(()->{
+            android.media.MediaExtractor extractor=new android.media.MediaExtractor();
+            java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();
+            java.util.ArrayList<String> names=new java.util.ArrayList<>();
+            try {
+                extractor.setDataSource(this,uri,null);
+                for(int n=0;n<extractor.getTrackCount();n++) {
+                    android.media.MediaFormat f=extractor.getTrackFormat(n);
+                    String type=f.getString(android.media.MediaFormat.KEY_MIME);
+                    if(type!=null&&type.startsWith("audio/")){
+                        ids.add(n);
+                        names.add(audioLabel(f,null,ids.size()));
+                    }
+                }
+                android.util.Log.d("AnikaiAudio","Container audio tracks: "+ids.size());
+                if(ids.size()>1)runOnUiThread(()->{
+                    if(video==player && prepared && button.getVisibility()!=View.VISIBLE)
+                        bindTracks(mp,player,button,restored,ids,names);
+                });
+            }catch(Exception e){android.util.Log.w("AnikaiAudio","Track metadata unavailable: "+e.getClass().getSimpleName());}
+            finally{extractor.release();}
+        },"ANIKAI-audio-metadata").start();
+    }
+    private void bindTracks(MediaPlayer mp,VideoView player,Button button,boolean[] restored,
+                            java.util.ArrayList<Integer> indices,java.util.ArrayList<String> labels) {
+        final String key="audio:"+currentId;
+        if(!restored[0]) {
+            restored[0]=true;
+            String saved=files.getString(key,null);
+            int choice=saved==null?-1:labels.indexOf(saved);
+            if(choice>=0 && labels.lastIndexOf(saved)==choice)try{mp.selectTrack(indices.get(choice));}
+            catch(RuntimeException ignored){}
+        }
+        button.setVisibility(View.VISIBLE);
+        button.bringToFront();
+        button.setOnClickListener(v->{
+            if(video!=player||!prepared)return;
+            int current=-1;
+            try {current=indices.indexOf(mp.getSelectedTrack(MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO));}
+            catch(RuntimeException ignored){}
+            android.util.Log.d("AnikaiAudio","Selected audio position: "+current);
+            new AlertDialog.Builder(this).setTitle("Озвучка / аудиодорожка")
+                .setSingleChoiceItems(labels.toArray(new String[0]),current,(d,w)->{
+                    d.dismiss();
+                    if(video!=player||!prepared)return;
+                    try {
+                        mp.selectTrack(indices.get(w));
+                        files.edit().putString(key,labels.get(w)).apply();
+                    }catch(RuntimeException e){toast("Не удалось переключить дорожку.");}
+                }).setNegativeButton("Отмена",null).show();
+        });
     }
     private final Runnable tick=new Runnable() {
         @Override public void run(){

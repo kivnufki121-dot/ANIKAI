@@ -78,6 +78,7 @@ try:
     assert find(1).get("checked") == "true"
     print("PASS Android native media player selected the second audio track")
 finally:
+    print(shell("logcat","-d","-t","1200","AnikaiAudio:D","MediaPlayerNative:W","*:S")[-1600:])
     Path("android/screens/audio.png").write_bytes(
         sp.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20))
 
