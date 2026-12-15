@@ -90,7 +90,11 @@ final class WebSource {
 
     private WebResourceResponse catalog(Uri uri, String name) throws IOException {
         String path;
-        if (name.equals("api/catalog")) {
+        String base="https://aniliberty.top/api/v1/anime/";
+        if (name.matches("api/official/[1-9][0-9]{0,8}")) {
+            base="https://shikimori.io/api/animes/";
+            path=name.substring("api/official/".length())+"/external_links";
+        } else if (name.equals("api/catalog")) {
             String page=uri.getQueryParameter("page"), query=uri.getQueryParameter("q");
             if (page == null || !page.matches("[1-9][0-9]{0,3}")) return error(400);
             path = "catalog/releases?limit=18&page="+page;
@@ -102,7 +106,7 @@ final class WebSource {
             path = name.substring(4);
         } else return error(404);
 
-        HttpURLConnection conn=(HttpURLConnection)new URL("https://aniliberty.top/api/v1/anime/"+path).openConnection();
+        HttpURLConnection conn=(HttpURLConnection)new URL(base+path).openConnection();
         conn.setInstanceFollowRedirects(false);
         conn.setRequestProperty("User-Agent","ANIKAI Android/8.1.1");
         conn.setRequestProperty("Accept","application/json");

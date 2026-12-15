@@ -180,6 +180,19 @@ public final class MainActivity extends Activity {
         String op=u.getHost();
         if("join".equals(op)) { join(u.getQueryParameter("link"));return; }
         if("exit".equals(op)) { finish();return; }
+        if("official".equals(op)) {
+            String raw=u.getQueryParameter("url");
+            if(raw==null||raw.length()>2048)return;
+            Uri link=Uri.parse(raw);
+            String host=link.getHost(), path=link.getPath();
+            if("https".equals(link.getScheme())&&host!=null&&host.equals(link.getEncodedAuthority())&&
+                host.matches("(www\\.)?(deep-ent\\.ru|kinopoisk\\.ru|ivi\\.ru|okko\\.tv|crunchyroll\\.com|netflix\\.com|amediateka\\.ru|wink\\.ru|kion\\.ru)")&&
+                path!=null&&!path.isEmpty()&&!"/".equals(path)&&!raw.contains("\\")) {
+                try {startActivity(new Intent(Intent.ACTION_VIEW,link).addCategory(Intent.CATEGORY_BROWSABLE));}
+                catch(ActivityNotFoundException e){toast("Не удалось открыть браузер.");}
+            }
+            return;
+        }
         String id=u.getQueryParameter("id");
         if("forget".equals(op) && id!=null && id.matches("file-[a-f0-9-]{36}")) {
             String ref=files.getString(id,null);

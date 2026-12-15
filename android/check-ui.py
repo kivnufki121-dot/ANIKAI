@@ -17,6 +17,7 @@ title = {
     "id": 10317,
     "name": {"main": "Тестовый сериал"},
     "year": 2024,
+    "shikimori": {"id": 123},
     "episodes": [
         {"ordinal": n, "hls_720": "https://example.invalid/test.m3u8"}
         for n in range(1, 4)
@@ -32,6 +33,9 @@ def route(r):
         return
     if u.hostname != "appassets.androidplatform.net":
         r.abort()
+        return
+    if u.path == "/api/official/123":
+        r.fulfill(body=json.dumps([{"url":"https://www.crunchyroll.com/series/test"},{"url":"https://evil.invalid/watch"}]), content_type="application/json")
         return
     if u.path == "/api/catalog" or u.path == "/api/releases/10317":
         r.fulfill(
@@ -75,6 +79,9 @@ with sync_playwright() as pw:
     p.locator("#matches .tile").first.click()
     p.locator("#episode").wait_for()
     shot("episode")
+    p.get_by_text("Crunchyroll · открыть сайт ↗").wait_for()
+    p.get_by_text("В проверенной части каталога других доступных версий не найдено.").wait_for()
+    assert p.get_by_text("evil.invalid").count() == 0
     p.locator("#episode").select_option(index=1)
     assert p.locator("#quality").input_value() == "720"
     p.evaluate(

@@ -343,6 +343,30 @@ async function details(a) {
       pane.append(el("p", "Поставщик ограничил просмотр этого релиза."));
       return;
     }
+    // Automatically discover external provider pages; these are not verified audio streams.
+    if (Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0) {
+      const external = el("div", null, "panel pad");
+      const info = el("p", "Ищем официальные площадки…");
+      info.setAttribute("role", "status");
+      external.append(el("h3", "Другие площадки и озвучки"), info);
+      box.append(external);
+      const names = {"deep-ent.ru":"DEEP","kinopoisk.ru":"Кинопоиск","ivi.ru":"Иви","okko.tv":"Okko","crunchyroll.com":"Crunchyroll","netflix.com":"Netflix","amediateka.ru":"Амедиатека","wink.ru":"Wink","kion.ru":"KION"};
+      void get("official/" + r.shikimori.id).then(rows => {
+        if (seq !== sequence || selected !== a || tab !== "detail") return;
+        const seen = new Set();
+        for (const row of (Array.isArray(rows) ? rows.slice(0,200) : [])) {
+          try {
+            const u = new URL(row?.url);
+            const host = u.hostname.replace(/^www\./,"");
+            if (u.protocol !== "https:" || u.username || u.password || u.port || u.pathname === "/" || !Object.hasOwn(names,host) || seen.has(u.href)) continue;
+            seen.add(u.href);
+            external.append(button(names[host]+" · открыть сайт ↗",()=>native("official",{url:u.href}),"wide"));
+            if(seen.size===15)break;
+          } catch {}
+        }
+        info.textContent = seen.size ? "Найдены страницы по ID сезона. Наличие нужной озвучки и условия просмотра уточняются на площадке." : "В каталоге нет подтверждённых ссылок на другие площадки.";
+      }).catch(()=>{if(seq===sequence && selected===a)info.textContent="Не удалось проверить другие площадки."});
+    }
     // Search only by verified season ID; never infer or fabricate stream URLs.
     if (Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0) {
       const editions = el("div", null, "panel pad");
@@ -376,6 +400,7 @@ async function details(a) {
       }, "wide");
       editions.append(status,find);
       box.append(editions);
+      find.click();
     }
     const episodes = (Array.isArray(r.episodes) ? r.episodes : [])
       .filter(
