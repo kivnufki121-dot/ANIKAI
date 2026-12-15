@@ -207,10 +207,10 @@ public final class MainActivity extends Activity {
             String raw=u.getQueryParameter("url");
             if(raw==null || raw.length()>4096)return;
             Uri hls=Uri.parse(raw);
-            String host=hls.getHost();
+            String host=hls.getHost(), streamPath=hls.getPath();
             if ("https".equals(hls.getScheme()) && host!=null &&
                 host.matches("([a-zA-Z0-9-]+\\.)*(libria\\.fun|aniliberty\\.top|anilibria\\.tv)") &&
-                hls.getEncodedAuthority().equals(host) && !raw.contains("\\") && hls.getPath().endsWith(".m3u8")) {
+                host.equals(hls.getEncodedAuthority()) && !raw.contains("\\") && streamPath!=null && streamPath.endsWith(".m3u8")) {
                 startVideo(hls);
             } else toast("Этот источник пока не поддерживается.");
         }
