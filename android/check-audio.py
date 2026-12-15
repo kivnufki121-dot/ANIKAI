@@ -30,6 +30,13 @@ def find(needle, tap=False, attempts=6):
             items = list(ET.fromstring(shell("cat", path)).iter("node"))
         except (ET.ParseError, sp.CalledProcessError, sp.TimeoutExpired):
             continue
+        # During initial boot the launcher can briefly obscure the app.
+        if any(n.get("text") == "Pixel Launcher isn't responding" for n in items):
+            wait = next((n for n in items if n.get("text") == "Close app"), None)
+            if wait is not None:
+                x, y, x1, y1 = map(int, re.findall(r"\d+", wait.get("bounds")))
+                shell("input", "tap", str((x + x1) // 2), str((y + y1) // 2))
+                continue
         # A fresh Pixel emulator shows Android's full-screen tutorial
         # on first playback. Dismiss only this specific system overlay.
         if any(n.get("text")=="Viewing full screen" and n.get("package") in ("com.android.systemui","android") for n in items):
