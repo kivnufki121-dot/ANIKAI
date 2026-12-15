@@ -21,6 +21,7 @@ def shell(*args):
 
 
 def find(needle, tap=False):
+    items = []
     for attempt in range(6):
         time.sleep(1.0)
         try:
@@ -41,6 +42,7 @@ def find(needle, tap=False):
                 x, y, x1, y1 = map(int, re.findall(r"\d+", item.get("bounds")))
                 shell("input", "tap", str((x+x1)//2), str((y+y1)//2))
             return item
+    print("Visible",[(n.get("text","") or n.get("content-desc",""))[:45] for n in items if n.get("text") or n.get("content-desc")][:18])
     raise AssertionError("Missing element " + str(needle))
 
 
@@ -48,7 +50,7 @@ remote = "/sdcard/Download/" + sample.name
 sp.run(["adb", "push", str(sample), remote], check=True)
 shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
 try:
-    find("Моё видео", True)
+    find("Открыть видео с телефона", True)
     find("anikai-two", True)
     find("Выбрать аудиодорожку", True)
     find(1, True)
