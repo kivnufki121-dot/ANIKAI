@@ -20,9 +20,9 @@ def shell(*args):
     return sp.check_output(["adb", "shell", *args], timeout=25, text=True)
 
 
-def find(needle, tap=False):
+def find(needle, tap=False, attempts=6):
     items = []
-    for attempt in range(6):
+    for attempt in range(attempts):
         time.sleep(1.0)
         try:
             path = "/sdcard/voices.xml"
@@ -32,8 +32,8 @@ def find(needle, tap=False):
             continue
         # A fresh Pixel emulator shows Android's full-screen tutorial
         # on first playback. Dismiss only this specific system overlay.
-        if any(n.get("text")=="Viewing full screen" and n.get("package")=="com.android.systemui" for n in items):
-            got_it=next((n for n in items if n.get("text")=="Got it" and n.get("package")=="com.android.systemui"),None)
+        if any(n.get("text")=="Viewing full screen" and n.get("package") in ("com.android.systemui","android") for n in items):
+            got_it=next((n for n in items if n.get("text")=="Got it" and n.get("package") in ("com.android.systemui","android")),None)
             if got_it is not None:
                 x,y,x1,y1=map(int,re.findall(r"\d+", got_it.get("bounds")))
                 shell("input","tap",str((x+x1)//2),str((y+y1)//2))
@@ -56,10 +56,22 @@ def find(needle, tap=False):
 
 remote = "/sdcard/Download/" + sample.name
 sp.run(["adb", "push", str(sample), remote], check=True)
-shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
+for _ in range(6):
+    shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
+    time.sleep(2)
+    if sample.name in shell("content","query","--uri","content://media/external/video/media","--projection","_display_name"):
+        print("PASS test MP4 indexed by Android")
+        break
 try:
     find("Открыть видео с телефона", True)
-    find("anikai-two", True)
+    try:
+        find("anikai-two", True, attempts=3)
+    except AssertionError:
+        # DocumentsUI may show an empty Recents root during first boot.
+        find("Show roots", True)
+        find("Downloads", True)
+        find("anikai-two", True)
+    print("PASS opened local MP4 from Android DocumentsUI")
     find("Выбрать аудиодорожку", True)
     find(1, True)
     find("Выбрать аудиодорожку", True)
