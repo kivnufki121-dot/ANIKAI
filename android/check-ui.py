@@ -53,7 +53,8 @@ def route(r):
         return
     if u.path == "/api/catalog":
         r.fulfill(
-            body=json.dumps({"data": [title, alternate, wrong, blocked, invalid]}),
+            body=json.dumps({"data": [title, wrong, blocked] if "page=2" not in u.query else [alternate, invalid],
+                             "meta":{"pagination":{"total_pages":2}}}),
             content_type="application/json",
         )
         return
@@ -122,6 +123,15 @@ with sync_playwright() as pw:
         """window.progress({id:'al-10317',title:'Тест',ep:'2',ms:70000,duration:300000,finished:false})"""
     )
     p.get_by_text("Продолжить с 1:10").wait_for()
+    p.locator("#episode").select_option("3")
+    p.evaluate("""window.progress({id:'al-10317',title:'Тест',ep:'3',ms:33000,duration:300000,finished:false})""")
+    p.get_by_text("Продолжить с 0:33").wait_for()
+    p.locator("#episode").select_option("2")
+    p.get_by_text("Продолжить с 1:10").wait_for()
+    p.locator("#dubEdition").select_option("10318")
+    assert p.locator("#detail .panel button.primary").inner_text() == "Смотреть"
+    p.locator("#dubEdition").select_option("10317")
+    p.evaluate("""window.progress({id:'al-10317',title:'Тест',ep:'2',ms:70000,duration:300000,finished:false})""")
     p.locator("[data-tab=mine]").click()
     p.locator("#library").get_by_text("Серия 2 · 1:10").wait_for()
     p.locator("#favoritesTab").click()

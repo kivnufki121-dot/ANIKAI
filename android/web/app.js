@@ -263,6 +263,13 @@ function selectChoice(box, id, text, options, onChange) {
   return select;
 }
 const previous = (id) => log.find((a) => a.id === id);
+let episodeProgress = stored("episodeProgress").filter(x=>x && /^al-\d+$/.test(x.id) && /^\d+(?:\.\d+)?$/.test(String(x.ep)) && Number.isFinite(x.ms) && x.ms>=0).slice(0,500);
+function episodePosition(id,ep) {
+  const match=episodeProgress.find(x=>x.id===id&&String(x.ep)===String(ep));
+  if(match)return match;
+  const legacy=previous(id);
+  return legacy&&String(legacy.ep)===String(ep)?legacy:null;
+}
 const time = (ms) =>
   Math.floor(ms / 60000) +
   ":" +
@@ -339,10 +346,6 @@ async function details(a) {
     if (seq !== sequence || selected !== a || tab !== "detail") return;
     if ("al-" + r.id !== a.id) throw Error();
     pane.replaceChildren();
-    if (r.is_blocked_by_geo || r.is_blocked_by_copyrights) {
-      pane.append(el("p", "Поставщик ограничил просмотр этого релиза."));
-      return;
-    }
     // Automatically discover external provider pages; these are not verified audio streams.
     if (Number.isSafeInteger(r.shikimori?.id) && r.shikimori.id > 0) {
       const external = el("div", null, "panel pad");
@@ -366,6 +369,10 @@ async function details(a) {
         }
         info.textContent = seen.size ? "Найдены страницы по ID сезона. Наличие нужной озвучки и условия просмотра уточняются на площадке." : "В каталоге нет подтверждённых ссылок на другие площадки.";
       }).catch(()=>{if(seq===sequence && selected===a)info.textContent="Не удалось проверить другие площадки."});
+    }
+    if (r.is_blocked_by_geo || r.is_blocked_by_copyrights) {
+      pane.append(el("p", "Поставщик ограничил просмотр этого релиза."));
+      return;
     }
     const releases = [r];
     const heights = [720,1080,480];
@@ -396,8 +403,8 @@ async function details(a) {
     function chosen() { return releases.find(x=>String(x.id)===dub.value); }
     function item() { return usable(chosen()).find(e=>String(e.ordinal)===ep.value); }
     function offset() {
-      const latest = previous("al-"+dub.value);
-      return latest && String(latest.ep)===ep.value ? latest.ms||0 : 0;
+      const latest = episodePosition("al-"+dub.value,ep.value);
+      return latest && !latest.finished ? latest.ms||0 : 0;
     }
     const play = button("Смотреть",()=>{
       const x=chosen(), e=item(), url=e?.["hls_"+quality.value];
@@ -435,19 +442,36 @@ async function details(a) {
         find.disabled=true;
         status.textContent="Проверяем совпадения…";
         try {
-          const result=await get("catalog?page=1&q="+encodeURIComponent(a.title.slice(0,140)));
-          const ids=[...new Set((Array.isArray(result.data)?result.data:[])
-            .filter(x=>x?.shikimori?.id===key&&Number.isSafeInteger(x.id)&&x.id>0&&x.id!==r.id&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights)
-            .map(x=>x.id))].slice(0,3);
+          const candidates=new Set();
+          let partial=false, successful=false;
+          const queries=[...new Set([a.title,r.name?.english].filter(x=>typeof x==="string"&&x.trim()))].slice(0,2);
+          for(const q of queries) {
+            for(let page=1;page<=2;page++){
+              try {
+                const result=await get("catalog?page="+page+"&q="+encodeURIComponent(q.slice(0,140)));
+                if(seq!==sequence||selected!==a||tab!=="detail")return;
+                if(!Array.isArray(result.data))throw Error("catalog");
+                successful=true;
+                for(const x of result.data)if(x?.shikimori?.id===key&&Number.isSafeInteger(x.id)&&x.id>0&&x.id!==r.id&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights)candidates.add(x.id);
+                if(!(Number(result.meta?.pagination?.total_pages)>page))break;
+                if(page===2)partial=true;
+              }catch{partial=true;break;}
+            }
+          }
+          if(!successful)throw Error("catalog");
+          const ids=[...candidates].slice(0,3);
+          partial ||= candidates.size>ids.length;
           const results=await Promise.allSettled(ids.map(id=>get("releases/"+id)));
           if(seq!==sequence||selected!==a||tab!=="detail")return;
           const verified=results.flatMap((result,i)=>{
             const x=result.value;
             return result.status==="fulfilled"&&x?.id===ids[i]&&x.shikimori?.id===key&&!x.is_blocked_by_geo&&!x.is_blocked_by_copyrights&&usable(x).length&&typeof x.name?.main==="string"?[x]:[];
           });
+          partial ||= results.some(x=>x.status==="rejected");
           releases.splice(1,releases.length-1,...verified);
           updateEpisodes(ep.value||old?.ep);
           status.textContent=verified.length?"Найдены версии: "+releases.length+". Варианты зависят от серии; другая версия не всегда означает другую студию.":"В проверенной части каталога других доступных версий не найдено.";
+          if(partial)status.textContent+=" Поиск неполный."
         } catch {status.textContent="Поиск других версий недоступен. Текущая версия сохранена.";}
         finally {find.disabled=false;}
       },"wide");
@@ -519,17 +543,21 @@ function recent() {
 window.progress = (v) => {
   const known = (selected?.id === v.id ? selected : previous(v.id)) || {};
   log = [{ ...known, ...v }, ...log.filter((a) => a.id !== v.id)].slice(0, 150);
+  if(/^al-\d+$/.test(v.id)&&/^\d+(?:\.\d+)?$/.test(String(v.ep))&&Number.isFinite(v.ms)&&v.ms>=0) {
+    episodeProgress=[{id:v.id,ep:String(v.ep),ms:v.ms,finished:!!v.finished},...episodeProgress.filter(x=>x.id!==v.id||String(x.ep)!==String(v.ep))].slice(0,500);
+    try { localStorage.setItem("episodeProgress",JSON.stringify(episodeProgress)); } catch {}
+  }
   persist();
   recent();
   if (tab === "mine") library();
   if (
     tab === "detail" &&
-    (selected?.id === v.id || "al-"+$("dubEdition")?.value === v.id) &&
+    "al-"+$("dubEdition")?.value === v.id &&
     $("episode")?.value === v.ep
   ) {
     const play = $("detail").querySelector(".panel button.primary");
     if (play) {
-      play.textContent = v.finished ? "Смотреть" : "Продолжить с " + time(v.ms);
+      play.textContent = v.finished || !v.ms ? "Смотреть" : "Продолжить с " + time(v.ms);
       play.prepend(icon("play"));
     }
   }
@@ -557,6 +585,10 @@ function library(next = mode) {
       entry(a, () => {
         if (mode === "history" && a.id.startsWith("file-"))
           native("forget", { id: a.id });
+        if (mode === "history") {
+          episodeProgress=episodeProgress.filter(x=>x.id!==a.id);
+          try { localStorage.setItem("episodeProgress",JSON.stringify(episodeProgress)); } catch {}
+        }
         list.splice(list.indexOf(a), 1);
         persist();
         library();

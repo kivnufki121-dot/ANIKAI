@@ -12,12 +12,14 @@ function createMulti(shiki,libria){return {async editions(id){
   if(!Number.isSafeInteger(key)||key<=0||original.anime.providerId!==id||original.anime.playbackRestricted)return original;
   const candidates=new Map();let partial=false;
   for(const search of [...new Set([original.anime.russian,original.anime.name].filter(Boolean))].slice(0,2)){
-    try{const r=await libria.catalog({search,limit:30,page:1});partial ||= !!r.hasMore;for(const a of r.list)if(a.shikimoriId===key&&Number.isSafeInteger(a.providerId)&&a.providerId>0&&a.providerId!==id&&!a.playbackRestricted)candidates.set(a.providerId,a);}catch{partial=true;}
+    for(let page=1;page<=2;page++){
+      try{const r=await libria.catalog({search,limit:30,page});for(const a of r.list)if(a.shikimoriId===key&&Number.isSafeInteger(a.providerId)&&a.providerId>0&&a.providerId!==id&&!a.playbackRestricted)candidates.set(a.providerId,a);if(!r.hasMore)break;if(page===2)partial=true;}catch{partial=true;break;}
+    }
   }
   const ids=[...candidates.keys()].slice(0,3);
   const results=await Promise.allSettled(ids.map(i=>libria.details(i)));
   const extra=results.flatMap((r,i)=>r.status==='fulfilled'&&r.value?.anime?.shikimoriId===key&&r.value.anime.providerId===ids[i]&&!r.value.anime.playbackRestricted&&Array.isArray(r.value.episodes)&&r.value.episodes.some(e=>e.sources?.length)?[r.value]:[]);
-  return extra.length?combineExactReleases([original,...extra],partial||candidates.size>ids.length||extra.length!==ids.length):original;
+  return extra.length?combineExactReleases([original,...extra],partial||candidates.size>ids.length||extra.length!==ids.length):{...original,partial:partial||candidates.size>0};
 },async catalog(q={}){let [a,b]=await Promise.allSettled([shiki.catalog(q),q.status==='anons'?Promise.resolve({list:[],hasMore:false}):libria.catalog(q)]);let errors=[];if(a.status==='rejected')errors.push('Shikimori недоступен');if(b.status==='rejected')errors.push('AniLiberty недоступен');if(errors.length===2)throw Error(errors.join('; '));let x=a.status==='fulfilled'?a.value:[],y=b.status==='fulfilled'?b.value:{list:[],hasMore:false};return {list:merge(x,y.list),hasMore:x.length>=Number(q.limit||18)||y.hasMore,errors};},async linked(a){if(!a||!Number.isSafeInteger(a.id)||a.id<1)throw Error('Неверный ID Shikimori');let original=await shiki.details(a.id);let queries=[...new Set([original.russian,original.name].filter(Boolean))].slice(0,2);let candidates=new Map(),incomplete=false;for(let search of queries){let r=await libria.catalog({search,limit:30,page:1});for(let item of r.list)candidates.set(item.id,item);incomplete ||= !!r.hasMore;}
 let exact=[...candidates.values()].filter(x=>x.shikimoriId===a.id);
 if(exact.length>1){let selected=exact.slice(0,4);let results=await Promise.allSettled(selected.map(x=>libria.details(x.providerId)));let verified=results.flatMap((r,i)=>r.status==='fulfilled'&&r.value?.anime?.shikimoriId===a.id&&r.value.anime.providerId===selected[i].providerId&&!r.value.anime.playbackRestricted&&Array.isArray(r.value.episodes)?[r.value]:[]);if(!verified.length)return null;return combineExactReleases(verified,incomplete||exact.length>selected.length||verified.length!==selected.length);}
