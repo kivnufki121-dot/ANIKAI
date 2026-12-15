@@ -36,6 +36,13 @@ def ui(label):
             tree = ET.fromstring(shell("cat", path))
         except (ET.ParseError, sp.CalledProcessError, sp.TimeoutExpired):
             continue
+        # During initial boot the launcher can briefly obscure the app.
+        if any(n.get("text") == "Pixel Launcher isn't responding" for n in tree.iter("node")):
+            wait = next((n for n in tree.iter("node") if n.get("text") == "Wait"), None)
+            if wait is not None:
+                x, y, x1, y1 = map(int, re.findall(r"\d+", wait.get("bounds")))
+                shell("input", "tap", str((x + x1) // 2), str((y + y1) // 2))
+                continue
         output = []
         for node in tree.iter("node"):
             text = (node.get("text", "") + " " + node.get("content-desc", "")).strip()
