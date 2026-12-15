@@ -51,6 +51,10 @@ def find(needle, tap=False, attempts=6):
             if isinstance(needle, int):
                 if len(choices) != 2 or item is not choices[needle]:
                     continue
+            elif needle=="anikai-two" and needle not in item.get("text",""):
+                # Tapping DocumentsUI's thumbnail opens QuickView instead of
+                # returning the selected video to the requesting Activity.
+                continue
             elif needle not in text:
                 continue
             if tap:
@@ -72,20 +76,40 @@ for _ in range(6):
 try:
     find("Открыть видео с телефона", True)
     try:
+        find("List view",True,attempts=2)
+    except AssertionError:
+        pass
+    try:
         find("anikai-two", True, attempts=3)
     except AssertionError:
         # DocumentsUI may show an empty Recents root during first boot.
         find("Show roots", True)
         find("Downloads", True)
         find("anikai-two", True)
-    print("PASS opened local MP4 from Android DocumentsUI")
+    time.sleep(2)
+    def focus():
+        return [s.strip() for s in shell("dumpsys","window","windows").splitlines() if "mCurrentFocus" in s or "mFocusedApp" in s]
+    print("Activity after selecting MP4",focus())
+    if any("documentsui" in f.lower() for f in focus()):
+        shell("input","keyevent","KEYCODE_BACK")
+        find("anikai-two",True)
+    time.sleep(1)
+    print("Player activity",focus())
+    print(shell("logcat","-d","AnikaiAudio:V","MediaPlayerNative:W","*:S")[-2000:])
+    if any("app.anikai.mobile" in f for f in focus()):
+        print("PASS opened local MP4 in ANIKAI")
+    else:
+        print("Foreground activity",shell("dumpsys","activity","top").split("ACTIVITY ")[-1][:90])
+    Path("android/screens/player.png").write_bytes(sp.check_output(["adb","exec-out","screencap","-p"],timeout=20))
     find("Выбрать аудиодорожку", True)
     find(1, True)
     find("Выбрать аудиодорожку", True)
     assert find(1).get("checked") == "true"
     print("PASS Android native media player selected the second audio track")
 finally:
-    print(shell("logcat","-d","-t","1200","AnikaiAudio:D","MediaPlayerNative:W","*:S")[-1600:])
+    print(shell("logcat","-d","AnikaiAudio:V","MediaPlayerNative:W","MediaPlayer:W","NuPlayer:W","*:S")[-2600:])
+    print([x.strip() for x in shell("dumpsys","activity","activities").splitlines() if "ResumedActivity" in x or "topResumedActivity" in x][:3])
+    print([x.strip() for x in shell("dumpsys","media.player").splitlines() if "audio" in x.lower()][:12])
     Path("android/screens/audio.png").write_bytes(
         sp.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20))
 

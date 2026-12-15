@@ -34,7 +34,7 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 adb start-server
 emulator -accel-check
-emulator -avd AnikaiTest -no-snapshot -no-boot-anim -no-window -gpu swiftshader -noaudio -camera-back none -camera-front none -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emulator -avd AnikaiTest -no-snapshot -no-boot-anim -no-window -gpu swiftshader -camera-back none -camera-front none -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 sleep 5
 kill -0 "$emulator_pid" || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
