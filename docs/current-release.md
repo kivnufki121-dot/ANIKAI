@@ -9,8 +9,12 @@
 
 В открытой комнате на ПК включите «Гости могут менять озвучку для всех». Гостю достаточно браузера или приложения 8.3. Менять дорожку можно у видео, в котором их несколько. Пауза и перемотка включаются отдельно.
 
+**Интернет-комнаты 8.3.** Переключение звуковых дорожек и общая перемотка прошли [тест WebRTC на одном компьютере](https://github.com/kivnufki121-dot/ANIKAI/actions/runs/49698092706). В [проверке между двумя компьютерами](https://github.com/kivnufki121-dot/ANIKAI/actions/runs/49699147022) адрес, который выдал Cloudflare, не разрешился через DNS у гостя. Если приглашение не открывается, подождите несколько минут и попробуйте ещё раз. В одной сети выберите «По Wi-Fi».
+
 Перед обновлением Windows сохраните резервную копию медиатеки и закройте ANIKAI, включая значок в трее. Установщик не имеет цифровой подписи. Для проверки файлов используйте SHA256SUMS.txt и SHA256-Android.txt.
 
 Версию 8.3 можно установить поверх официального APK 8.2 без удаления приложения. У 8.1.1 другая подпись и отдельное хранилище. Сохраните старое приложение, если в нём остались нужные данные.
 
-[Инструкция для ведущего и гостей](https://github.com/kivnufki121-dot/ANIKAI/blob/v8.3.0/docs/guide.md#как-гость-может-выбрать-озвучку) · [Список фильмов и сезонов](https://github.com/kivnufki121-dot/ANIKAI/blob/v8.3.0/docs/voice-catalog.md) · [Исходники](https://github.com/kivnufki121-dot/ANIKAI/archive/refs/tags/v8.3.0.zip)
+[Инструкция для ведущего и гостей](https://github.com/kivnufki121-dot/ANIKAI/blob/main/docs/guide.md#как-гость-может-выбрать-озвучку) · [Список фильмов и сезонов](https://github.com/kivnufki121-dot/ANIKAI/blob/v8.3.0/docs/voice-catalog.md) · [Исходники](https://github.com/kivnufki121-dot/ANIKAI/archive/refs/tags/v8.3.0.zip)
+
+[Проверка установки Windows](https://github.com/kivnufki121-dot/ANIKAI/actions/runs/49698269718) · [Проверка обновления на Android 15](https://github.com/kivnufki121-dot/ANIKAI/actions/runs/49698092706) · [Экран гостя](https://github.com/kivnufki121-dot/ANIKAI/blob/main/docs/screens/room-audio-830.png)
