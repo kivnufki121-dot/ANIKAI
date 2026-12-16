@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   http = require("node:http");
 const { randomBytes } = require("node:crypto");
-const { openTunnel } = require("./tunnel.cjs");
+const { openTunnel, checkLink } = require("./tunnel.cjs");
 const { qrData } = require("./room.cjs");
 const token = () => randomBytes(24).toString("base64url");
 const clean = (v, n) =>
@@ -53,6 +53,7 @@ function inviteRoom({
   ask,
   send,
   tunnel = openTunnel,
+  probe = checkLink,
   expires = 14400000,
   clock = Date.now,
 }) {
@@ -126,6 +127,7 @@ function inviteRoom({
     )
       return reply(403);
     if (req.method === "GET" && pages.has(req.url)) {
+      if (req.url === "/") res.setHeader("X-Anikai-Room", s.marker);
       const [name, type] = pages.get(req.url);
       const file = fs.readFileSync(path.join(mobile, name));
       res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
@@ -291,6 +293,7 @@ function inviteRoom({
       view: { paused: true, time: 0 },
       chat: [],
       invite: token(),
+      marker: token(),
       joins: [],
       control: data?.control === true,
       live: data?.live === true,
@@ -330,6 +333,7 @@ function inviteRoom({
       s.host = new URL(origin).host;
       const url = origin + "/#" + s.invite;
       s.result = {
+        linkStatus: "checking",
         internet: true,
         url,
         qr: qrData(url),
@@ -339,6 +343,8 @@ function inviteRoom({
         voiceControl: false,
         until: clock() + expires,
       };
+      s.result.linkStatus = await probe(s.origin, s.marker, s.abort.signal);
+      if (session !== s) return null;
       s.deadline = setTimeout(() => {
         if (session === s) stop("Время комнаты истекло.");
       }, expires);
@@ -360,6 +366,19 @@ function inviteRoom({
       return;
     }
     if (!s?.result) return false;
+    if (cmd === "checkLink") {
+      if (!s.checking)
+        s.checking = probe(s.origin, s.marker, s.abort.signal)
+          .then((result) => {
+            if (session !== s) return false;
+            s.result.linkStatus = result;
+            return result;
+          })
+          .finally(() => {
+            s.checking = null;
+          });
+      return s.checking;
+    }
     if (cmd === "voiceControl") {
       if (!s.live || typeof data !== "boolean") return false;
       s.result.voiceControl = data;

@@ -69,6 +69,7 @@ import { setupDownloads, detectEpisodes } from "./downloads.mjs";
 import { setupSystem } from "./system.mjs";
 import { setupAlerts } from "./alerts.mjs";
 import { liveHost } from "./invite.mjs";
+import { directHost, pairTools } from "./pair.mjs";
 import { setupConnect } from "./connect.mjs";
 export function mountController() {
   "use strict";
@@ -3567,6 +3568,8 @@ export function mountController() {
     showVoiceTracks();
   };
   ctx.voiceStudio = voiceStudio;
+  ctx.directHost = directHost;
+  ctx.pairTools = pairTools;
   ctx.liveHost = liveHost;
   extensions.push(setupConnect(ctx));
   // feature extensions

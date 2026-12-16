@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Signed package commit from release/android-8.3.0
+        description: Signed package commit from release/android-8.4.0
         required: true
       publish:
         type: boolean
-        description: Attach verified APK to ANIKAI 8.3.0
+        description: Attach verified APK to ANIKAI 8.4.0
         default: false
 permissions:
   contents: read
@@ -27,10 +27,10 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: 66df91dad1e5cc2b05a4f8bf31041d926775b085
+          ref: e6b3e3bd69ada46398b1a76d364b851a413a844c
           path: previous
           persist-credentials: false
-      - name: Verify the signed package and upgrade 8.2 on Android 15
+      - name: Verify the signed package and upgrade 8.3 on Android 15
         run: bash android/ci-emulator.sh
       - name: Verify home and guest screens
         run: python android/device-test.py
@@ -67,7 +67,7 @@ jobs:
       - name: Verify WebRTC audio from desktop HLS to guest assets in the signed APK
         env:
           ANIKAI_ROOM_TEST: "1"
-          ANIKAI_TEST_APK: candidate/ANIKAI-8.3.0-Android.apk
+          ANIKAI_TEST_APK: candidate/ANIKAI-8.4.0-Android.apk
           CHROMIUM: /usr/bin/google-chrome
           ROOM_SHOT: room.png
         run: |
@@ -78,6 +78,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright==1.56.0
           "$RUNNER_TEMP/venv/bin/python" -u tests/voices-ui.py
+          "$RUNNER_TEMP/venv/bin/python" -u tests/direct-room.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -102,4 +103,4 @@ jobs:
         run: |
           set -eu
           sha256sum -c SHA256-Android.txt
-          gh release upload v8.3.0 ANIKAI-8.3.0-Android.apk SHA256-Android.txt
+          gh release upload v8.4.0 ANIKAI-8.4.0-Android.apk SHA256-Android.txt

@@ -1,0 +1,151 @@
+"""Production direct room, tested between clean browser contexts or separate CI machines."""
+from pathlib import Path
+import mimetypes, os, shutil, subprocess, sys, tempfile, time, zipfile
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+dist = root / "dist"
+def until(page, condition, label, timeout=16):
+    deadline=time.monotonic()+timeout
+    while not page.evaluate(condition):
+        if time.monotonic()>deadline:
+            raise TimeoutError(label)
+        page.wait_for_timeout(80)
+
+# Disable STUN only for the loopback test. A remote test uses production ICE.
+isolated="""
+const OriginalPC = window.RTCPeerConnection;
+window.RTCPeerConnection = class extends OriginalPC {
+  constructor(opts){ super({...opts,iceServers:[]}); }
+};
+"""
+def make_host(browser,remote=False):
+    host=browser.new_page(viewport={"width":1280,"height":920})
+    host.set_default_timeout(12000)
+    def route(r):
+        u=urlparse(r.request.url)
+        path=(dist/u.path.lstrip("/")).resolve()
+        if u.hostname!="app.test" or not path.is_relative_to(dist) or not path.is_file():
+            return r.abort()
+        mime="text/javascript" if path.suffix in [".mjs",".js"] else mimetypes.guess_type(path.name)[0]
+        r.fulfill(path=path,content_type=mime or "application/octet-stream")
+    host.route("**/*",route)
+    if not remote:host.add_init_script(isolated)
+    host.add_init_script("""
+        window.anikai={room:async(cmd)=>{
+          if(cmd==='addresses')return ['127.0.0.1'];
+          if(cmd==='info')return null;
+          throw Error("No signaling HTTP server in a direct room");
+        }};
+    """)
+    host.goto("https://app.test/index.html")
+    l=host.locator
+    l("#offlineDemo").evaluate("btn=>btn.click()")
+    until(host,"document.querySelector('#video').readyState>=2","demo")
+    l("#video").evaluate("v=>{v.loop=true;return v.play()}")
+    l("#watchParty").click()
+    l("#pairMode").click()
+    l("#connect").get_by_text("Создать код",exact=True).click()
+    until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer")
+    assert not l("#roomQR").is_visible()
+    return host,l("#connect input[readonly]").input_value()
+
+def make_guest(browser,mode,remote=False):
+    page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+    page.set_default_timeout(12000)
+    if not remote:page.add_init_script(isolated)
+    if mode=="apk":
+        apk=zipfile.ZipFile(os.environ["ANIKAI_TEST_APK"])
+        def assets(r):
+            u=urlparse(r.request.url)
+            name=u.path.lstrip("/") or "direct.html"
+            if u.hostname!="direct.anikai.invalid" or name not in ("direct.html","direct.js","playback.js","icon.svg","guest.css"):return r.abort()
+            r.fulfill(body=apk.read("assets/guest/"+name),content_type=mimetypes.guess_type(name)[0])
+        page.route("**/*",assets)
+        page.goto("https://direct.anikai.invalid/")
+    else:
+        page.goto((dist/"ANIKAI-Guest.html").as_uri())
+    page.locator("#pairInput").fill("ANI1.malformed")
+    page.locator("#join").click()
+    page.locator("#directStatus").filter(has_text="Код неполный").wait_for()
+    return page
+
+def answer(page,code):
+    page.locator("#pairInput").fill(code)
+    page.locator("#join").click()
+    until(page,"document.querySelector('#answer').value.startsWith('ANS1.')","answer")
+    assert not page.locator("#session").is_visible()
+    return page.locator("#answer").input_value()
+
+def accept(host,code):
+    l=host.locator
+    l("#pairAnswer").fill("ANS1.bad")
+    l("#pairAccept").click()
+    l("#connect .room-warning").filter(has_text="Код неполный").wait_for()
+    l("#pairAnswer").fill(code)
+    l("#pairAccept").click()
+    until(host,"document.querySelector('#connect .room-status').innerText.includes('В эфире')","host link",42)
+    assert l("#pairAnswer").input_value()==""
+    assert l("#connect input[readonly]").input_value()==""
+
+def check_guest(page):
+    until(page,"document.querySelector('video').videoWidth>0 && document.querySelector('video').srcObject?.getAudioTracks().length>0","guest video and audio",43)
+    l=page.locator
+    assert l("#answer").input_value()==""
+    assert not l("#controls").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    if l("#listen").is_visible():l("#listen").tap()
+    l("#text").fill("готово")
+    l("#send button").tap()
+    l("#messages").filter(has_text="готово").wait_for()
+    print("PASS guest video, audio, private controls and chat",flush=True)
+
+def enable_controls(host):
+    host.locator("#connect .chat-scroll").filter(has_text="готово").wait_for(timeout=28000)
+    host.locator("#guestControl").check()
+
+def check_pause(page):
+    l=page.locator
+    l("[data-cmd=pause]").tap()
+    l("#info").filter(has_text="В комнате пауза").wait_for()
+    page.wait_for_timeout(600)
+    assert l("#video").evaluate("v=>v.paused")
+    l("[data-cmd=play]").tap()
+    l("#info").filter(has_text="идёт просмотр").wait_for()
+
+def check_host(host):
+    until(host,"document.querySelector('#video').paused","host pause",25)
+    until(host,"!document.querySelector('#video').paused","host resume",20)
+    host.locator("#connect").get_by_text("Закрыть комнату",exact=True).click()
+    print("PASS host confirmed shared pause, resume and shutdown",flush=True)
+
+def loopback(browser,mode):
+    host,code=make_host(browser)
+    guest=make_guest(browser,mode)
+    reply=answer(guest,code)
+    print("Signal sizes",len(code),len(reply),flush=True)
+    accept(host,reply)
+    check_guest(guest)
+    enable_controls(host)
+    guest.locator("[data-cmd=pause]").tap()
+    guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
+    assert host.locator("#video").evaluate("v=>v.paused")
+    guest.locator("[data-cmd=play]").tap()
+    guest.locator("#info").filter(has_text="идёт просмотр").wait_for()
+    assert host.locator("#video").evaluate("v=>!v.paused")
+    host.locator("#guestControl").uncheck()
+    guest.locator("#controls").wait_for(state="hidden")
+    host.locator("#connect").get_by_text("Закрыть комнату",exact=True).click()
+    guest.locator("#session").wait_for(state="hidden")
+    print("PASS direct "+mode+" playback, chat, shared controls, revocation and exit",flush=True)
+    host.close()
+    guest.close()
+
+if __name__=="__main__":
+    subprocess.run(["node","scripts/build-guest.cjs","dist"],cwd=root,check=True)
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--disable-features=WebRtcHideLocalIpsWithMdns"])
+        loopback(browser,"file")
+        if os.getenv("ANIKAI_TEST_APK"):loopback(browser,"apk")
+        browser.close()

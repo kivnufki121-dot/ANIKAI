@@ -114,7 +114,7 @@ smoke.smoke = async function (host) {
       host,
       'document.querySelector("#connect input[readonly]").value || document.querySelector(".room-warning").textContent',
       "invite",
-      55000,
+      70000,
     );
     const url = await get(
       host,

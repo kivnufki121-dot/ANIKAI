@@ -2,7 +2,7 @@
 # Validate the candidate before starting an isolated Android 15 test device.
 set -euo pipefail
 pushd candidate
-apk=ANIKAI-8.3.0-Android.apk
+apk=ANIKAI-8.4.0-Android.apk
 sha256sum -c SHA256-Android.txt
 export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
 apksigner verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/certificate"
@@ -12,9 +12,13 @@ zipalign -c -p 4 "$apk"
 for file in guest.html guest.css guest.js playback.js; do
   unzip -p "$apk" "assets/guest/$file" | cmp - "../mobile/$file"
 done
+node ../scripts/build-guest.cjs "$RUNNER_TEMP/guest-compiled" --android
+for file in direct.html direct.js; do
+  unzip -p "$apk" "assets/guest/$file" | cmp - "$RUNNER_TEMP/guest-compiled/$file"
+done
 unzip -p "$apk" assets/voices.mjs | cmp - ../src/voices.mjs
 unzip -p "$apk" assets/app.js | cmp - ../android/web/app.js
-aapt dump badging "$apk" | grep "name='app.anikai.mobile.next' versionCode='80300'"
+aapt dump badging "$apk" | grep "name='app.anikai.mobile.next' versionCode='80400'"
 popd
 
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -50,8 +54,8 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system screen_off_timeout 600000
-if [[ -f previous/ANIKAI-8.2.0-Android.apk ]]; then
+if [[ -f previous/ANIKAI-8.3.0-Android.apk ]]; then
   (cd previous && sha256sum -c SHA256-Android.txt)
-  adb install previous/ANIKAI-8.2.0-Android.apk
+  adb install previous/ANIKAI-8.3.0-Android.apk
 fi
-adb install -r candidate/ANIKAI-8.3.0-Android.apk
+adb install -r candidate/ANIKAI-8.4.0-Android.apk

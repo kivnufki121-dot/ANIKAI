@@ -43,13 +43,19 @@ export function setupConnect(ctx) {
   let remote = false,
     starting = false,
     cast = null,
+    manual = false,
+    direct = null,
     people = [],
     owner = null,
     revision = 0;
   const chooseMode = el("div", "room-modes");
   const internet = button("Через интернет", () => mode(true)),
     lan = button("По Wi-Fi", () => mode(false));
-  chooseMode.append(internet, lan);
+  const pairMode = button("По коду", () => mode(true, true));
+  pairMode.id = "pairMode";
+  chooseMode.append(internet, pairMode, lan);
+  const callRoom = (cmd, data) =>
+    direct ? direct.invoke(cmd, data) : api.room(cmd, data);
   const note = description(""),
     role = el("div", "room-roster"),
     inviteText = description(""),
@@ -82,14 +88,21 @@ export function setupConnect(ctx) {
   };
   live.f.onchange();
   remoteOptions.append(live.label, help, advanced);
-  function mode(isRemote) {
+  function mode(isRemote, byCode = false) {
     if (starting || session) return;
     remote = isRemote;
+    manual = byCode;
     lan.setAttribute("aria-pressed", String(!remote));
-    internet.setAttribute("aria-pressed", String(remote));
-    note.textContent = remote
-      ? "Откройте серию и отправьте ссылку друзьям. Им понадобится только браузер. Вы решаете, кого пустить в комнату."
-      : "Подключите устройства к одной доверенной сети Wi-Fi. HTTP не шифруется. Гости выбирают свою копию серии или получают разрешённый локальный файл.";
+    internet.setAttribute("aria-pressed", String(remote && !manual));
+    pairMode.setAttribute("aria-pressed", String(manual));
+    live.label.hidden = help.hidden = badge.hidden = manual;
+    advanced.hidden = !manual && !live.f.checked;
+    start.textContent = manual ? "Создать код" : "Создать комнату";
+    note.textContent = manual
+      ? "Для двоих без Cloudflare. Передаются видео и звук плеера. Обменяйтесь кодами лично. В них есть сетевые адреса. Передавайте только то, чем вправе делиться."
+      : remote
+        ? "Откройте серию и отправьте ссылку друзьям. Им понадобится только браузер. Вы решаете, кого пустить в комнату."
+        : "Подключите устройства к одной доверенной сети Wi-Fi. HTTP не шифруется. Гости выбирают свою копию серии или получают разрешённый локальный файл.";
     remoteOptions.hidden = !remote;
     share.label.hidden = remote;
     host.hidden = remote;
@@ -159,7 +172,7 @@ export function setupConnect(ctx) {
     toast.hidden = !waiting.length || d.open || !session?.internet;
     toast.textContent =
       "Заявка на вход · " + (waiting[0]?.name || "") + "  ·  Открыть";
-    if (!session?.internet) return;
+    if (!session?.internet || session.direct) return;
     $("watchParty").textContent = waiting.length
       ? "Заявки · " + waiting.length
       : "Комната · " + people.filter((p) => p.approved).length;
@@ -210,6 +223,7 @@ export function setupConnect(ctx) {
       (p) => !p.approved && !people.some((x) => x.id === p.id),
     );
     people = list;
+    backup.hidden = !!people.length;
     for (const id of labels.keys())
       if (!people.some((p) => p.id === id)) labels.delete(id);
     roster();
@@ -237,10 +251,16 @@ export function setupConnect(ctx) {
       f.disabled = on;
     cancel.disabled = false;
     cancel.hidden = !on;
-    start.textContent = on ? "Подключение…" : "Создать комнату";
+    start.textContent = on
+      ? "Подключение…"
+      : manual
+        ? "Создать код"
+        : "Создать комнату";
   }
   const cancel = button("Отмена", async () => {
     revision++;
+    direct?.close();
+    direct = null;
     cast?.close();
     cast = null;
     await api.room("end");
@@ -264,15 +284,30 @@ export function setupConnect(ctx) {
               )?.[1];
         if (!remote && share.f.checked && !source)
           throw Error("Сначала откройте свой локальный файл в плеере.");
-        if (remote && live.f.checked) {
+        if (remote && (manual || live.f.checked)) {
           if (!s.current || !s.selectedSource)
             throw Error(
               "Откройте нужную серию и запустите видео перед созданием комнаты.",
             );
           initCast(configure());
         }
+        if (manual) {
+          status.textContent = "Готовим приглашение для одного зрителя…";
+          const link = (direct = ctx.directHost(
+            cast.direct(),
+            (m) => {
+              if (link === direct) receive(m);
+            },
+            (stage) => {
+              if (link === direct) directStatus(stage);
+            },
+          ));
+          const r = await link.offer(control.f.checked);
+          if (version === revision && direct === link) show(r);
+          return;
+        }
         status.textContent = remote
-          ? "Создаём защищённую ссылку. Это может занять до 45 секунд…"
+          ? "Создаём ссылку и проверяем доступность. Это может занять до минуты…"
           : "";
         const r = await api.room(
           "start",
@@ -293,8 +328,12 @@ export function setupConnect(ctx) {
         else show(null);
       } catch (e) {
         if (version === revision) {
+          const enabled = control.f.checked;
           show(null);
-          err.textContent = e.message;
+          control.f.checked = enabled;
+          err.textContent =
+            e.message +
+            (remote && !manual ? " Для двоих попробуйте «По коду»." : "");
         }
       } finally {
         if (version === revision) lock(false);
@@ -319,13 +358,14 @@ export function setupConnect(ctx) {
   qr.alt = "Код подключения к комнате";
   const end = async () => {
     if (session) {
+      const wasDirect = session.direct;
       show(null);
-      await api.room("end");
+      if (!wasDirect) await api.room("end");
     }
   };
   const send = () => {
     if (msg.value.trim()) {
-      api.room("say", msg.value);
+      callRoom("say", msg.value);
       msg.value = "";
     }
   };
@@ -342,7 +382,7 @@ export function setupConnect(ctx) {
       enabled = guestVoice.f.checked;
     if (!run?.internet || !run.live) return;
     guestVoice.f.disabled = true;
-    const ok = await api.room("voiceControl", enabled).catch(() => false);
+    const ok = await callRoom("voiceControl", enabled).catch(() => false);
     if (run !== session) return;
     if (ok) run.voiceControl = enabled;
     guestVoice.f.checked = !!run.voiceControl;
@@ -367,7 +407,7 @@ export function setupConnect(ctx) {
       enabled = guestControl.f.checked;
     if (!run) return;
     guestControl.f.disabled = true;
-    const ok = await api.room("control", enabled).catch(() => false);
+    const ok = await callRoom("control", enabled).catch(() => false);
     if (run !== session) return;
     if (ok) run.control = enabled;
     showPermissions();
@@ -375,25 +415,148 @@ export function setupConnect(ctx) {
       permissions.textContent =
         "Не удалось изменить права гостей. Повторите попытку.";
   };
+  const copyInvite = button("Копировать", async () => {
+    if (!url.value) return;
+    const ok = await ctx.pairTools().copy(url);
+    copyInvite.textContent = ok ? "Скопировано" : "Выделено · Ctrl+C";
+  });
+  const reply = input("Вставьте ответ гостя ANS1…");
+  reply.id = "pairAnswer";
+  reply.maxLength = 65536;
+  reply.spellcheck = false;
+  reply.autocomplete = "off";
+  const accept = button(
+    "Подключить гостя",
+    async () => {
+      const link = direct;
+      if (!link || accept.disabled) return;
+      accept.disabled = true;
+      err.textContent = "";
+      try {
+        await link.accept(reply.value);
+      } catch (e) {
+        if (direct === link) {
+          err.textContent = e.message;
+          accept.disabled = false;
+        }
+      }
+    },
+    "primary",
+  );
+  accept.id = "pairAccept";
+  const response = el("div", "room-code");
+  response.append(
+    description(
+      "2. Получите ответ от друга. Вставляйте код только от того, кому доверяете.",
+    ),
+    reply,
+    line(accept),
+  );
+  const check = button("Проверить ещё раз", async () => {
+    const r = session;
+    if (!r || check.disabled) return;
+    check.disabled = true;
+    linkNote.textContent = "Проверяем страницу комнаты…";
+    const result = await api.room("checkLink").catch(() => false);
+    if (r !== session) return;
+    r.linkStatus = result || "network";
+    linkState(r);
+  });
+  check.id = "roomRecheck";
+  const override = button("Показать ссылку без проверки", () => {
+    if (session) reveal(session);
+  });
+  const backup = button("Перейти на код", async () => {
+    if (!session || session.direct || people.length || backup.disabled) return;
+    const enabled = session.control,
+      voice = session.voiceControl;
+    backup.disabled = true;
+    await end();
+    backup.disabled = false;
+    if (session || starting || !d.open) return;
+    mode(true, true);
+    control.f.checked = enabled;
+    start.click();
+    if (voice) restoreVoice = true;
+  });
+  backup.id = "roomBackup";
+  let restoreVoice = false;
+  const linkNote = description("");
+  linkNote.setAttribute("role", "status");
+  const linkActions = line(check, override, backup);
+  function reveal(r) {
+    url.hidden = copyInvite.hidden = false;
+    url.value = r.url;
+    url.setAttribute(
+      "aria-label",
+      r.direct ? "Код приглашения" : "Ссылка для подключения",
+    );
+    qr.hidden = !!r.direct;
+    if (!r.direct) qr.src = r.qr;
+    copyInvite.textContent = r.direct ? "Копировать код" : "Копировать";
+    override.hidden = true;
+  }
+  function linkState(r) {
+    const unverified = !!(
+      r.internet &&
+      !r.direct &&
+      r.linkStatus &&
+      r.linkStatus !== "ok"
+    );
+    linkActions.hidden = linkNote.hidden = !unverified;
+    backup.hidden = !!people.length;
+    check.disabled = false;
+    if (!unverified) {
+      if (r.linkStatus === "ok")
+        inviteText.textContent =
+          "Страница открывается с этого ПК. Поделитесь ссылкой или QR-кодом. Подтвердите каждую заявку. Комната закроется в " +
+          new Date(r.until).toLocaleTimeString("ru-RU", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }) +
+          ".";
+      reveal(r);
+      return;
+    }
+    qr.removeAttribute("src");
+    url.value = "";
+    qr.hidden = url.hidden = copyInvite.hidden = true;
+    override.hidden = false;
+    inviteText.textContent =
+      "Если адрес недоступен только у вас, гость может попробовать открыть его со своей стороны.";
+    linkNote.textContent =
+      {
+        dns: "Компьютер пока не находит адрес комнаты.",
+        limited: "Cloudflare временно ограничил запросы.",
+        page: "По ссылке пока не открывается эта комната.",
+      }[r.linkStatus] || "Страница комнаты пока не отвечает.";
+  }
+  function directStatus(stage) {
+    response.hidden = inviteText.hidden = url.hidden = copyInvite.hidden = true;
+    qr.hidden = true;
+    reply.value = "";
+    url.value = "";
+    err.textContent = "";
+    status.textContent = {
+      connecting: "Ответ принят · соединяем плееры…",
+      connected: "В эфире · один зритель",
+      disconnected: "Связь с гостем прервалась. Ждём восстановления…",
+    }[stage];
+    $("watchParty").textContent =
+      stage === "connected" ? "Комната · 1" : "Комната открыта";
+  }
   active.append(
     guestControl.label,
     permissions,
     guestVoice.label,
     voiceNote,
+    linkNote,
+    linkActions,
     inviteText,
     qr,
     url,
-    line(
-      button("Копировать", async () => {
-        url.select();
-        try {
-          await navigator.clipboard.writeText(url.value);
-        } catch {
-          document.execCommand("copy");
-        }
-      }),
-      button("Закрыть комнату", end),
-    ),
+    line(copyInvite, button("Закрыть комнату", end)),
+    response,
     role,
     chat,
     msg,
@@ -452,16 +615,14 @@ export function setupConnect(ctx) {
           : "Переключение доступно, когда в самом видео несколько аудиодорожек.";
       if (voiceNote.textContent !== note) voiceNote.textContent = note;
     }
-    const alive = await api
-      .room("state", {
-        ...now,
-        title: s.current ? ctx.title(s.current) : "ANIKAI",
-        episode: s.episode,
-        time: video.currentTime,
-        paused: video.paused || video.ended || video.readyState < 3,
-        speed: video.playbackRate,
-      })
-      .catch(() => false);
+    const alive = await callRoom("state", {
+      ...now,
+      title: s.current ? ctx.title(s.current) : "ANIKAI",
+      episode: s.episode,
+      time: video.currentTime,
+      paused: video.paused || video.ended || video.readyState < 3,
+      speed: video.playbackRate,
+    }).catch(() => false);
     if (!alive && run === session) show(null);
   }
   for (const event of [
@@ -487,7 +648,18 @@ export function setupConnect(ctx) {
         (r.shared ? "Общий файл" : "Синхронизация позиции")
       : "";
     if (r) {
-      if (r.internet) {
+      inviteText.hidden = false;
+      response.hidden = !r.direct;
+      accept.disabled = false;
+      if (r.direct) {
+        status.textContent = "По коду · для двоих";
+        inviteText.textContent =
+          "1. Отправьте код другу в личном сообщении. У него есть 10 минут. На Android он открывает «Вместе → Войти по коду», на компьютере — файл ANIKAI-Guest.html из релиза.";
+        if (restoreVoice) {
+          restoreVoice = false;
+          guestVoice.f.click();
+        }
+      } else if (r.internet) {
         status.textContent = r.live
           ? "Трансляция · через интернет"
           : "Свои копии · через интернет";
@@ -510,11 +682,14 @@ export function setupConnect(ctx) {
       } else
         inviteText.textContent =
           "Ссылка и QR-код работают в одной локальной сети.";
-      url.value = r.url;
-      qr.src = r.qr;
+      linkState(r);
       broadcast();
       timer = setInterval(broadcast, 600);
     } else {
+      restoreVoice = false;
+      direct?.close();
+      direct = null;
+      reply.value = "";
       cast?.close();
       cast = null;
       owner = null;
@@ -529,7 +704,7 @@ export function setupConnect(ctx) {
       control.f.checked = false;
     }
   }
-  api?.onRoom?.((m) => {
+  function receive(m) {
     if (m.cmd === "ended") {
       show(null);
       if (m.reason) {
@@ -596,6 +771,9 @@ export function setupConnect(ctx) {
         0,
         video.currentTime + (m.cmd === "forward" ? 10 : -10),
       );
+  }
+  api?.onRoom?.((m) => {
+    if (!direct) receive(m);
   });
   const pass = input("Пароль от 12 символов", "password"),
     chosen = el("p", "sub"),

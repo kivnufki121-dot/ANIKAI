@@ -3394,3 +3394,9 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
 
 #trackShortcuts:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 #trackShortcuts button[aria-pressed=true] {background:#baa6ff;color:#181229;border-color:#baa6ff}
+#connect .room-modes{grid-template-columns:1.35fr 1fr 1fr}
+#connect .room-code{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)}
+#connect .room-code p{margin:0 0 8px}
+#connect .room-code input,#connect input[readonly]{width:100%;font-variant-numeric:tabular-nums}
+#connect .room-code button{min-height:42px}
+#connect [hidden]{display:none!important}

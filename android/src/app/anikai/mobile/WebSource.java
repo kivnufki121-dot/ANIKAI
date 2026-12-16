@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 // Both home and guest HTML are bundled. Never run remote HTML or scripts in this WebView.
 final class WebSource {
     static final String HOME = "https://appassets.androidplatform.net/";
+    static final String DIRECT = "https://direct.anikai.invalid/";
     private static final Pattern INVITE = Pattern.compile(
         "https://[a-z0-9][a-z0-9-]{2,62}\\.trycloudflare\\.com/#[A-Za-z0-9_-]{32}");
     static boolean validInvite(String link) {
@@ -30,12 +31,13 @@ final class WebSource {
 
     private final AssetManager files;
     private final String origin;
-    private final boolean room;
+    private final boolean room, direct;
 
     WebSource(AssetManager assets, String link) {
         files = assets;
-        room = validInvite(link);
-        origin = room ? link.substring(0, link.indexOf('#')) : HOME;
+        direct = DIRECT.equals(link);
+        room = direct || validInvite(link);
+        origin = direct ? DIRECT : room ? link.substring(0, link.indexOf('#')) : HOME;
     }
 
     private WebResourceResponse reply(int status, String mime, InputStream stream) {
@@ -61,7 +63,7 @@ final class WebSource {
         if (!room && "GET".equals(request.getMethod()) && !request.isForMainFrame()
                 && full.matches("https://aniliberty\\.top/storage/[\\w/.-]+\\.(?:jpg|jpeg|png|webp|avif)")) return null;
         if (!full.startsWith(origin)) return error(403);
-        if (room && !request.isForMainFrame() && full.equals(origin+"room") && "POST".equals(request.getMethod())) {
+        if (room && !direct && !request.isForMainFrame() && full.equals(origin+"room") && "POST".equals(request.getMethod())) {
             return null; // Only the guest protocol goes to the HTTPS host.
         }
         if (!"GET".equals(request.getMethod())) return error(403);
@@ -70,8 +72,9 @@ final class WebSource {
         name = name.substring(1);
         try {
             if (room) {
-                if (name.isEmpty()) name = "guest.html";
-                if (!name.matches("guest\\.(html|js|css)|playback\\.js|icon\\.svg")) return error(404);
+                if (name.isEmpty()) name = direct ? "direct.html" : "guest.html";
+                if (!name.matches("guest\\.css|playback\\.js|icon\\.svg") &&
+                    !name.matches((direct ? "direct" : "guest")+"\\.(html|js)")) return error(404);
                 name = "guest/" + name;
             } else {
                 if (name.isEmpty()) name = "index.html";
@@ -105,7 +108,7 @@ final class WebSource {
 
         HttpURLConnection conn=(HttpURLConnection)new URL(base+path).openConnection();
         conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","ANIKAI Android/8.3.0");
+        conn.setRequestProperty("User-Agent","ANIKAI Android/8.4.0");
         conn.setRequestProperty("Accept","application/json");
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(12000);

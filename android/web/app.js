@@ -173,6 +173,7 @@ window.invitation = (link) => {
   $("link").value = link;
   $("roomError").textContent = "";
 };
+$("pairJoin").onclick = () => native("direct");
 $("invite").onsubmit = (e) => {
   e.preventDefault();
   const link = $("link").value.trim();

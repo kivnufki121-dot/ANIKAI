@@ -69,9 +69,25 @@ export function liveHost(video, call, status, config) {
   video.addEventListener("loadeddata", refresh);
   video.addEventListener("playing", refresh);
   video.addEventListener("emptied", detach);
-  async function connect(id) {
-    if (closed) return;
-    disconnect(id);
+  function attach(pc) {
+    for (const kind of ["video", "audio"]) {
+      const track = stream?.getTracks().find((t) => t.kind === kind);
+      const init = { direction: "sendonly" };
+      if (kind === "video")
+        init.sendEncodings = [
+          {
+            maxBitrate: 2400000,
+            maxFramerate: 30,
+            scaleResolutionDownBy: Math.max(
+              1,
+              (video.videoHeight || 720) / 720,
+            ),
+          },
+        ];
+      pc.addTransceiver(track || kind, init);
+    }
+  }
+  function connection() {
     const servers = [
       {
         urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"],
@@ -82,6 +98,12 @@ export function liveHost(video, call, status, config) {
       iceServers: servers,
       bundlePolicy: "max-bundle",
     });
+    return pc;
+  }
+  async function connect(id) {
+    if (closed) return;
+    disconnect(id);
+    const pc = connection();
     const rev = ++serial,
       p = { pc, rev, remote: [] };
     links.set(id, p);
@@ -110,22 +132,7 @@ export function liveHost(video, call, status, config) {
       );
     };
     try {
-      for (const kind of ["video", "audio"]) {
-        const track = stream?.getTracks().find((t) => t.kind === kind);
-        const init = { direction: "sendonly" };
-        if (kind === "video")
-          init.sendEncodings = [
-            {
-              maxBitrate: 2400000,
-              maxFramerate: 30,
-              scaleResolutionDownBy: Math.max(
-                1,
-                (video.videoHeight || 720) / 720,
-              ),
-            },
-          ];
-        pc.addTransceiver(track || kind, init);
-      }
+      attach(pc);
       await pc.setLocalDescription(await pc.createOffer());
       if (!valid()) return;
       if (
@@ -167,6 +174,13 @@ export function liveHost(video, call, status, config) {
     prepare() {
       capture();
       watched = true;
+    },
+    direct() {
+      if (closed || links.size) throw Error("Закройте предыдущую комнату.");
+      const pc = connection();
+      links.set("direct", { pc });
+      attach(pc);
+      return pc;
     },
     update(people) {
       const ids = new Set(people.filter((p) => p.approved).map((p) => p.id));

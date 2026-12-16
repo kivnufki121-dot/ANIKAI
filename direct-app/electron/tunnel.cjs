@@ -40,6 +40,54 @@ async function waitForName(
     }
   }
 }
+// This request deliberately carries no room token, viewer key or media URL.
+// A separate, public random marker distinguishes this exact listener from
+// Cloudflare error pages and captive portals returning HTTP 200.
+async function checkLink(
+  origin,
+  marker,
+  signal,
+  request = fetch,
+  interval = 900,
+) {
+  const { setTimeout: delay } = require("node:timers/promises");
+  const deadline = AbortSignal.timeout(10500);
+  let reason = "network";
+  for (let n = 0; n < 4; ++n) {
+    signal.throwIfAborted();
+    if (deadline.aborted) break;
+    const timeout = AbortSignal.any([
+      signal,
+      deadline,
+      AbortSignal.timeout(3300),
+    ]);
+    try {
+      const r = await request(origin + "/", {
+        signal: timeout,
+        redirect: "error",
+        cache: "no-store",
+        credentials: "omit",
+      });
+      const matched =
+        r.status === 200 && r.headers.get("x-anikai-room") === marker;
+      await r.body?.cancel();
+      if (matched) return "ok";
+      if (r.status === 429) return "limited";
+      reason = "page";
+    } catch (error) {
+      signal.throwIfAborted();
+      reason = ["ENOTFOUND", "EAI_AGAIN"].includes(error.cause?.code)
+        ? "dns"
+        : "network";
+    }
+    if (n < 3)
+      await delay(interval, undefined, {
+        signal: AbortSignal.any([signal, deadline]),
+      }).catch(() => {});
+  }
+  signal.throwIfAborted();
+  return reason;
+}
 async function verify(file) {
   const h = createHash("sha256");
   for await (const buf of fs.createReadStream(file)) h.update(buf);
@@ -166,6 +214,7 @@ async function openTunnel(port, signal, disconnect) {
 }
 module.exports = {
   openTunnel,
+  checkLink,
   readOrigin,
   waitForName,
   version,

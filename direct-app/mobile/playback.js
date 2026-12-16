@@ -264,10 +264,11 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     refresh();
     follow();
   }
-  document.addEventListener("visibilitychange", () => {
+  function visibility() {
     if (document.hidden) suspend();
     else resume();
-  });
+  }
+  document.addEventListener("visibilitychange", visibility);
   return {
     follow,
     refresh,
@@ -281,6 +282,10 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
       view = null;
       finish();
       clearInterval(clockTimer);
+      document.removeEventListener("visibilitychange", visibility);
+      video.removeEventListener("pause", nativeChange);
+      video.removeEventListener("play", nativeChange);
+      video.removeEventListener("loadedmetadata", follow);
       tracks?.replaceChildren();
     },
     stopped,

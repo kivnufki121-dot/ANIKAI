@@ -159,7 +159,7 @@ public final class MainActivity extends Activity {
         immersive(false);
     }
     private void join(String link) {
-        if (!WebSource.validInvite(link)) { toast("Проверьте ссылку из ANIKAI."); return; }
+        if (!WebSource.DIRECT.equals(link) && !WebSource.validInvite(link)) { toast("Проверьте ссылку из ANIKAI."); return; }
         home.setVisibility(View.GONE);
         guest=makePage(link);
         root.addView(guest);
@@ -178,7 +178,12 @@ public final class MainActivity extends Activity {
     }
     private void action(Uri u) {
         String op=u.getHost();
-        if("join".equals(op)) { join(u.getQueryParameter("link"));return; }
+        if("direct".equals(op)) { join(WebSource.DIRECT);return; }
+        if("join".equals(op)) {
+            String link=u.getQueryParameter("link");
+            if(WebSource.validInvite(link))join(link);else toast("Проверьте ссылку из ANIKAI.");
+            return;
+        }
         if("exit".equals(op)) { finish();return; }
         if("voice".equals(op)) {
             String site=u.getQueryParameter("site"), path=u.getQueryParameter("path");

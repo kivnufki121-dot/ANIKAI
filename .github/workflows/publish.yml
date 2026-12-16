@@ -63,6 +63,7 @@ jobs:
           $r | ConvertTo-Json
           if (!$r.ok -or !$r.ui -or !$r.storage -or !$r.decoded -or !$r.localHlsDecoded -or !$r.dashDecoded) { throw 'Electron test failed' }
           if ((Get-Content "$dir/app/package.json" -Raw | ConvertFrom-Json).version -ne $v) { throw 'Version mismatch' }
+          node scripts/build-guest.cjs .
           if (Test-Path mobile) { Compress-Archive -Path mobile/* -DestinationPath ANIKAI-Mobile.zip }
       - name: Publish tested build
         shell: bash
@@ -73,7 +74,7 @@ jobs:
           exe="ANIKAI-$VER-Offline-Setup-x64.exe"
           flags=()
           [[ "$VER" != *-* ]] || flags+=(--prerelease)
-          assets=("$exe" Windows-smoke.json)
+          assets=("$exe" Windows-smoke.json ANIKAI-Guest.html)
           if [[ -f ANIKAI-Mobile.zip ]]; then assets+=(ANIKAI-Mobile.zip); fi
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           gh release create "v$VER" "${assets[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file docs/current-release.md "${flags[@]}"

@@ -351,3 +351,21 @@ video {
 #roomTracks button:disabled[aria-pressed="false"] {
   color: #bfc0d2;
 }
+#pairInput,
+#answer {
+  font-family: ui-monospace, monospace;
+  font-size: 16px;
+}
+#answerBox {
+  display: grid;
+  gap: 12px;
+}
+#answerBox,
+#joinForm:has(#pairInput) {
+  margin-top: 18px;
+}
+#directStatus {
+  font-size: 15px;
+  color: #d4cbff;
+  overflow-wrap: anywhere;
+}
