@@ -2,4 +2,4 @@ name: Check guest playback from another computer
 description: Keep the synthetic Windows session running while the other job opens its invitation
 runs:
   using: node24
-  main: host.mjs
+  main: dispatch.mjs

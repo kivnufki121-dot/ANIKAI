@@ -2,6 +2,10 @@ name: Check internet room on two computers
 on:
   workflow_dispatch:
     inputs:
+      direct:
+        type: boolean
+        description: Test the direct offer and response without a public URL
+        default: false
       android:
         description: Optional signed Android commit to test instead of Chrome
         type: string
@@ -11,8 +15,44 @@ permissions:
   contents: read
   actions: read
 jobs:
+  pair:
+    if: inputs.direct
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            role: host
+          - os: ubuntu-24.04
+            role: guest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build the release UI and direct guest
+        shell: bash
+        run: |
+          set -eu
+          npm ci --no-fund --no-audit --ignore-scripts
+          npm ci --prefix .github/actions/remote-host --no-fund --no-audit --ignore-scripts
+          npm run build
+          node scripts/build-guest.cjs dist
+          python -m pip install --quiet playwright==1.56.0
+      - name: Play a synthetic clip between two independent computers
+        uses: ./.github/actions/remote-host
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANIKAI_PAIR_ROLE: ${{ matrix.role }}
   viewer:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.direct
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -63,7 +103,7 @@ jobs:
         if: always() && inputs.android != ''
         run: "$ANDROID_HOME/platform-tools/adb emu kill || true"
   host:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.direct
     runs-on: windows-2025
     timeout-minutes: 14
     steps:

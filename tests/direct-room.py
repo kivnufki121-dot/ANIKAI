@@ -142,7 +142,50 @@ def loopback(browser,mode):
     host.close()
     guest.close()
 
-if __name__=="__main__":
+def remote(role, folder):
+    # Only the local action can read the descriptions. Never print codes or browser logs.
+    phase="launch"
+    def outgoing(code):
+        (folder/"pending").write_text(code,encoding="ascii")
+        (folder/"pending").rename(folder/"outgoing")
+    try:
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(channel="chrome",headless=True)
+            if role=="host":
+                phase="offer"
+                host,code=make_host(browser,True)
+                outgoing(code)
+                print("PASS host generated invite",len(code),flush=True)
+                phase="exchange"
+                for _ in range(300):
+                    if (folder/"incoming").exists():break
+                    host.wait_for_timeout(500)
+                phase="direct connection"
+                accept(host,(folder/"incoming").read_text(encoding="ascii"))
+                print("PASS two computers connected",flush=True)
+                phase="controls"
+                enable_controls(host)
+                check_host(host)
+            else:
+                phase="guest response"
+                guest=make_guest(browser,"file",True)
+                code=answer(guest,(folder/"incoming").read_text(encoding="ascii"))
+                outgoing(code)
+                print("PASS standalone HTML generated answer",len(code),flush=True)
+                phase="media and chat"
+                check_guest(guest)
+                phase="pause"
+                check_pause(guest)
+                guest.locator("#session").wait_for(state="hidden")
+                print("PASS remote pause, play, host shutdown",flush=True)
+            browser.close()
+    except Exception as e:
+        print("FAIL",phase,type(e).__name__,flush=True)
+        sys.exit(1)
+
+if __name__=="__main__" and len(sys.argv)==3:
+    remote(sys.argv[1],Path(sys.argv[2]))
+elif __name__=="__main__":
     subprocess.run(["node","scripts/build-guest.cjs","dist"],cwd=root,check=True)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--disable-features=WebRtcHideLocalIpsWithMdns"])
