@@ -81,6 +81,10 @@ export function catalog() {
     "",
   ].join("\n");
 }
+export function matchesCatalog(markdown) {
+  // Git can check out generated Markdown as CRLF on Windows.
+  return markdown.replaceAll("\r\n", "\n") === catalog();
+}
 export function validPage({ site, year }, html) {
   const foundYear = html.match(/\/year\/(\d{4})\//)?.[1];
   if (foundYear !== String(year)) return false;
@@ -182,7 +186,7 @@ if (
 ) {
   const text = catalog();
   if (process.argv.includes("--write")) await writeFile(catalogFile, text);
-  if ((await readFile(catalogFile, "utf8")) !== text)
+  if (!matchesCatalog(await readFile(catalogFile, "utf8")))
     throw Error(
       "Обновите список командой node scripts/check-voices.mjs --write",
     );

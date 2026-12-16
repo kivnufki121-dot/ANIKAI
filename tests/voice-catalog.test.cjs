@@ -4,11 +4,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const check = import("../scripts/check-voices.mjs");
 test("documented studio links are generated from the same season table as the actual player", async () => {
-  const { catalog } = await check;
-  assert.equal(
-    fs.readFileSync(path.join(__dirname, "../docs/voice-catalog.md"), "utf8"),
-    catalog(),
+  const { catalog, matchesCatalog } = await check;
+  const markdown = fs.readFileSync(
+    path.join(__dirname, "../docs/voice-catalog.md"),
+    "utf8",
   );
+  assert.ok(matchesCatalog(markdown));
+  assert.ok(matchesCatalog(catalog().replaceAll("\n", "\r\n")));
+  assert.ok(!matchesCatalog(markdown.replace("AniStar", "Other")));
 });
 test("studio availability checks fail on placeholder pages or a different season year", async () => {
   const { validPage } = await check;
