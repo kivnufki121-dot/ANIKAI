@@ -17,7 +17,7 @@ let joined = false,
   live = false,
   retries = 0;
 const player = (window.roomPlayer = window.createRoomPlayer(video, {
-  send: (cmd) => action({ cmd }),
+  send: (cmd, extra) => action({ cmd, ...extra }),
   play,
   available: () =>
     joined &&
@@ -68,6 +68,7 @@ function leave(
   if (local) URL.revokeObjectURL(local);
   local = null;
   invite = key = "";
+  player.dispose();
   $("session").hidden = true;
   $("lobby").hidden = false;
   $("messages").replaceChildren();
@@ -225,9 +226,10 @@ $("file").onchange = () => {
   $("file").value = "";
   $("retry").hidden = !live;
   $("retry").textContent = "Вернуться в эфир";
+  player.refresh();
   player.follow();
 };
-function display(data, checkpoint) {
+function display(data, checkpoint, rtt) {
   const messages = JSON.stringify(data.chat);
   if (lastChat !== messages) {
     lastChat = messages;
@@ -249,7 +251,7 @@ function display(data, checkpoint) {
   $("episode").textContent =
     "СЕРИЯ " + (view.episode || 1) + "   •   " + clock(view.time || 0);
   $("title").textContent = view.title || "Кинозал";
-  player.update(view, data.control, checkpoint);
+  player.update(view, data.control, checkpoint, rtt);
   const paused = view.paused ? "В комнате пауза." : "В комнате идёт просмотр.";
   if (local || !live) {
     $("state").textContent = "В комнате";
@@ -271,7 +273,8 @@ async function poll() {
   if (done || !key) return;
   let delay = 850;
   try {
-    const checkpoint = player.checkpoint();
+    const checkpoint = player.checkpoint(),
+      started = performance.now();
     const r = await request({ cmd: "poll", rev, offset });
     if (done) return;
     errors = 0;
@@ -285,7 +288,7 @@ async function poll() {
       joined = true;
       $("lobby").hidden = true;
       $("session").hidden = false;
-      display(r, checkpoint);
+      display(r, checkpoint, performance.now() - started);
       if (r.live && !local) await syncPeer(r.signal);
     }
   } catch (e) {
@@ -302,6 +305,7 @@ async function poll() {
       );
     if (errors >= 2) {
       online = false;
+      player.offline();
       video.pause();
       $("state").textContent = "Восстанавливаем связь…";
     }

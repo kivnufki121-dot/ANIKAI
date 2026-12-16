@@ -1,3 +1,5 @@
+import { voiceStudio } from "./voices.mjs";
+
 export function setupConnect(ctx) {
   const { $, api, state, el, button, video } = ctx;
   const { content, d } = ctx.dialog("connect", "Устройства и облако");
@@ -36,6 +38,8 @@ export function setupConnect(ctx) {
   const controlLabel = "Гости могут ставить на паузу и перематывать",
     control = checkbox(controlLabel),
     guestControl = checkbox(controlLabel),
+    guestVoice = checkbox("Гости могут менять озвучку для всех"),
+    voiceNote = description(""),
     permissions = description(""),
     share = checkbox("Передавать текущий локальный видеофайл");
   let remote = false,
@@ -334,11 +338,28 @@ export function setupConnect(ctx) {
       send();
     }
   };
+  guestVoice.f.id = "guestVoice";
+  guestVoice.f.onchange = async () => {
+    const run = session,
+      enabled = guestVoice.f.checked;
+    if (!run?.internet || !run.live) return;
+    guestVoice.f.disabled = true;
+    const ok = await api.room("voiceControl", enabled).catch(() => false);
+    if (run !== session) return;
+    if (ok) run.voiceControl = enabled;
+    guestVoice.f.checked = !!run.voiceControl;
+    guestVoice.f.disabled = false;
+    if (!ok) err.textContent = "Не удалось изменить доступ к озвучке.";
+    broadcast();
+  };
   guestControl.f.id = "guestControl";
   permissions.setAttribute("role", "status");
   function showPermissions() {
     guestControl.f.disabled = false;
     guestControl.f.checked = !!session?.control;
+    guestVoice.label.hidden = voiceNote.hidden = !session?.live;
+    guestVoice.f.checked = !!session?.voiceControl;
+    guestVoice.f.disabled = false;
     permissions.textContent = session?.control
       ? "Пауза и продолжение на плеере гостя действуют для всех."
       : "Гости могут поставить видео на паузу только у себя.";
@@ -359,6 +380,8 @@ export function setupConnect(ctx) {
   active.append(
     guestControl.label,
     permissions,
+    guestVoice.label,
+    voiceNote,
     inviteText,
     qr,
     url,
@@ -380,6 +403,39 @@ export function setupConnect(ctx) {
   );
   room.append(el("h3", "", "Смотреть вместе"), status, err, setup, active);
   active.hidden = true;
+  let media = Date.now(),
+    lastSource,
+    signature = "";
+  // Reject a queued seek or track switch after the source/episode changes.
+  function snapshot(s) {
+    const audio = $("audio");
+    const options =
+      session?.live &&
+      !audio.disabled &&
+      audio.options.length >= 2 &&
+      audio.options.length <= 32
+        ? [...audio.options]
+        : [];
+    const key = JSON.stringify([
+      s.current?.id,
+      s.episode,
+      options.map((o) => o.textContent),
+    ]);
+    if (lastSource !== s.selectedSource || signature !== key) {
+      lastSource = s.selectedSource;
+      signature = key;
+      media++;
+    }
+    const duration =
+      Number.isFinite(video.duration) && video.readyState >= 1
+        ? video.duration
+        : 0;
+    const tracks = options.map((o) => voiceStudio(o.textContent));
+    return { media, duration, tracks, track: audio.selectedIndex };
+  }
+  video.addEventListener("emptied", () => {
+    media++;
+  });
   async function broadcast() {
     if (!session) return;
     const run = session;
@@ -388,8 +444,19 @@ export function setupConnect(ctx) {
       await end();
       return;
     }
+    const now = snapshot(s);
+    if (session.live) {
+      const note =
+        now.tracks.length > 1
+          ? "Дорожек в плеере — " +
+            now.tracks.length +
+            ". Выбор гостя не меняет ваши предпочтения."
+          : "Переключение доступно, когда в самом видео несколько аудиодорожек.";
+      if (voiceNote.textContent !== note) voiceNote.textContent = note;
+    }
     const alive = await api
       .room("state", {
+        ...now,
         title: s.current ? ctx.title(s.current) : "ANIKAI",
         episode: s.episode,
         time: video.currentTime,
@@ -399,7 +466,14 @@ export function setupConnect(ctx) {
       .catch(() => false);
     if (!alive && run === session) show(null);
   }
-  for (const event of ["pause", "playing", "seeked"])
+  for (const event of [
+    "pause",
+    "playing",
+    "seeked",
+    "ratechange",
+    "durationchange",
+    "waiting",
+  ])
     video.addEventListener(event, broadcast);
   function show(r) {
     session = r;
@@ -486,6 +560,35 @@ export function setupConnect(ctx) {
         $("watchParty").textContent = "Комната · " + ++unread;
         ctx.notice(chat.lastChild.textContent);
       }
+    }
+    if (m.cmd === "voice" || m.cmd === "seek") {
+      const now = snapshot(state());
+      if (m.media !== now.media) return;
+      if (
+        m.cmd === "voice" &&
+        session.live &&
+        session.voiceControl &&
+        Number.isInteger(m.track) &&
+        m.track >= 0 &&
+        m.track < now.tracks.length
+      ) {
+        ctx.roomTrack(m.track);
+        ctx.notice(
+          "Гость выбрал озвучку · " +
+            (now.tracks[m.track] || "Дорожка " + (m.track + 1)),
+        );
+        broadcast();
+      }
+      if (
+        m.cmd === "seek" &&
+        session.control &&
+        now.duration > 0 &&
+        Number.isFinite(m.time) &&
+        m.time >= 0 &&
+        m.time <= now.duration
+      )
+        video.currentTime = m.time;
+      return;
     }
     if (!session.control) return;
     if (m.cmd === "pause") video.pause();

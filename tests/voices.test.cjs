@@ -58,3 +58,36 @@ test("only fixed origins and numeric release pages may open externally", () => {
     assert.throws(() => voiceURL("AniDub", bad));
   assert.throws(() => voiceURL("unknown", "1-watch.html"));
 });
+
+test("additional studio aliases are recognized in local filenames and shared without filenames", async () => {
+  const { voiceStudio } = await voices;
+  const { roomMedia } = require("../electron/room-media.cjs");
+  const names = [
+    "AniLibria",
+    "AniMedia",
+    "AniFilm",
+    "SHIZA Project",
+    "Dream Cast",
+    "Reanimedia",
+    "Flarrow Films",
+    "Crunchyroll",
+  ];
+  const aliases = [
+    "АниЛибрия",
+    "Ani.Media",
+    "Ани-Фильм",
+    "Shiza_Project",
+    "DreamCast",
+    "Реанимедиа",
+    "Flarrow-Films",
+    "Crunchyroll",
+  ];
+  const tracks = aliases.map((x) => voiceStudio("Serie 04 [" + x + "].mkv"));
+  assert.deepEqual(tracks, names);
+  assert.deepEqual(
+    roomMedia({ media: 102, tracks, track: 2 }, true).tracks,
+    names,
+  );
+  assert.equal(voiceStudio("AniFilm + DreamCast"), "");
+  assert.equal(voiceStudio("AniFilmography"), "");
+});

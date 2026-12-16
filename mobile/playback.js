@@ -14,9 +14,110 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     error = "",
     queue = Promise.resolve(),
     nextSend = 0;
+  const timeline = document.getElementById("roomTimeline"),
+    seek = document.getElementById("roomSeek"),
+    audio = document.getElementById("roomAudio"),
+    tracks = document.getElementById("roomTracks");
+  let sampled = 0,
+    drag = null,
+    trackKey = "",
+    disconnected = false;
+  function clock(t) {
+    t = Math.max(0, Math.floor(t));
+    const pad = (n) => String(n).padStart(2, "0");
+    return (
+      (t >= 3600
+        ? Math.floor(t / 3600) + ":" + pad(Math.floor(t / 60) % 60)
+        : Math.floor(t / 60)) +
+      ":" +
+      pad(t % 60)
+    );
+  }
+  function position() {
+    // Limit extrapolation if the host stalls or a poll is late.
+    const delta =
+      view.paused || disconnected
+        ? 0
+        : Math.min(2.5, (performance.now() - sampled) / 1000);
+    return Math.min(
+      view.duration || Infinity,
+      (view.time || 0) + delta * (view.speed || 1),
+    );
+  }
+  function drawTime() {
+    if (!view || timeline.hidden) return;
+    const t = drag === null ? position() : Number(seek.value);
+    if (drag === null) seek.value = String(Math.floor(t));
+    const label = clock(t);
+    document.getElementById("roomPosition").textContent = label;
+    document.getElementById("roomDuration").textContent = clock(view.duration);
+    document.getElementById("roomClock").textContent =
+      drag !== null
+        ? "Перемотать всем"
+        : (view.paused ? "Пауза" : "У ведущего") +
+          (view.speed && view.speed !== 1 ? " · " + view.speed + "×" : "");
+    seek.setAttribute("aria-valuetext", label + " из " + clock(view.duration));
+  }
+  const clockTimer = setInterval(drawTime, 400);
+  function canVoice() {
+    return !!view?.voiceControl && !copy() && !disconnected && !suspended;
+  }
+  function refresh() {
+    if (!view) return;
+    timeline.hidden = !(view.media && view.duration >= 1);
+    seek.disabled = timeline.hidden || !allowed || suspended || disconnected;
+    if (seek.disabled || drag !== view.media) drag = null;
+    if (!timeline.hidden) seek.max = String(Math.floor(view.duration));
+    drawTime();
+    if (!audio) return;
+    audio.hidden = copy() || !(view.tracks?.length > 1);
+    if (audio.hidden) return;
+    const key = JSON.stringify([view.media, view.tracks]);
+    if (key !== trackKey) {
+      trackKey = key;
+      const media = view.media;
+      tracks.replaceChildren(
+        ...view.tracks.map((label, track) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent =
+            label +
+            (view.tracks.indexOf(label) !== view.tracks.lastIndexOf(label)
+              ? " · " + (track + 1)
+              : "");
+          b.onclick = () => command("voice", { media, track });
+          return b;
+        }),
+      );
+    }
+    const change = canVoice();
+    document.getElementById("roomAudioScope").textContent = change
+      ? "Для всех"
+      : "Выбирает ведущий";
+    [...tracks.children].forEach((b, i) => {
+      b.disabled = !change;
+      b.setAttribute("aria-pressed", String(i === view.track));
+    });
+  }
+  seek.oninput = () => {
+    if (!view || seek.disabled) return;
+    drag = view.media;
+    drawTime();
+  };
+  seek.onchange = () => {
+    if (drag !== null && !seek.disabled)
+      command("seek", { time: Number(seek.value), media: drag });
+    drag = null;
+    drawTime();
+  };
+  seek.onpointercancel = seek.onblur = () => {
+    drag = null;
+    drawTime();
+  };
   const stopped = () =>
     suspended || privatePause || (pending?.paused ?? !!view?.paused);
   function render() {
+    refresh();
     controls.hidden = !allowed;
     personal.hidden = allowed || !available();
     personal.disabled = !privatePause && !!view?.paused;
@@ -43,8 +144,9 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
       !pending &&
       video.readyState >= 1
     ) {
-      if (Math.abs(video.currentTime - view.time) > (view.paused ? 0.1 : 0.85))
-        video.currentTime = view.time;
+      const target = position();
+      if (Math.abs(video.currentTime - target) > (view.paused ? 0.1 : 0.65))
+        video.currentTime = target;
       video.playbackRate = view.speed || 1;
     }
     if (stopped()) {
@@ -56,8 +158,14 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     pending = null;
     error = message;
   }
-  function command(cmd) {
-    if (!allowed || !view || suspended) return;
+  function command(cmd, extra) {
+    const valid = () =>
+      view &&
+      !suspended &&
+      !disconnected &&
+      (!extra || extra.media === view.media) &&
+      (cmd === "voice" ? canVoice() : allowed);
+    if (!valid()) return;
     const toggle = cmd === "play" || cmd === "pause";
     const intent = { paused: cmd === "pause", accepted: false };
     if (toggle) {
@@ -71,8 +179,14 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     queue = queue.then(async () => {
       const ms = nextSend - Date.now();
       if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
-      if (!allowed || suspended || (toggle && pending !== intent)) return;
-      const ok = await send(cmd);
+      if (!valid() || (toggle && pending !== intent)) return;
+      const ok = await send(cmd, extra);
+      if (extra && valid()) {
+        error = ok
+          ? ""
+          : "Команда не принята. Проверьте права и попробуйте ещё раз.";
+        render();
+      }
       nextSend = Date.now() + 200;
       if (!toggle || pending !== intent) return;
       if (ok) {
@@ -118,6 +232,7 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     b.onclick = () => command(b.dataset.cmd);
   function suspend() {
     suspended = true;
+    refresh();
     if (pending) {
       finish();
       render();
@@ -126,6 +241,7 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
   }
   function resume() {
     suspended = false;
+    refresh();
     follow();
   }
   document.addEventListener("visibilitychange", () => {
@@ -134,12 +250,31 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
   });
   return {
     follow,
+    refresh,
+    offline() {
+      disconnected = true;
+      finish("Ждём восстановления связи…");
+      render();
+    },
+    dispose() {
+      disconnected = true;
+      view = null;
+      finish();
+      clearInterval(clockTimer);
+      tracks?.replaceChildren();
+    },
     stopped,
     suspend,
     resume,
     // Only polls started after the server accepted the command may confirm it.
     checkpoint: () => (pending?.accepted ? pending : null),
-    update(snapshot, control, checkpoint) {
+    update(snapshot, control, checkpoint, rtt = 0) {
+      if (disconnected || (view && view.media !== snapshot.media)) finish();
+      disconnected = false;
+      sampled =
+        performance.now() -
+        Math.min(1500, Math.max(0, snapshot.age || 0)) -
+        Math.min(400, Math.max(0, rtt / 2));
       view = snapshot;
       if (allowed !== !!control) {
         allowed = !!control;

@@ -23,6 +23,8 @@ title = {
         for n in range(1, 4)
     ],
 }
+for episode in (title["episodes"][0], title["episodes"][2]):
+    episode["hls_1080"] = "https://cdn.libria.fun/test-high.m3u8"
 alternate = {
     **title,
     "id": 10318,
@@ -105,6 +107,13 @@ with sync_playwright() as pw:
     assert p.get_by_text("evil.invalid").count() == 0
     assert p.locator("#dubEdition option").count() == 1
     assert p.locator("#dubEdition").is_disabled()
+    p.locator("#quality").select_option("1080")
+    assert p.evaluate("localStorage.getItem('video-height')") == "1080"
+    p.locator("#episode").select_option("2")
+    assert p.locator("#quality").input_value() == "720"
+    p.locator("#episode").select_option("3")
+    assert p.locator("#quality").input_value() == "1080"
+    print("PASS Android quality preference survives a lower-resolution episode")
     p.locator("#episode").select_option("2")
     assert "серию 2" in p.locator("#voicePanel").inner_text()
     assert p.locator("#dubEdition option").count() == 2

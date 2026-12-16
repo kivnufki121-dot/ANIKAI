@@ -1,3 +1,4 @@
+const { roomMedia, mediaCommand, elapsed } = require("./room-media.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   http = require("node:http"),
@@ -64,14 +65,20 @@ function parseRange(raw, size) {
   }
   const start = Number(m[1]),
     requestedEnd = m[2] ? Number(m[2]) : size - 1;
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) ||
-      start >= size || start > requestedEnd) return null;
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(requestedEnd) ||
+    start >= size ||
+    start > requestedEnd
+  )
+    return null;
   return [start, Math.min(size - 1, requestedEnd)];
 }
 function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
   let server,
     active,
     timer,
+    stamp,
     play = {},
     chat = [],
     rate = new Map();
@@ -181,6 +188,7 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
           200,
           JSON.stringify({
             ...play,
+            age: elapsed(stamp, Date.now()),
             shared: !!file,
             control: active.result.control,
             chat,
@@ -200,7 +208,11 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
       const bucket = ip + (msg.cmd === "chat" ? "/chat" : "/control");
       if (Date.now() - (rate.get(bucket) || 0) < 160) return answer(429);
       rate.set(bucket, Date.now());
-      if (msg.cmd === "chat") say(msg.name, msg.text);
+      if (msg.cmd === "seek") {
+        const action = mediaCommand(msg, play, active.result.control);
+        if (!action) return answer(403);
+        send(action);
+      } else if (msg.cmd === "chat") say(msg.name, msg.text);
       else if (
         active.result.control &&
         ["play", "pause", "forward", "back"].includes(msg.cmd)
@@ -260,14 +272,17 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
         if (active) say("Ведущий", data);
         break;
       case "state":
-        if (active)
+        if (active) {
+          stamp = Date.now();
           play = {
+            ...roomMedia(data),
             title: clean(data?.title, 160),
             episode: Number(data?.episode) || 1,
             paused: !!data?.paused,
             time: Math.max(0, Number(data?.time) || 0),
             speed: Math.min(4, Math.max(0.25, Number(data?.speed) || 1)),
           };
+        }
         return !!active;
       default:
         throw Error("Неизвестная команда");

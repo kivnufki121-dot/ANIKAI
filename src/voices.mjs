@@ -147,6 +147,26 @@ export function voiceStudio(value) {
       "StudioBand",
       /(?:^|[^a-zа-яё])(?:studio[ ._-]*band|студийная[ ._-]*банда|студио[ ._-]*банд)(?![a-zа-яё])/,
     ],
+    [
+      "AniLibria",
+      /(?:^|[^a-zа-яё])(?:ani[ ._-]*libria|ани[ ._-]*либрия)(?![a-zа-яё])/,
+    ],
+    [
+      "AniMedia",
+      /(?:^|[^a-zа-яё])(?:ani[ ._-]*media|ани[ ._-]*медиа)(?![a-zа-яё])/,
+    ],
+    [
+      "AniFilm",
+      /(?:^|[^a-zа-яё])(?:ani[ ._-]*film|ани[ ._-]*фильм)(?![a-zа-яё])/,
+    ],
+    [
+      "SHIZA Project",
+      /(?:^|[^a-zа-яё])(?:shiza[ ._-]*project|шиза[ ._-]*проджект)(?![a-zа-яё])/,
+    ],
+    ["Dream Cast", /(?:^|[^a-zа-яё])dream[ ._-]*cast(?![a-zа-яё])/],
+    ["Reanimedia", /(?:^|[^a-zа-яё])(?:reanimedia|реанимедиа)(?![a-zа-яё])/],
+    ["Flarrow Films", /(?:^|[^a-zа-яё])flarrow[ ._-]*films(?![a-zа-яё])/],
+    ["Crunchyroll", /(?:^|[^a-zа-яё])(?:crunchyroll|кранчиролл)(?![a-zа-яё])/],
   ].filter(([, exp]) => exp.test(text));
   return found.length === 1 ? found[0][0] : "";
 }

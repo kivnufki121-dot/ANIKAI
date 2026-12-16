@@ -268,3 +268,86 @@ video {
     grid-template-columns: 1.5fr 1.4fr 1fr 1fr;
   }
 }
+
+#roomTimeline {
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.roomTime {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  color: #c8c7dd;
+}
+#roomPosition {
+  color: #e0d5ff;
+}
+#roomClock {
+  font-size: 12px;
+  text-align: center;
+}
+#roomSeek {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-height: 36px;
+  background: transparent;
+  accent-color: #bfa8ff;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+#roomSeek:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+#roomSeek:focus-visible {
+  outline: 2px solid #d5c6ff;
+  outline-offset: 1px;
+}
+
+#roomAudio {
+  background: #131421;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 16px;
+  margin-bottom: 18px;
+}
+#roomAudio .row {
+  font-size: 0.94rem;
+  justify-content: space-between;
+}
+#roomAudioScope {
+  color: #cfc5ff;
+  font-size: 0.8rem;
+}
+#roomTracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+#roomTracks button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.87rem;
+  flex: 1 0 auto;
+}
+#roomTracks [aria-pressed="true"] {
+  background: #c2afff;
+  border-color: #c2afff;
+  color: #17142b;
+}
+#roomTracks [aria-pressed="true"]::before {
+  content: "✓ ";
+}
+#roomTracks button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+#roomTracks button:disabled[aria-pressed="false"] {
+  color: #bfc0d2;
+}

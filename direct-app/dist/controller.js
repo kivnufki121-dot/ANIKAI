@@ -3558,6 +3558,14 @@ export function mountController() {
   extensions.push(setupDownloads(ctx));
   extensions.push(setupSystem(ctx));
   extensions.push(setupAlerts(ctx));
+  // Temporary room choices must not overwrite the host's preferred studio.
+  ctx.roomTrack = (index) => {
+    const audio = $("audio");
+    if (audio.disabled || !Number.isInteger(index) || !audio.options[index]) return;
+    audio.selectedIndex = index;
+    applyAudio();
+    showVoiceTracks();
+  };
   ctx.liveHost = liveHost;
   extensions.push(setupConnect(ctx));
   // feature extensions

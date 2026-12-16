@@ -91,6 +91,23 @@
             <video id="video" playsinline controls></video>
           </div>
           <div class="inside">
+            <div id="roomTimeline" hidden>
+              <div class="roomTime">
+                <strong id="roomPosition">0:00</strong>
+                <span id="roomClock">У ведущего</span>
+                <span id="roomDuration"></span>
+              </div>
+              <input
+                id="roomSeek"
+                type="range"
+                min="0"
+                max="1"
+                step="1"
+                value="0"
+                aria-label="Перемотать для всей комнаты"
+                disabled
+              />
+            </div>
             <div id="controls" hidden>
               <button data-cmd="pause" class="primary">Пауза для всех</button>
               <button data-cmd="play">Продолжить</button>
@@ -99,6 +116,16 @@
             </div>
             <button id="personal" hidden>Пауза у меня</button>
             <p id="rights" role="status" hidden></p>
+            <div id="roomAudio" hidden>
+              <div class="row">
+                <strong>Озвучка</strong><small id="roomAudioScope"></small>
+              </div>
+              <div
+                id="roomTracks"
+                role="group"
+                aria-label="Дорожки трансляции"
+              ></div>
+            </div>
             <div class="row">
               <strong class="kicker" id="episode"></strong
               ><small id="count"></small>

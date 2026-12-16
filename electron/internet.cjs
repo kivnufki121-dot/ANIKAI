@@ -1,3 +1,4 @@
+const { roomMedia, mediaCommand, elapsed } = require("./room-media.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   http = require("node:http");
@@ -216,13 +217,30 @@ function inviteRoom({
           live: s.live,
           control: s.control,
           chat: s.chat,
-          view: s.view,
+          view: {
+            ...s.view,
+            age: elapsed(s.stamp, now),
+            voiceControl: s.live && s.result.voiceControl,
+          },
           signal,
           count: members(s).filter((a) => a.approved).length,
           expires: s.result.until,
         });
       }
       if (!p.approved) return reply(403);
+      if (m.cmd === "seek" || m.cmd === "voice") {
+        const action = mediaCommand(
+          m,
+          s.view,
+          s.control,
+          s.live && s.result.voiceControl,
+        );
+        if (!action) return reply(403);
+        if (now - (p.lastCmd || 0) < 180) return reply(429);
+        p.lastCmd = now;
+        send(action);
+        return reply(204);
+      }
       if (m.cmd === "chat" || actions.includes(m.cmd)) {
         if (m.cmd !== "chat" && !s.control) return reply(403);
         const bucket = m.cmd === "chat" ? "lastChat" : "lastCmd";
@@ -318,6 +336,7 @@ function inviteRoom({
         live: s.live,
         control: s.control,
         shared: false,
+        voiceControl: false,
         until: clock() + expires,
       };
       s.deadline = setTimeout(() => {
@@ -341,6 +360,11 @@ function inviteRoom({
       return;
     }
     if (!s?.result) return false;
+    if (cmd === "voiceControl") {
+      if (!s.live || typeof data !== "boolean") return false;
+      s.result.voiceControl = data;
+      return true;
+    }
     if (cmd === "control") {
       if (typeof data !== "boolean") return false;
       s.result.control = s.control = data;
@@ -351,7 +375,9 @@ function inviteRoom({
       return true;
     }
     if (cmd === "state") {
+      s.stamp = clock();
       s.view = {
+        ...roomMedia(data, s.live),
         title: clean(data?.title, 160),
         time: Math.max(0, Number(data?.time) || 0),
         episode: Number(data?.episode) || 1,

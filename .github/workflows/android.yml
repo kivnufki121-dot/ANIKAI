@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Signed package commit from release/android-8.2.0
+        description: Signed package commit from release/android-8.3.0
         required: true
       publish:
         type: boolean
-        description: Attach verified APK to ANIKAI 8.2.0
+        description: Attach verified APK to ANIKAI 8.3.0
         default: false
 permissions:
   contents: read
@@ -25,7 +25,12 @@ jobs:
           ref: ${{ inputs.candidate }}
           path: candidate
           persist-credentials: false
-      - name: Verify the signed package and install it on Android 15
+      - uses: actions/checkout@v6
+        with:
+          ref: 66df91dad1e5cc2b05a4f8bf31041d926775b085
+          path: previous
+          persist-credentials: false
+      - name: Verify the signed package and upgrade 8.2 on Android 15
         run: bash android/ci-emulator.sh
       - name: Verify home and guest screens
         run: python android/device-test.py
@@ -44,8 +49,44 @@ jobs:
       - name: Stop emulator
         if: always()
         run: "$ANDROID_HOME/platform-tools/adb emu kill || true"
+  room-audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.candidate }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify WebRTC audio from desktop HLS to guest assets in the signed APK
+        env:
+          ANIKAI_ROOM_TEST: "1"
+          ANIKAI_TEST_APK: candidate/ANIKAI-8.3.0-Android.apk
+          CHROMIUM: /usr/bin/google-chrome
+          ROOM_SHOT: room.png
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          npm ci --no-fund --no-audit --ignore-scripts
+          npm run build
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright==1.56.0
+          "$RUNNER_TEMP/venv/bin/python" -u tests/voices-ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: room.png
+          name: room-audio
+          retention-days: 3
+          if-no-files-found: ignore
   publish:
-    needs: android
+    needs: [android, room-audio]
     if: inputs.publish && github.ref == 'refs/heads/main'
     permissions:
       contents: write
@@ -61,4 +102,4 @@ jobs:
         run: |
           set -eu
           sha256sum -c SHA256-Android.txt
-          gh release upload v8.2.0 ANIKAI-8.2.0-Android.apk SHA256-Android.txt
+          gh release upload v8.3.0 ANIKAI-8.3.0-Android.apk SHA256-Android.txt

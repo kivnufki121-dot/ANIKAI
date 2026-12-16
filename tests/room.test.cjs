@@ -96,3 +96,41 @@ test("Wi-Fi playback permission can change in place only via desktop IPC", async
   assert.equal(await post("play"), 403);
   assert.deepEqual(commands, [{ cmd: "pause" }]);
 });
+
+test("Wi-Fi seeking follows current permissions and media, and excludes private audio metadata", async (t) => {
+  const sent = [];
+  const r = room({
+    mobile: path.join(__dirname, "../mobile"),
+    send: (m) => sent.push(m),
+    ask: async () => ({}),
+  });
+  t.after(r.stop);
+  const { url } = await r.invoke("start", { host: "127.0.0.1" });
+  const [base, token] = url.split("#"),
+    headers = { Authorization: "Bearer " + token };
+  await r.invoke("state", {
+    media: 998,
+    duration: 60,
+    track: 0,
+    tracks: ["a", "b"],
+  });
+  const sync = await (await fetch(base + "sync", { headers })).json();
+  assert.equal(sync.duration, 60);
+  assert.equal(sync.tracks, undefined);
+  async function send(media, time) {
+    await new Promise((resolve) => setTimeout(resolve, 190));
+    return (
+      await fetch(base + "cmd", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ cmd: "seek", media, time }),
+      })
+    ).status;
+  }
+  assert.equal(await send(998, 20), 403);
+  await r.invoke("control", true);
+  assert.equal(await send(998, 61), 403);
+  assert.equal(await send(997, 30), 403);
+  assert.equal(await send(998, 15), 204);
+  assert.deepEqual(sent, [{ cmd: "seek", media: 998, time: 15 }]);
+});

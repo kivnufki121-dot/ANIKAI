@@ -9,13 +9,14 @@ import time
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
+room_test = bool(os.getenv("ANIKAI_ROOM_TEST"))
 dist = Path(__file__).resolve().parents[1] / "dist"
 errors, dialogs, requests = [], [], []
 
 
 def streams(folder):
     def generate(source, name, *codec):
-        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, "-t", "15",
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, "-t", "48" if room_test else "15",
                         *codec, "-hls_time", "2", "-hls_list_size", "0", "-f", "hls", name],
                        cwd=folder, check=True)
 
@@ -67,14 +68,24 @@ window.anikai={
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     media = Path(tmp)
     hls = bool(shutil.which("ffmpeg"))
+    if room_test and not hls:
+        raise RuntimeError("FFmpeg required for room test")
     if hls:
         streams(media)
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"))
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),
+        args=["--disable-features=WebRtcHideLocalIpsWithMdns"] if room_test else [])
     page = browser.new_page(viewport={"width": 1360, "height": 900})
     page.route("**/*", route)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
     page.set_default_timeout(12000)
+    if room_test:
+        import room_audio
+        import atexit
+        room = room_audio.Room()
+        atexit.register(room.close)
+        page.expose_function("ipc", room.invoke)
+        init += room_audio.bridge
     page.add_init_script("window.testHls=" + str(hls).lower() + ";" + init)
     page.goto("https://app.test/index.html")
     loc = page.locator
@@ -102,6 +113,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         wait_until("document.querySelector('#audio').value==='2' && document.querySelector('#video').currentTime > 0.45")
         wait_until("document.querySelector('#video').currentTime > 1")
         assert "/hls/a2.m3u8" in requests and any(s.startswith("/hls/a2") and s.endswith(".ts") for s in requests), requests[-15:]
+        if room_test:
+            room_audio.verify(browser,page,wait_until)
         if os.getenv("VOICE_SHOT"):
             page.evaluate("document.getElementById('video').pause()")
             loc("#voicePanel").evaluate("n=>n.scrollIntoView({block:'center'})")

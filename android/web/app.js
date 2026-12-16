@@ -455,7 +455,16 @@ async function details(a, verifiedRelease = null) {
         refreshQuality();
       },
     );
-    const quality = selectChoice(pane, "quality", "Качество", [], () => {});
+    let preferredHeight = "";
+    try {
+      preferredHeight = localStorage.getItem("video-height") || "";
+    } catch {}
+    const quality = selectChoice(pane, "quality", "Качество", [], () => {
+      preferredHeight = quality.value;
+      try {
+        localStorage.setItem("video-height", preferredHeight);
+      } catch {}
+    });
     const status = el("p", "Ищем доступные версии…");
     status.setAttribute("role", "status");
     function chosen() {
@@ -486,15 +495,14 @@ async function details(a, verifiedRelease = null) {
       "wide primary",
     );
     function refreshQuality() {
-      const e = item(),
-        oldQuality = quality.value;
+      const e = item();
       quality.replaceChildren(
         ...heights
           .filter((h) => validStream(e?.["hls_" + h]))
           .map((h) => new Option(h + "p", h)),
       );
-      if ([...quality.options].some((o) => o.value === oldQuality))
-        quality.value = oldQuality;
+      if ([...quality.options].some((o) => o.value === preferredHeight))
+        quality.value = preferredHeight;
       quality.disabled = !quality.options.length;
       play.disabled = quality.disabled;
       play.textContent = offset()

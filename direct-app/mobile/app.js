@@ -182,7 +182,7 @@ async function send(data) {
   }
 }
 const player = window.createRoomPlayer(video, {
-  send: (cmd) => send({ cmd }),
+  send: (cmd, extra) => send({ cmd, ...extra }),
   play: () =>
     video.play().catch((e) => {
       if (e.name === "NotAllowedError")
@@ -200,7 +200,8 @@ async function sync() {
   if (busy || !token) return;
   busy = true;
   try {
-    const checkpoint = player.checkpoint();
+    const checkpoint = player.checkpoint(),
+      started = performance.now();
     const r = await request();
     if (!token) return;
     online = true;
@@ -230,13 +231,14 @@ async function sync() {
       }
       $("messages").scrollTop = $("messages").scrollHeight;
     }
-    player.update(r, r.control, checkpoint);
+    player.update(r, r.control, checkpoint, performance.now() - started);
     if (joined)
       info.textContent = r.paused
         ? "В комнате пауза."
         : "В комнате идёт просмотр.";
   } catch {
     online = false;
+    player.offline();
     $("status").textContent = "Связь прервана";
     if (joined) video.pause();
   } finally {
@@ -257,6 +259,7 @@ $("join").onclick = () => {
 $("leave").onclick = () => {
   token = "";
   clearInterval(timer);
+  player.dispose();
   video.pause();
   location.reload();
 };

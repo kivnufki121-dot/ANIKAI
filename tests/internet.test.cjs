@@ -310,3 +310,77 @@ test("only the host can grant and revoke control in a running Internet room", as
   assert.equal((await post(a.key, "play")).status, 403);
   assert.equal(events.at(-1).cmd, "pause");
 });
+
+test("broadcast guests switch only safe audio indices with separate opt-in, revocation and media revision", async (t) => {
+  let now = 500000;
+  const { room, join, events, post } = await start(t, {}, { clock: () => now });
+  const guest = await join("Лена");
+  const source = {
+    media: 110,
+    duration: 1350.5,
+    time: 14,
+    paused: true,
+    tracks: ["AniDub", "/home/name/demo.m4a", "https://private.invalid/key"],
+    track: 0,
+  };
+  await room.invoke("state", source);
+  const voice = (track = 1, media = 110) =>
+    post(guest.key, "voice", { track, media, url: "ignore" });
+  const seek = (time, media = 110) => post(guest.key, "seek", { time, media });
+  const read = async () => (await (await post(guest.key, "poll")).json()).view;
+  assert.equal(await read(), undefined);
+  assert.equal((await voice()).status, 403);
+  await room.invoke("admit", guest);
+  now += 310;
+  const view = await read();
+  assert.equal(view.age, 310);
+  assert.deepEqual(view.tracks, ["AniDub", "Дорожка 2", "Дорожка 3"]);
+  assert.equal(view.voiceControl, false);
+  assert.equal((await voice()).status, 403);
+  assert.equal(await room.invoke("voiceControl", 1), false);
+  assert.equal(await room.invoke("voiceControl", true), true);
+  assert.equal((await read()).voiceControl, true);
+  assert.equal((await seek(12)).status, 403);
+  for (const n of ["1", -1, 3, 0.5, null])
+    assert.equal((await voice(n)).status, 403);
+  assert.equal((await voice()).status, 204);
+  assert.deepEqual(events.at(-1), { cmd: "voice", track: 1, media: 110 });
+  assert.equal((await voice(2)).status, 429);
+  now += 1000;
+  await room.invoke("voiceControl", false);
+  await room.invoke("control", true);
+  assert.equal((await voice()).status, 403);
+  for (const time of [-1, 1351, "12", null])
+    assert.equal((await seek(time)).status, 403);
+  assert.equal((await seek(252.5)).status, 204);
+  assert.deepEqual(events.at(-1), { cmd: "seek", time: 252.5, media: 110 });
+  now += 1000;
+  await room.invoke("voiceControl", true);
+  await room.invoke("state", { ...source, media: 111 });
+  assert.equal((await seek(34)).status, 403);
+  assert.equal((await voice()).status, 403);
+  assert.equal((await voice(2, 111)).status, 204);
+});
+test("rooms with private copies never expose or accept the host's track list", async (t) => {
+  const { room, join, post } = await start(t, { live: false, control: true });
+  const guest = await join("Зритель");
+  await room.invoke("admit", guest);
+  await room.invoke("state", {
+    media: 1,
+    duration: Infinity,
+    tracks: ["AniStar", "AniDub"],
+    track: 1,
+  });
+  assert.equal(await room.invoke("voiceControl", true), false);
+  const { view } = await (await post(guest.key, "poll")).json();
+  assert.equal(view.tracks, undefined);
+  assert.equal(view.duration, 0);
+  assert.equal(
+    (await post(guest.key, "voice", { media: 1, track: 0 })).status,
+    403,
+  );
+  assert.equal(
+    (await post(guest.key, "seek", { media: 1, time: 0 })).status,
+    403,
+  );
+});

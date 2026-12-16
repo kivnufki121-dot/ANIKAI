@@ -101,6 +101,10 @@ try:
     else:
         print("Foreground activity",shell("dumpsys","activity","top").split("ACTIVITY ")[-1][:90])
     Path("android/screens/player.png").write_bytes(sp.check_output(["adb","exec-out","screencap","-p"],timeout=20))
+    find("Скорость воспроизведения", True)
+    find("1,25×", True)
+    assert find("Скорость воспроизведения").get("text") == "1,25×"
+    print("PASS Android player accepted 1.25x speed")
     find("Выбрать аудиодорожку", True)
     find(1, True)
     find("Выбрать аудиодорожку", True)

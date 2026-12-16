@@ -264,6 +264,40 @@ public final class MainActivity extends Activity {
         }
     }
     private int dp(int value) {return (int)(value*getResources().getDisplayMetrics().density+.5f);}
+    private static final float[] RATES={0.75f,1f,1.25f,1.5f,1.75f,2f};
+    private static final String[] RATE_LABELS={"0,75×","1×","1,25×","1,5×","1,75×","2×"};
+    private void speedControl(MediaPlayer mp,VideoView player,Button button) {
+        SharedPreferences prefs=getSharedPreferences("playback",MODE_PRIVATE);
+        int saved=prefs.getInt("speed",1);
+        int[] selected={1};
+        java.util.function.IntConsumer apply=(index)->{
+            if(video!=player || !prepared || !foreground)return;
+            try {
+                boolean playing=mp.isPlaying();
+                // MediaPlayer starts playback on a non-zero speed change.
+                try {
+                    mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(RATES[index]));
+                } finally {
+                    if(!playing && mp.isPlaying())mp.pause();
+                }
+                selected[0]=index;
+                button.setText(RATE_LABELS[index]);
+                prefs.edit().putInt("speed",index).apply();
+            } catch(RuntimeException e) {
+                toast("Плеер не поддерживает эту скорость.");
+            }
+        };
+        if(saved>=0 && saved<RATES.length && saved!=1)apply.accept(saved);
+        button.setEnabled(true);
+        button.setOnClickListener(v->{
+            if(video!=player || !prepared)return;
+            new AlertDialog.Builder(this).setTitle("Скорость воспроизведения")
+                .setSingleChoiceItems(RATE_LABELS,selected[0],(dialog,index)->{
+                    dialog.dismiss();
+                    apply.accept(index);
+                }).setNegativeButton("Отмена",null).show();
+        });
+    }
     private void startVideo(Uri uri) {
         lastPosition=resumeMs; prepared=false; finished=false;
         stage=new FrameLayout(this);
@@ -276,14 +310,58 @@ public final class MainActivity extends Activity {
         top.setTextColor(Color.WHITE);top.setTextSize(17);top.setGravity(Gravity.CENTER_VERTICAL);
         top.setSingleLine(true);top.setPadding(dp(12),0,dp(16),0);
         top.setBackgroundColor(0x70000000);top.setOnClickListener(v->stopVideo());
-        stage.addView(top,new FrameLayout.LayoutParams(-1,dp(54),Gravity.TOP));
+        LinearLayout bar=new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(0xe0121220);
+        bar.addView(top,new LinearLayout.LayoutParams(0,dp(54),1f));
+        top.setBackgroundColor(Color.TRANSPARENT);
+        Button speed=new Button(this);
+        speed.setText("1×");
+        speed.setEnabled(false);
+        speed.setContentDescription("Скорость воспроизведения");
+        bar.addView(speed,new LinearLayout.LayoutParams(-2,dp(48)));
+        stage.addView(bar,new FrameLayout.LayoutParams(-1,dp(54),Gravity.TOP));
+        Runnable hideBar=()->{
+            if(player==video && player.isPlaying() && stage.getWidth()>stage.getHeight())
+                bar.setVisibility(View.GONE);
+        };
+        Runnable reveal=()->{
+            bar.removeCallbacks(hideBar);
+            bar.setVisibility(View.VISIBLE);
+            bar.postDelayed(hideBar,4000);
+        };
+        stage.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if((r-l)!=(or-ol) || (b-t)!=(ob-ot))reveal.run();
+        });
         Button audio=new Button(this);
         audio.setText("Озвучка");
         audio.setContentDescription("Выбрать аудиодорожку");
         audio.setVisibility(View.GONE);
-        FrameLayout.LayoutParams audioLayout=new FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP|Gravity.END);
-        audioLayout.topMargin=dp(56);
-        stage.addView(audio,audioLayout);
+        bar.addView(audio,new LinearLayout.LayoutParams(-2,dp(48)));
+        TextView jump=new TextView(this);
+        jump.setPadding(dp(18),dp(10),dp(18),dp(10));
+        jump.setTextSize(18);
+        jump.setTextColor(Color.WHITE);
+        jump.setBackgroundColor(0xe0302844);
+        jump.setVisibility(View.GONE);
+        stage.addView(jump,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
+        Runnable hideJump=()->jump.setVisibility(View.GONE);
+        GestureDetector taps=new GestureDetector(this,new GestureDetector.SimpleOnGestureListener(){
+            @Override public boolean onDown(MotionEvent e){return true;}
+            @Override public boolean onDoubleTap(MotionEvent e) {
+                if(video!=player || !prepared || player.getDuration()<=0)return false;
+                float side=e.getX()/Math.max(1,player.getWidth());
+                if(side>0.38f && side<0.62f)return false;
+                int delta=side<0.5f ? -10000 : 10000;
+                int target=Math.max(0,Math.min(player.getDuration()-1,player.getCurrentPosition()+delta));
+                player.seekTo(target);
+                jump.setText(delta>0 ? "+10 с" : "−10 с");
+                jump.setVisibility(View.VISIBLE);
+                jump.removeCallbacks(hideJump);
+                jump.postDelayed(hideJump,720);
+                return true;
+            }
+        });
         root.addView(stage);
         home.setVisibility(View.GONE);
         video.setKeepScreenOn(true);
@@ -308,11 +386,12 @@ public final class MainActivity extends Activity {
                 if(what==MediaPlayer.MEDIA_INFO_METADATA_UPDATE || what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START)
                     player.post(refresh);
                 if(what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && video==player) {
-                    top.postDelayed(()->top.setVisibility(View.GONE),3200);
+                    reveal.run();
                 }
                 return false;
             });
             if(foreground)video.start();
+            speedControl(mp,player,speed);
             savePosition();
             player.postDelayed(tick,4000);
         });
@@ -322,9 +401,8 @@ public final class MainActivity extends Activity {
             return true;
         });
         player.setOnTouchListener((v,e)->{
-            if(e.getAction()==MotionEvent.ACTION_UP) {
-                top.setVisibility(View.VISIBLE);top.postDelayed(()->top.setVisibility(View.GONE),3200);
-            }
+            taps.onTouchEvent(e);
+            if(e.getAction()==MotionEvent.ACTION_UP)reveal.run();
             return false;
         });
         try {video.setVideoURI(uri);}
