@@ -5,12 +5,14 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 server=r"""
 const {room}=require("./electron/room.cjs"),{seal}=require("./electron/cloud.cjs"),path=require("node:path"),fs=require("node:fs");
+const view={title:"Демонстрация",time:.35,episode:2,paused:true,speed:1,media:45,duration:5};
 const r=room({mobile:path.resolve("mobile"),send:m=>{
- if(m.cmd==='pause'||m.cmd==='play')r.invoke('state',{title:'Демонстрация',time:.35,episode:2,paused:m.cmd==='pause',speed:1});
+ if(m.cmd==='pause'||m.cmd==='play'){view.paused=m.cmd==='pause';r.invoke('state',view);}
+ if(m.cmd==='seek'){view.time=m.time;r.invoke('state',view);}
 },ask:async()=>({file:path.resolve("public/test-video.webm")})});
 (async()=>{
 const info=await r.invoke("start",{host:"127.0.0.1",control:true,share:"demo"});
-await r.invoke("state",{title:"Демонстрация",time:.35,episode:2,paused:true,speed:1});
+await r.invoke("state",view);
 const backup=await seal({version:1,favorites:{1:{id:1,name:"Аниме на телефоне"}}},"test-password-8");
 fs.writeFileSync(process.argv[1],backup);console.log(info.url);
 })();"""
@@ -47,6 +49,14 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator('[data-cmd=pause]').tap()
             page.locator("#info").filter(has_text="В комнате пауза").wait_for()
             print("PASS Wi-Fi player native media controls, shared pause and resume")
+            bar=page.locator("#roomSeek")
+            bar.press("Home")
+            bar.press("ArrowRight")
+            bar.press("ArrowRight")
+            assert bar.input_value()=="2"
+            wait_for('Math.abs(document.querySelector("video").currentTime-2)<.11 && document.querySelector("#roomClock").innerText==="Пауза"')
+            assert page.locator("#roomPosition").inner_text()=="0:02"
+            print("PASS rapid Wi-Fi scrubbing, exact position and paused state")
             page.locator('#text').fill("Всем привет")
             page.locator('#send button').click()
             page.get_by_text("Гость · Всем привет",exact=True).wait_for()
