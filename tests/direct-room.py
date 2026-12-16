@@ -20,6 +20,31 @@ window.RTCPeerConnection = class extends OriginalPC {
   constructor(opts){ super({...opts,iceServers:[]}); }
 };
 """
+def diagnostics(page):
+    # Log transport types and counters only. No addresses, codes, URLs, or keys.
+    def log(msg):
+        if msg.text.startswith("PAIR "):print(msg.text,flush=True)
+    page.on("console",log)
+    page.add_init_script("""
+        const Peer = window.RTCPeerConnection;
+        window.RTCPeerConnection = class extends Peer {
+          constructor(opts){
+            super(opts);
+            const states=()=>console.log("PAIR "+[this.signalingState,this.iceConnectionState,this.connectionState].join("/"));
+            for(const event of ["signalingstatechange","iceconnectionstatechange","connectionstatechange"])this.addEventListener(event,states);
+            this.addEventListener("icecandidate",e=>{
+              if(e.candidate)console.log("PAIR "+e.candidate.protocol+" "+e.candidate.type);
+            });
+            const poll=setInterval(async()=>{
+              if(this.connectionState==="closed"){clearInterval(poll);return;}
+              const rows=Array.from((await this.getStats()).values());
+              const pairs=rows.filter(x=>x.type==="candidate-pair").map(x=>[x.state,x.requestsSent,x.responsesReceived]);
+              console.log("PAIR checks "+JSON.stringify(pairs.slice(0,8)));
+            },6000);
+          }
+        };
+    """)
+
 def make_host(browser,remote=False):
     host=browser.new_page(viewport={"width":1280,"height":920})
     host.set_default_timeout(12000)
@@ -32,6 +57,7 @@ def make_host(browser,remote=False):
         r.fulfill(path=path,content_type=mime or "application/octet-stream")
     host.route("**/*",route)
     if not remote:host.add_init_script(isolated)
+    else:diagnostics(host)
     host.add_init_script("""
         window.anikai={room:async(cmd)=>{
           if(cmd==='addresses')return ['127.0.0.1'];
@@ -55,6 +81,7 @@ def make_guest(browser,mode,remote=False):
     page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
     page.set_default_timeout(12000)
     if not remote:page.add_init_script(isolated)
+    else:diagnostics(page)
     if mode=="apk":
         apk=zipfile.ZipFile(os.environ["ANIKAI_TEST_APK"])
         def assets(r):
