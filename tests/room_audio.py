@@ -40,6 +40,7 @@ bridge = local_peer + """
 
 window.anikai.onRoom=cb=>window.notifyRoom=cb;
 window.anikai.room=async(cmd,data)=>{
+  if(cmd==='addresses')return ['127.0.0.1'];
   const response=await window.ipc(cmd,data??null);
   if(cmd==='start')window.joinUrl=response.value.url;
   for(const event of response.events)window.notifyRoom(event);
@@ -55,8 +56,9 @@ class Room:
         self.process.stdin.write(json.dumps([cmd,data])+"\n")
         self.process.stdin.flush()
         response=json.loads(self.process.stdout.readline())
-        if cmd not in ["state","info"] or response['events']:
-            print("bridge",cmd,[x['cmd'] for x in response['events']],flush=True)
+        for event in response['events']:
+            if event["cmd"]=="seek":
+                print("Guest seek time", event["time"],flush=True)
         return response
 
     def close(self):
@@ -126,9 +128,11 @@ def verify(browser, host, wait):
     gl("#info").filter(has_text="В комнате пауза").wait_for()
     gl("#roomSeek").press("Home")
     wait("document.querySelector('video').currentTime<.5")
+    assert gl("#roomSeek").input_value() == "0"
     gl("#roomSeek").press("ArrowRight")
     wait("Math.abs(document.querySelector('video').currentTime-1)<.25")
     guest.wait_for_function("() => document.getElementById('roomPosition').textContent==='0:01'")
+    guest.wait_for_function("() => document.getElementById('roomClock').textContent==='Пауза'")
     if os.getenv("ROOM_SHOT"):
         guest.screenshot(path=os.getenv("ROOM_SHOT"),full_page=True)
     for width in [320,360,390,768,1024]:

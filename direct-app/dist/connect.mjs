@@ -1,5 +1,3 @@
-import { voiceStudio } from "./voices.mjs";
-
 export function setupConnect(ctx) {
   const { $, api, state, el, button, video } = ctx;
   const { content, d } = ctx.dialog("connect", "Устройства и облако");
@@ -430,7 +428,7 @@ export function setupConnect(ctx) {
       Number.isFinite(video.duration) && video.readyState >= 1
         ? video.duration
         : 0;
-    const tracks = options.map((o) => voiceStudio(o.textContent));
+    const tracks = options.map((o) => ctx.voiceStudio(o.textContent));
     return { media, duration, tracks, track: audio.selectedIndex };
   }
   video.addEventListener("emptied", () => {

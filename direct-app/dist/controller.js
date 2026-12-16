@@ -3566,6 +3566,7 @@ export function mountController() {
     applyAudio();
     showVoiceTracks();
   };
+  ctx.voiceStudio = voiceStudio;
   ctx.liveHost = liveHost;
   extensions.push(setupConnect(ctx));
   // feature extensions

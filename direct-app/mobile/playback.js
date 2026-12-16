@@ -20,6 +20,7 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     tracks = document.getElementById("roomTracks");
   let sampled = 0,
     drag = null,
+    seeking = null,
     trackKey = "",
     disconnected = false;
   function clock(t) {
@@ -46,7 +47,9 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
   }
   function drawTime() {
     if (!view || timeline.hidden) return;
-    const t = drag === null ? position() : Number(seek.value);
+    if (seeking && performance.now() > seeking.until) seeking = null;
+    const t =
+      drag === null ? (seeking?.target.time ?? position()) : Number(seek.value);
     if (drag === null) seek.value = String(Math.floor(t));
     const label = clock(t);
     document.getElementById("roomPosition").textContent = label;
@@ -54,8 +57,10 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     document.getElementById("roomClock").textContent =
       drag !== null
         ? "Перемотать всем"
-        : (view.paused ? "Пауза" : "У ведущего") +
-          (view.speed && view.speed !== 1 ? " · " + view.speed + "×" : "");
+        : seeking
+          ? "Перематываем…"
+          : (view.paused ? "Пауза" : "У ведущего") +
+            (view.speed && view.speed !== 1 ? " · " + view.speed + "×" : "");
     seek.setAttribute("aria-valuetext", label + " из " + clock(view.duration));
   }
   const clockTimer = setInterval(drawTime, 400);
@@ -67,6 +72,7 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     timeline.hidden = !(view.media && view.duration >= 1);
     seek.disabled = timeline.hidden || !allowed || suspended || disconnected;
     if (seek.disabled || drag !== view.media) drag = null;
+    if (seek.disabled || seeking?.target.media !== view.media) seeking = null;
     if (!timeline.hidden) seek.max = String(Math.floor(view.duration));
     drawTime();
     if (!audio) return;
@@ -105,8 +111,13 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     drawTime();
   };
   seek.onchange = () => {
-    if (drag !== null && !seek.disabled)
-      command("seek", { time: Number(seek.value), media: drag });
+    if (drag !== null && !seek.disabled) {
+      // Keep the thumb at the last requested point while a poll is in flight.
+      // Rapid keyboard nudges must accumulate even over a slow connection.
+      const target = { time: Number(seek.value), media: drag };
+      seeking = { target, until: performance.now() + 5000 };
+      command("seek", target);
+    }
     drag = null;
     drawTime();
   };
@@ -179,8 +190,17 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     queue = queue.then(async () => {
       const ms = nextSend - Date.now();
       if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
-      if (!valid() || (toggle && pending !== intent)) return;
+      if (
+        !valid() ||
+        (toggle && pending !== intent) ||
+        (cmd === "seek" && seeking?.target !== extra)
+      )
+        return;
       const ok = await send(cmd, extra);
+      if (cmd === "seek" && seeking?.target === extra) {
+        if (ok) seeking.accepted = true;
+        else seeking = null;
+      }
       if (extra && valid()) {
         error = ok
           ? ""
@@ -267,7 +287,10 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     suspend,
     resume,
     // Only polls started after the server accepted the command may confirm it.
-    checkpoint: () => (pending?.accepted ? pending : null),
+    checkpoint: () => ({
+      toggle: pending?.accepted ? pending : null,
+      seek: seeking?.accepted ? seeking : null,
+    }),
     update(snapshot, control, checkpoint, rtt = 0) {
       if (disconnected || (view && view.media !== snapshot.media)) finish();
       disconnected = false;
@@ -280,7 +303,19 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
         allowed = !!control;
         finish();
       }
-      if (pending && pending === checkpoint && pending.paused === !!view.paused)
+      if (seeking && seeking === checkpoint?.seek) {
+        const diff = view.time - seeking.target.time;
+        if (
+          Math.abs(diff) < 0.2 ||
+          (!view.paused && diff >= 0 && diff < 4 * (view.speed || 1))
+        )
+          seeking = null;
+      }
+      if (
+        pending &&
+        pending === checkpoint?.toggle &&
+        pending.paused === !!view.paused
+      )
         finish();
       render();
       follow();
