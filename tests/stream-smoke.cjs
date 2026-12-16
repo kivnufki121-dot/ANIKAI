@@ -87,7 +87,7 @@ smoke.smoke = async function (host) {
       console.error("FAIL timeout", phase);
       app.exit(1);
     },
-    process.env.ANIKAI_REMOTE_TEST ? 215000 : 130000,
+    process.env.ANIKAI_REMOTE_TEST ? 280000 : 130000,
   );
   try {
     await wait(host, "$('offlineDemo')", "app");
@@ -153,7 +153,7 @@ smoke.smoke = async function (host) {
           guestName +
           '")',
         "remote request",
-        73000,
+        125000,
       );
       await click("Впустить");
       console.log("PASS remote request");

@@ -3,7 +3,9 @@ Only the encrypted invite is exchanged between the test runners."""
 from pathlib import Path
 import json
 import re
+import socket
 import subprocess
+from urllib.parse import urlsplit
 import sys
 import time
 
@@ -19,12 +21,25 @@ try:
     ])
     url, name = json.loads(raw)
     assert re.fullmatch(r"https://[a-z0-9-]+\.trycloudflare\.com/#[\w-]{32}", url)
+    # The guest can receive the encrypted invite before its own DNS server
+    # sees the new hostname. Do not warm the browser's negative DNS cache.
+    phase = "guest DNS"
+    deadline = time.monotonic() + 85
+    while True:
+        try:
+            socket.getaddrinfo(urlsplit(url).hostname, 443, type=socket.SOCK_STREAM)
+            break
+        except socket.gaierror:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Room hostname did not resolve") from None
+            time.sleep(3)
+    print("PASS guest DNS", flush=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width":390, "height":844}, is_mobile=True, has_touch=True)
         page.set_default_timeout(12000)
         phase = "guest page"
-        for attempt in range(10):
+        while time.monotonic() < deadline + 15:
             try:
                 response = page.goto(url, wait_until='domcontentloaded', timeout=6500)
                 print("Guest website HTTP status",response.status, flush=True)
@@ -33,7 +48,9 @@ try:
             except Exception as e:
                 code = re.search("net::[A-Z_]+",str(e))
                 print("Guest connection",code.group(0) if code else type(e).__name__,flush=True)
-            time.sleep(2)
+            time.sleep(3)
+        else:
+            raise TimeoutError("Guest page unavailable")
         phase = "name"
         page.locator("#name").fill(name)
         phase = "join"

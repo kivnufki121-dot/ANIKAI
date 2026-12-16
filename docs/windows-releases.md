@@ -19,7 +19,7 @@ Get-FileHash -Algorithm SHA256 .\ANIKAI-8.3.0-Offline-Setup-x64.exe
 
 | Версия | Загрузка | Проверка Windows |
 |---|---|---|
-| [8.3.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.3.0) | [EXE](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.3.0/ANIKAI-8.3.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.3.0/Windows-smoke.json) |
+| [8.3.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.3.0) | [EXE • 220.8 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.3.0/ANIKAI-8.3.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.3.0/Windows-smoke.json) |
 | [8.2.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.2.0) | [EXE • 220.8 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.2.0/ANIKAI-8.2.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.2.0/Windows-smoke.json) |
 | [8.1.1](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.1.1) | [EXE • 220.8 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.1/ANIKAI-8.1.1-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.1/Windows-smoke.json) |
 | [8.1.0](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.1.0) | [EXE • 220.8 МБ](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/ANIKAI-8.1.0-Offline-Setup-x64.exe) | [Отчёт](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.1.0/Windows-smoke.json) |
@@ -35,6 +35,7 @@ Get-FileHash -Algorithm SHA256 .\ANIKAI-8.3.0-Offline-Setup-x64.exe
 ## Контрольные суммы SHA-256
 
 ```text
+8e612b57cbd81e5a2e038bc9e732992345fd5b6fcbfb71bc9ef83dfa02903f0d  ANIKAI-8.3.0-Offline-Setup-x64.exe
 3b599660a93bc4ef3ea5a69d8f1d3eafe97baf3950d6dbed4eff748148eac0d0  ANIKAI-8.2.0-Offline-Setup-x64.exe
 3cc49b119f3bf817897cb70f396d2735edcdf0cc1cfb732802419af8025ef73b  ANIKAI-8.1.1-Offline-Setup-x64.exe
 5d20e02d1c55264ca033eb82bbe3b6845f1b331cfedee684a8b6cb14aac2d1c9  ANIKAI-8.1.0-Offline-Setup-x64.exe
