@@ -11,8 +11,9 @@ clip=(dist/'test-video.webm').read_bytes()
 def data(mime,content):return 'data:'+mime+';base64,'+base64.b64encode(content).decode()
 media=data('text/javascript',(dist/'media-tools.mjs').read_bytes());video_data=data('video/webm',clip)
 controller=(dist/'controller.js').read_text().replace('./media-tools.mjs',media).replace('./test-video.webm',video_data)
+from module_data import module_bytes
 for m in dist.glob('*.mjs'):
- if m.name not in ['boot.mjs','media-tools.mjs']: controller=controller.replace('./'+m.name,data('text/javascript',m.read_bytes()))
+ if m.name not in ['boot.mjs','media-tools.mjs']: controller=controller.replace('./'+m.name,data('text/javascript',module_bytes(m)))
 boot=(dist/'boot.mjs').read_text().replace('./controller.js',data('text/javascript',controller.encode()))
 html=(dist/'index.html').read_text().replace("script-src 'self';","script-src 'self' 'unsafe-inline' 'unsafe-eval' data:;").replace("media-src 'self'","media-src data: 'self'").replace('<link rel="stylesheet" href="./style.css">','<style>'+(dist/'style.css').read_text()+'</style>').replace('<script src="./hls.min.js"></script>','').replace('<script type="module" src="./boot.mjs"></script>','<script type="module">'+boot+'</script>')
 bridge=r'''window.saved={};window.requests=[];window.instances=[];window.sample=[{id:101,studios:[{name:'Studio A'}],russian:'Завершённый сезон',name:'A',status:'released',episodes:2,episodes_aired:2,image:{original:'POSTER_DATA'}},{id:102,studios:[{name:'Studio B'}],russian:'Онгоинг',name:'B',status:'ongoing',episodes:12,episodes_aired:3},{id:103,russian:'Неполный сезон',name:'C',status:'released',episodes:12,episodes_aired:4},{id:'libria-1',provider:'libria',status:'released',russian:'Непроверенный релиз'},{id:'libria-2',provider:'libria',status:'released',completionVerified:true,russian:'Проверенный релиз'}];
