@@ -15,6 +15,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import artifact from "@actions/artifact";
 
 const role = process.env.ANIKAI_PAIR_ROLE;
+const android = process.env.ANIKAI_ANDROID === "yes";
 if (!["host", "guest"].includes(role)) throw Error("Invalid test role");
 const other = role === "host" ? "guest" : "host";
 const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, "pair-"));
@@ -28,7 +29,7 @@ async function upload(name, data) {
   });
 }
 async function receive(name) {
-  for (let n = 0; n < 37; n++) {
+  for (let n = 0; n < (android ? 83 : 37); n++) {
     const result = spawnSync(
       "gh",
       ["run", "download", run, "-n", name + suffix, "-D", dir],
@@ -81,7 +82,11 @@ if (role === "guest")
     path.join(dir, "incoming"),
     decrypt(await receive(other + ".signal")),
   );
-const child = spawn("python", ["-u", "tests/direct-room.py", role, dir], {
+const args = android && role === "guest"
+  ? ["android/direct-device.py", dir]
+  : ["tests/direct-room.py", role, dir];
+if (android) env.ANIKAI_ANDROID = "yes";
+const child = spawn("python", ["-u", ...args], {
   env,
   stdio: ["ignore", "inherit", "inherit"],
 });
@@ -90,13 +95,15 @@ const result = new Promise((resolve, reject) => {
   child.once("error", reject);
 });
 try {
-  const until = Date.now() + 60000;
+  const until = Date.now() + (android ? 140000 : 60000);
   while (
     child.exitCode === null &&
     !fs.existsSync(path.join(dir, "outgoing")) &&
     Date.now() < until
   )
     await delay(400);
+  if (!fs.existsSync(path.join(dir, "outgoing")))
+    throw Error("The test player did not produce an invitation or answer");
   const code = fs.readFileSync(path.join(dir, "outgoing"));
   await upload(role + ".signal", encrypt(code));
   if (role === "host") {

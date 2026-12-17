@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 dist = root / "dist"
+android_peer = os.getenv("ANIKAI_ANDROID") == "yes"
 def until(page, condition, label, timeout=16):
     deadline=time.monotonic()+timeout
     while not page.evaluate(condition):
@@ -30,6 +31,7 @@ def diagnostics(page):
         window.RTCPeerConnection = class extends Peer {
           constructor(opts){
             super(opts);
+            window.testConnection = this;
             const states=()=>console.log("PAIR "+[this.signalingState,this.iceConnectionState,this.connectionState].join("/"));
             for(const event of ["signalingstatechange","iceconnectionstatechange","connectionstatechange"])this.addEventListener(event,states);
             this.addEventListener("icecandidate",e=>{
@@ -129,7 +131,18 @@ def check_guest(page):
     print("PASS guest video, audio, private controls and chat",flush=True)
 
 def enable_controls(host):
-    host.locator("#connect .chat-scroll").filter(has_text="готово").wait_for(timeout=28000)
+    if android_peer:
+        # Check the receiver's RTCP reports for audio and video before enabling
+        # group controls. Never log routing details or room descriptions.
+        until(host, """async () => {
+          const stats = [...(await window.testConnection.getStats()).values()];
+          return ['audio','video'].every(kind => stats.some(r =>
+            r.type === 'remote-inbound-rtp' && r.kind === kind &&
+            r.roundTripTimeMeasurements > 0));
+        }""", "Android media reports", 35)
+        print("PASS Android acknowledged audio and video",flush=True)
+    else:
+        host.locator("#connect .chat-scroll").filter(has_text="готово").wait_for(timeout=28000)
     host.locator("#guestControl").check()
 
 def check_pause(page):
@@ -142,8 +155,11 @@ def check_pause(page):
     l("#info").filter(has_text="идёт просмотр").wait_for()
 
 def check_host(host):
-    until(host,"document.querySelector('#video').paused","host pause",25)
-    until(host,"!document.querySelector('#video').paused","host resume",20)
+    until(host,"document.querySelector('#video').paused","host pause",50 if android_peer else 25)
+    until(host,"!document.querySelector('#video').paused","host resume",45 if android_peer else 20)
+    if android_peer:
+        host.locator("#connect .chat-scroll").filter(has_text="fromandroid").wait_for(timeout=60000)
+        print("PASS Android chat delivered to Windows",flush=True)
     host.locator("#connect").get_by_text("Закрыть комнату",exact=True).click()
     print("PASS host confirmed shared pause, resume and shutdown",flush=True)
 
@@ -184,7 +200,7 @@ def remote(role, folder):
                 outgoing(code)
                 print("PASS host generated invite",len(code),flush=True)
                 phase="exchange"
-                for _ in range(300):
+                for _ in range(380 if android_peer else 300):
                     if (folder/"incoming").exists():break
                     host.wait_for_timeout(500)
                 phase="direct connection"

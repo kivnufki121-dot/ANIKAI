@@ -26,7 +26,7 @@ jobs:
           - os: ubuntu-24.04
             role: guest
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 9
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,6 +37,18 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+      - uses: actions/checkout@v6
+        if: matrix.role == 'guest' && inputs.android != ''
+        with:
+          ref: ${{ inputs.android }}
+          path: candidate
+          persist-credentials: false
+      - name: Install and open the signed guest on Android 15
+        if: matrix.role == 'guest' && inputs.android != ''
+        run: |
+          bash android/ci-emulator.sh
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python -u android/direct-device.py --prepare
       - name: Build the release UI and direct guest
         shell: bash
         run: |
@@ -51,6 +63,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ANIKAI_PAIR_ROLE: ${{ matrix.role }}
+          ANIKAI_ANDROID: ${{ inputs.android != '' && 'yes' || 'no' }}
+      - name: Stop the temporary Android device
+        if: always() && matrix.role == 'guest' && inputs.android != ''
+        run: "$ANDROID_HOME/platform-tools/adb emu kill || true"
   viewer:
     if: github.ref == 'refs/heads/main' && !inputs.direct
     runs-on: ubuntu-latest
