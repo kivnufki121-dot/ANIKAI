@@ -3400,3 +3400,28 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
 #connect .room-code input,#connect input[readonly]{width:100%;font-variant-numeric:tabular-nums}
 #connect .room-code button{min-height:42px}
 #connect [hidden]{display:none!important}
+
+#voiceLibrary:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.voice-local-title {display:flex;align-items:center;gap:10px;margin-right:auto}
+.voice-local-title svg {color:var(--accent);flex:none}
+#voiceLibrary p {flex-basis:100%;margin:0;font-size:14px;line-height:1.55}
+#voiceLibrary bdi {color:var(--ink);font-weight:600;white-space:nowrap}
+#voiceReport:not(:empty) {flex:1 1 270px;line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+#voiceReport:empty {display:none}
+#undoVoices {font-size:14px;min-height:44px}
+#sourceShortcuts:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+#sourceShortcuts button[aria-pressed=true] {background:var(--accent);color:#181229;border-color:var(--accent)}
+@media(max-width:550px){
+  #voiceLibrary .voice-actions {flex:1 0 100%}
+  #voiceLibrary .voice-actions button {flex-grow:1}
+}

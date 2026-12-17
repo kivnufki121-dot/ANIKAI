@@ -20,6 +20,29 @@ const scripts = {
 function mediaScript(kind) {
   return `(async()=>{const kind=${JSON.stringify(kind)},v=document.getElementById('video');if(!v)throw Error('Video element missing');const id={webm:'offlineDemo',hls:'offlineHls',dash:'offlineDash'}[kind];const wait=async(f,label)=>{for(let i=0;i<65;i++){if(v.error)throw Error(label+': media error '+v.error.code+' '+v.error.message);if(f())return;await new Promise(r=>setTimeout(r,100))}throw Error(label+': timeout')};if(kind==='hls'&&!(typeof window.Hls==='function'&&window.Hls.isSupported()))throw Error('HLS.js or MSE unavailable');try{v.muted=true;document.getElementById(id).click();await wait(()=>v.readyState>=2&&v.videoWidth>0,kind+' load');const before=v.currentTime;await v.play();await wait(()=>v.currentTime>before+0.3,kind+' playback');return {decoded:v.videoWidth>0,time:v.currentTime,levels:document.getElementById('quality').options.length-1}}finally{v.pause()}})()`;
 }
+const audioScript = `(async () => {
+  const v = document.querySelector("#video"), a = document.querySelector("#audio");
+  const ready = async (test, step) => {
+    for(let i=0; i<65; i++) {
+      if(v.error) throw Error("MKV " + step + " error " + v.error.code);
+      if(test()) return;
+      await new Promise(resolve=>setTimeout(resolve,80));
+    }
+    throw Error("MKV " + step + " timed out");
+  };
+  try {
+    v.muted = true;
+    document.querySelector("#offlineAudio").click();
+    await ready(()=>v.readyState>=2 && v.videoWidth && v.audioTracks?.length===2 && a.options.length===2, "tracks");
+    await v.play();
+    await ready(()=>v.currentTime>0.15,"start");
+    const t = v.currentTime;
+    a.value="1";
+    a.dispatchEvent(new Event("change"));
+    await ready(()=>v.currentTime>t+0.25 && v.audioTracks[1].enabled && !v.audioTracks[0].enabled,"switch");
+    return {count:v.audioTracks.length, switched:true};
+  } finally { v.pause(); }
+})()`;
 async function smoke(win, app, options = {}) {
   const log =
     process.env.ANIKAI_SMOKE_REPORT ||
@@ -35,6 +58,8 @@ async function smoke(win, app, options = {}) {
     localHlsLevels: 0,
     dashDecoded: false,
     dashLevels: 0,
+    audioTracks: 0,
+    audioSwitched: false,
     complete: false,
     stage: "start",
     errors: {},
@@ -64,7 +89,13 @@ async function smoke(win, app, options = {}) {
     }
     r.ok = true;
     save();
-    for (const kind of ["webm", "hls", "dash"]) {
+    const sample = path.join(
+      options.distDir || path.resolve(__dirname, "../dist"),
+      "audio-test.mkv",
+    );
+    const cases = ["webm", "hls", "dash"];
+    if (fs.existsSync(sample)) cases.push("mkv");
+    for (const kind of cases) {
       if (
         kind === "dash" &&
         !fs.existsSync(
@@ -79,6 +110,13 @@ async function smoke(win, app, options = {}) {
         continue;
       }
       try {
+        if (kind === "mkv") {
+          const result = await phase(kind, audioScript, limits.media);
+          r.audioTracks = result?.count || 0;
+          r.audioSwitched = result?.switched === true;
+          if (!r.audioSwitched) throw Error("Could not switch MKV audio");
+          continue;
+        }
         const x = await phase(kind, mediaScript(kind), limits.media);
         if (!x?.decoded) throw Error("No decoded frame");
         if (kind === "webm") {

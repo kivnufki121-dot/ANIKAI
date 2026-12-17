@@ -42,10 +42,12 @@ child.on("exit", (code) => {
       r.localHlsDecoded !== true ||
       r.localHlsLevels < 2 ||
       r.dashDecoded !== true ||
+      r.audioTracks !== 2 ||
+      !r.audioSwitched ||
       r.dashLevels < 2
     )
       throw Error("Smoke test failed");
-    console.log("PASS: packaged EXE, local WebM, HLS and SQLite IPC");
+    console.log("PASS: packaged EXE, WebM, HLS, DASH, MKV audio and SQLite IPC");
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

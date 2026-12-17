@@ -61,7 +61,7 @@ jobs:
           Copy-Item "$dir/smoke.json" Windows-smoke.json
           $r = Get-Content Windows-smoke.json -Raw | ConvertFrom-Json
           $r | ConvertTo-Json
-          if (!$r.ok -or !$r.ui -or !$r.storage -or !$r.decoded -or !$r.localHlsDecoded -or !$r.dashDecoded) { throw 'Electron test failed' }
+          if (!$r.ok -or !$r.ui -or !$r.storage -or !$r.decoded -or !$r.localHlsDecoded -or !$r.dashDecoded -or !$r.audioSwitched -or $r.audioTracks -ne 2) { throw 'Electron test failed' }
           if ((Get-Content "$dir/app/package.json" -Raw | ConvertFrom-Json).version -ne $v) { throw 'Version mismatch' }
           node scripts/build-guest.cjs .
           if ((Get-FileHash "$dir/app/dist/ANIKAI-Guest.html").Hash -ne (Get-FileHash "ANIKAI-Guest.html").Hash) { throw 'Installed guest file does not match release' }

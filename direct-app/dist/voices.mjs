@@ -133,42 +133,67 @@ export const voicePages = {
   },
 };
 // Public studio pages are never passed to the video player as streams.
+const studios = [
+  ["AniDub", /(?:^|[^a-zа-яё])(?:ani[ ._-]*dub|ани[ ._-]*даб)(?![a-zа-яё])/],
+  ["AniStar", /(?:^|[^a-zа-яё])(?:ani[ ._-]*star|ани[ ._-]*стар)(?![a-zа-яё])/],
+  [
+    "StudioBand",
+    /(?:^|[^a-zа-яё])(?:studio[ ._-]*band|студийная[ ._-]*банда|студио[ ._-]*банд)(?![a-zа-яё])/,
+  ],
+  [
+    "AniLibria",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*libria|ани[ ._-]*либрия)(?![a-zа-яё])/,
+  ],
+  [
+    "AniMedia",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*media|ани[ ._-]*медиа)(?![a-zа-яё])/,
+  ],
+  [
+    "AniFilm",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*film|ани[ ._-]*фильм)(?![a-zа-яё])/,
+  ],
+  [
+    "SHIZA Project",
+    /(?:^|[^a-zа-яё])(?:shiza[ ._-]*project|шиза[ ._-]*проджект)(?![a-zа-яё])/,
+  ],
+  ["Dream Cast", /(?:^|[^a-zа-яё])dream[ ._-]*cast(?![a-zа-яё])/],
+  ["Reanimedia", /(?:^|[^a-zа-яё])(?:reanimedia|реанимедиа)(?![a-zа-яё])/],
+  ["Flarrow Films", /(?:^|[^a-zа-яё])flarrow[ ._-]*films(?![a-zа-яё])/],
+  ["Crunchyroll", /(?:^|[^a-zа-яё])(?:crunchyroll|кранчиролл)(?![a-zа-яё])/],
+  [
+    "AniLiberty",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*liberty|ани[ ._-]*либерти)(?![a-zа-яё])/,
+  ],
+  [
+    "AnimeVost",
+    /(?:^|[^a-zа-яё])(?:anime[ ._-]*vost|аниме[ ._-]*вост)(?![a-zа-яё])/,
+  ],
+  [
+    "AniRise",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*rise|ани[ ._-]*(?:райз|райс))(?![a-zа-яё])/,
+  ],
+  ["AniDZR", /(?:^|[^a-zа-яё])(?:ani[ ._-]*dzr|ани[ ._-]*дзр)(?![a-zа-яё])/],
+  [
+    "AniMaunt",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*maunt|ани[ ._-]*маунт)(?![a-zа-яё])/,
+  ],
+];
 export function voiceStudio(value) {
   const text = String(value || "")
     .normalize("NFKC")
     .toLowerCase();
-  const found = [
-    ["AniDub", /(?:^|[^a-zа-яё])(?:ani[ ._-]*dub|ани[ ._-]*даб)(?![a-zа-яё])/],
-    [
-      "AniStar",
-      /(?:^|[^a-zа-яё])(?:ani[ ._-]*star|ани[ ._-]*стар)(?![a-zа-яё])/,
-    ],
-    [
-      "StudioBand",
-      /(?:^|[^a-zа-яё])(?:studio[ ._-]*band|студийная[ ._-]*банда|студио[ ._-]*банд)(?![a-zа-яё])/,
-    ],
-    [
-      "AniLibria",
-      /(?:^|[^a-zа-яё])(?:ani[ ._-]*libria|ани[ ._-]*либрия)(?![a-zа-яё])/,
-    ],
-    [
-      "AniMedia",
-      /(?:^|[^a-zа-яё])(?:ani[ ._-]*media|ани[ ._-]*медиа)(?![a-zа-яё])/,
-    ],
-    [
-      "AniFilm",
-      /(?:^|[^a-zа-яё])(?:ani[ ._-]*film|ани[ ._-]*фильм)(?![a-zа-яё])/,
-    ],
-    [
-      "SHIZA Project",
-      /(?:^|[^a-zа-яё])(?:shiza[ ._-]*project|шиза[ ._-]*проджект)(?![a-zа-яё])/,
-    ],
-    ["Dream Cast", /(?:^|[^a-zа-яё])dream[ ._-]*cast(?![a-zа-яё])/],
-    ["Reanimedia", /(?:^|[^a-zа-яё])(?:reanimedia|реанимедиа)(?![a-zа-яё])/],
-    ["Flarrow Films", /(?:^|[^a-zа-яё])flarrow[ ._-]*films(?![a-zа-яё])/],
-    ["Crunchyroll", /(?:^|[^a-zа-яё])(?:crunchyroll|кранчиролл)(?![a-zа-яё])/],
-  ].filter(([, exp]) => exp.test(text));
+  const found = studios.filter(([, exp]) => exp.test(text));
   return found.length === 1 ? found[0][0] : "";
+}
+// Keep the number next to a studio tag. "02.AniDub" and "AniDub.02"
+// both need to reduce to a single episode rather than a studio or quality tag.
+export function withoutVoiceStudio(value) {
+  const s = String(value).normalize("NFKC").toLowerCase();
+  return studios.reduce(
+    (text, [, re]) =>
+      text.replace(re, (m) => (/^[a-zа-яё]/.test(m) ? " " : m[0] + " ")),
+    s,
+  );
 }
 export function audioTitle(track, index) {
   const label =

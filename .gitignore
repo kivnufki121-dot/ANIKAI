@@ -19,3 +19,5 @@ tests/__pycache__/
 *.keystore
 *.p12
 /android/screens/
+
+/android/__pycache__/

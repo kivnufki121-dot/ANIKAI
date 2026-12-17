@@ -1,3 +1,4 @@
+import { setupVoiceLibrary } from "./voice-library.mjs";
 import { voiceStudio, audioTitle, renderVoicePages } from "./voices.mjs";
 import {
   appVersion,
@@ -1844,13 +1845,13 @@ export function mountController() {
     current = a;
     for (const id of [
       "localVideo",
-      "voiceFiles",
       "localSeason",
       "importProvider",
       "addSource",
     ])
       $(id).disabled = !!a.demo;
     view = "detail";
+    voiceLibrary.reset();
     emit("detail", a);
     applyTitlePrefs();
     loadRelated(a, dr);
@@ -2055,6 +2056,7 @@ export function mountController() {
     let list = activeSources();
     $("dub").replaceChildren();
     if (!list.length) {
+      voiceLibrary.render([], null);
       option($("dub"), "", "Нет подключённых озвучек");
       $("dub").disabled = true;
       $("overlay").hidden = false;
@@ -2112,7 +2114,7 @@ export function mountController() {
       applyAudio();
     }
     const names = tracks.map((o) => voiceStudio(o.textContent));
-    if (!names.some(Boolean)) return;
+    if (!names.some(Boolean) && (hls || dash)) return;
     row.append(el("strong", "", "Озвучка"));
     tracks.forEach((o, i) => {
       const name = names[i];
@@ -2173,6 +2175,7 @@ export function mountController() {
     stopVideo();
     resetControls();
     selectedSource = s;
+    voiceLibrary.render(activeSources(), s);
     emit("source", s);
     playbackEvidence = {
       kind: current.demo
@@ -2724,9 +2727,12 @@ export function mountController() {
       hls.audioTrack = Number($("audio").value);
     else if (!hls && !dash && video.audioTracks) {
       const n = Number($("audio").value);
-      if (video.audioTracks[n])
+      if (video.audioTracks[n]) {
+        video.audioTracks[n].enabled = true;
         for (let i = 0; i < video.audioTracks.length; i++)
-          video.audioTracks[i].enabled = i === n;
+          if (i !== n && video.audioTracks[i].enabled)
+            video.audioTracks[i].enabled = false;
+      }
     }
   }
   $("audio").onchange = () => {
@@ -2923,6 +2929,24 @@ export function mountController() {
       id: "demo",
       russian: "Проверка видео без интернета",
       name: "Синтетический тест · 5 секунд",
+      episodes: 1,
+      demo: true,
+      image: {},
+    });
+  };
+  $("offlineAudio").onclick = () => {
+    sources["demo:1"] = [
+      {
+        id: "demo-audio",
+        name: "MKV · два тестовых сигнала",
+        url: "./audio-test.mkv",
+        type: "file",
+      },
+    ];
+    openAnime({
+      id: "demo",
+      russian: "Проверка аудиодорожек MKV",
+      name: "Тестовые сигналы · 440 и 880 Гц · 10 секунд",
       episodes: 1,
       demo: true,
       image: {},
@@ -3146,83 +3170,23 @@ export function mountController() {
     if (action === "volumeDown") video.volume = Math.max(0, video.volume - 0.1);
     if (action === "next") stepEpisode(1);
   });
-  $("voiceFiles").onclick = async () => {
-    if (!current || current.demo || !window.anikai?.pickVideos) return;
-    const origin = key(),
-      id = current.id;
-    try {
-      const files = await window.anikai.pickVideos();
-      if (
-        !files?.length ||
-        view !== "detail" ||
-        key() !== origin ||
-        feedCommitPending
-      )
-        return;
-      const seasons = new Set(
-        files.map((f) => f.name.match(/s(\d{1,2})e\d/i)?.[1]).filter(Boolean),
-      );
-      if (seasons.size > 1) throw Error("Выберите файлы только одного сезона.");
-      const studios = files.map((f) => voiceStudio(f.name));
-      let added = 0,
-        first = Infinity;
-      for (const [i, file] of files.entries()) {
-        const studio = studios[i];
-        if (!studio) continue;
-        // Never attach several ambiguous files of the same studio to one episode.
-        const clean = file.name.replace(/\s*\[[^\]]+\](?=\.[^.]+$)/, "");
-        const explicit =
-          /(?:s\d{1,2}e|(?:^|[\s._-])(?:e(?:p(?:isode)?)?|серия)[\s._-]*)\d{1,4}(?!\d)/i.test(
-            clean,
-          );
-        const plain = /(?:^|[\s._-])(?!360\.|480\.|720\.)\d{1,3}\.[^.]+$/.test(
-          clean,
-        );
-        const number =
-          explicit || plain
-            ? detectEpisodes([{ name: clean }])?.[0]
-            : studios.filter((s) => s === studio).length === 1
-              ? episode
-              : 0;
-        if (!number || (current.episodes > 0 && number > current.episodes))
-          continue;
-        const k = id + ":" + number,
-          old = sources[k] || [];
-        if (old.some((s) => s.url === file.url)) continue;
-        sources[k] = [
-          ...old,
-          {
-            id: crypto.randomUUID(),
-            studio,
-            provider: "Локальные файлы",
-            name: studio + " · " + file.name,
-            url: file.url,
-            type: "file",
-          },
-        ];
-        first = Math.min(first, number);
-        added++;
-      }
-      if (added) {
-        put("sources", sources);
-        if (!activeSources().length) episode = first;
-        refreshCurrentSources();
-      }
-      setStatus(
-        "playerStatus",
-        "Добавлено файлов с озвучкой — " +
-          added +
-          (files.length > added
-            ? ". Пропущено — " +
-              (files.length - added) +
-              ". Проверьте имена файлов и номера серий."
-            : ""),
-        !added,
-      );
-    } catch (error) {
-      setStatus("playerStatus", error.message, true);
-    }
-  };
+  const voiceLibrary = setupVoiceLibrary({
+    $,
+    api: window.anikai,
+    state: () => ({
+      current: view === "detail" ? current : null,
+      revision: detailRequest,
+      episode,
+      movie: singleMovie(),
+      sources,
+      blocked: restoring || blocked || feedCommitPending,
+    }),
+    refresh(first) {
+      put("sources", sources);
+      if (first && !activeSources().length) episode = first;
+      refreshCurrentSources();
+    },
+  });
   $("localVideo").onclick = async () => {
     if (current?.demo) return;
     if (!window.anikai) {
@@ -3562,7 +3526,8 @@ export function mountController() {
   // Temporary room choices must not overwrite the host's preferred studio.
   ctx.roomTrack = (index) => {
     const audio = $("audio");
-    if (audio.disabled || !Number.isInteger(index) || !audio.options[index]) return;
+    if (audio.disabled || !Number.isInteger(index) || !audio.options[index])
+      return;
     audio.selectedIndex = index;
     applyAudio();
     showVoiceTracks();
@@ -4596,6 +4561,7 @@ export function mountController() {
     d.replaceChildren();
     activeSources().forEach((x) => option(d, x.id, x.name));
     d.value = playing.id;
+    voiceLibrary.render(activeSources(), playing);
   }
   function resetSourceChecks() {
     sourceCheckRun++;

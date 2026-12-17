@@ -12,7 +12,16 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
+      - run: node scripts/prepare-rooms.cjs
+      - run: npm run build
       - run: npm test
+      - name: Verify native local media, imported studio folders and exported guest
+        shell: pwsh
+        run: |
+          $bin = "./node_modules/electron/dist/electron.exe"
+          $check = Start-Process $bin -ArgumentList 'tests/voice-library-electron.cjs','--smoke-test','--disable-gpu' -RedirectStandardOutput 'voice-test.out' -RedirectStandardError 'voice-test.err' -PassThru -Wait
+          Get-Content voice-test.out
+          if ($check.ExitCode -ne 0) { Get-Content voice-test.err -Tail 30; throw 'Native local media test failed' }
       - run: npm run dist:win -- --publish never
       - run: node scripts/smoke-win.cjs
       - uses: actions/upload-artifact@v4

@@ -1,7 +1,7 @@
 {
   "name": "anikai-desktop",
   "productName": "ANIKAI",
-  "version": "8.4.0",
+  "version": "8.5.0",
   "main": "electron/main.cjs",
   "private": true
 }

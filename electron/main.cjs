@@ -180,6 +180,8 @@ async function create() {
         headers: req.headers,
       });
       const headers = new Headers(r.headers);
+      if (path.extname(f).toLowerCase() === ".mkv")
+        headers.set("Content-Type", "video/x-matroska");
       headers.set("Access-Control-Allow-Origin", "anikai-app://app");
       return new Response(r.body, { status: r.status, headers });
     } catch {
@@ -308,11 +310,53 @@ async function create() {
         episodeProbe = null;
       })),
   );
+  const { readSeason, registerVoiceFiles } = require("./voice-files.cjs");
+  let importingVoices = false;
+  handle("pickVoiceFolder", async (options) => {
+    if (importingVoices) return null;
+    importingVoices = true;
+    try {
+      const result = await dialog.showOpenDialog(win, {
+        title: "Выберите папку одного сезона с озвучками",
+        buttonLabel: "Добавить озвучки",
+        properties: ["openDirectory"],
+      });
+      if (result.canceled || !result.filePaths[0]) return null;
+      const active = store;
+      const scan = await readSeason(result.filePaths[0]);
+      const { matchVoiceFiles } = await import(
+        pathToFileURL(path.join(dist, "voice-match.mjs")).href
+      );
+      if (!store || store !== active || !win || win.isDestroyed()) return null;
+      const resolved = registerVoiceFiles(
+        scan,
+        options,
+        matchVoiceFiles,
+        media,
+      );
+      if (resolved.result.files.length) {
+        store.set("localMedia", resolved.media);
+        media = resolved.media;
+      }
+      return resolved.result;
+    } catch (e) {
+      if (e.code)
+        throw Error(
+          "Не удалось прочитать папку. Проверьте доступ и выберите её ещё раз.",
+        );
+      throw e;
+    } finally {
+      importingVoices = false;
+    }
+  });
   handle("pickVideos", async () => {
     let r = await dialog.showOpenDialog(win, {
       properties: ["openFile", "multiSelections"],
       filters: [
-        { name: "Видео", extensions: ["mp4", "webm", "ogv", "m4v", "mov"] },
+        {
+          name: "Видео",
+          extensions: ["mp4", "webm", "ogv", "m4v", "mov", "mkv"],
+        },
       ],
     });
     if (r.canceled) return [];
@@ -324,7 +368,7 @@ async function create() {
       }),
     );
     for (let f of paths) {
-      if (!/\.(mp4|webm|ogv|m4v|mov)$/i.test(f) || !fs.statSync(f).isFile())
+      if (!/\.(mp4|webm|ogv|m4v|mov|mkv)$/i.test(f) || !fs.statSync(f).isFile())
         throw Error("Неподдерживаемый видеофайл");
     }
     const byPath = new Map(Object.entries(media).map(([id, f]) => [f, id]));
@@ -509,11 +553,13 @@ async function create() {
     },
     ask: async ({ host, control, share }) => {
       const file =
-        share === "demo"
-          ? path.join(dist, "test-video.webm")
-          : typeof share === "string" && Object.hasOwn(media, share)
-            ? media[share]
-            : null;
+        share === "demo-audio"
+          ? path.join(dist, "audio-test.mkv")
+          : share === "demo"
+            ? path.join(dist, "test-video.webm")
+            : typeof share === "string" && Object.hasOwn(media, share)
+              ? media[share]
+              : null;
       if (share && !file)
         throw Error("Можно передавать только своё локальное видео");
       const r = await dialog.showMessageBox(win, {
@@ -610,7 +656,10 @@ async function create() {
     let r = await dialog.showOpenDialog(win, {
       properties: ["openFile"],
       filters: [
-        { name: "Видео", extensions: ["mp4", "webm", "ogv", "m4v", "mov"] },
+        {
+          name: "Видео",
+          extensions: ["mp4", "webm", "ogv", "m4v", "mov", "mkv"],
+        },
       ],
     });
     if (r.canceled || !r.filePaths[0]) return null;
@@ -632,6 +681,8 @@ async function create() {
     icon: path.join(__dirname, "../assets/icon.ico"),
     autoHideMenuBar: true,
     webPreferences: {
+      // Expose embedded audio tracks to the player without enabling unrelated experiments.
+      enableBlinkFeatures: "AudioVideoTracks",
       backgroundThrottling: !smokeMode,
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,

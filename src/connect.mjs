@@ -100,7 +100,7 @@ export function setupConnect(ctx) {
     advanced.hidden = !manual && !live.f.checked;
     start.textContent = manual ? "Создать код" : "Создать комнату";
     note.textContent = manual
-      ? "Для двоих без Cloudflare. Передаются видео и звук плеера. Обменяйтесь кодами лично. В них есть сетевые адреса. Передавайте только то, чем вправе делиться."
+      ? "Для двоих без публичной ссылки. Передаются видео и звук плеера. Обменяйтесь кодами лично. В них есть сетевые адреса. Для их определения используются STUN-серверы Google и Cloudflare. Передавайте только то, чем вправе делиться."
       : remote
         ? "Откройте серию и отправьте ссылку друзьям. Им понадобится только браузер. Вы решаете, кого пустить в комнату."
         : "Подключите устройства к одной доверенной сети Wi-Fi. HTTP не шифруется. Гости выбирают свою копию серии или получают разрешённый локальный файл.";
@@ -281,7 +281,9 @@ export function setupConnect(ctx) {
       try {
         const s = state(),
           source = s.current?.demo
-            ? "demo"
+            ? s.selectedSource?.id === "demo-audio"
+              ? "demo-audio"
+              : "demo"
             : s.selectedSource?.url?.match(
                 /^anikai-media:\/\/([a-f0-9-]+)\/video$/i,
               )?.[1];

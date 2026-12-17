@@ -108,7 +108,7 @@ final class WebSource {
 
         HttpURLConnection conn=(HttpURLConnection)new URL(base+path).openConnection();
         conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","ANIKAI Android/8.4.0");
+        conn.setRequestProperty("User-Agent","ANIKAI Android/8.5.0");
         conn.setRequestProperty("Accept","application/json");
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(12000);

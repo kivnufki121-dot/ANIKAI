@@ -13,6 +13,11 @@ const studios = new Set([
   "Reanimedia",
   "Flarrow Films",
   "Crunchyroll",
+  "AniLiberty",
+  "AnimeVost",
+  "AniRise",
+  "AniDZR",
+  "AniMaunt",
 ]);
 function roomMedia(data, live = false) {
   const media =

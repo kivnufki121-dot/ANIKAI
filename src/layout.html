@@ -934,7 +934,23 @@
             <button type="button" id="sleepTimer">Таймер сна</button>
           </div><div id="moments" class="feature-actions"></div>
           <div id="trackShortcuts" class="feature-actions" hidden></div>
+          <div id="sourceShortcuts" class="feature-actions" hidden></div>
           <div id="voicePanel" class="voice-panel" hidden></div>
+          <section id="voiceLibrary" aria-labelledby="voiceHeading" hidden>
+            <div class="voice-local-title">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 16v-4a9 9 0 0 1 18 0v4M3 15a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2zM21 15a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z"/>
+              </svg>
+              <strong id="voiceHeading">Озвучки с компьютера</strong>
+            </div>
+            <div class="voice-actions">
+              <button type="button" id="voiceFolder">Выбрать папку</button>
+              <button type="button" id="voiceFiles" title="Определить серии и студии по именам файлов">＋ Файлы с озвучками</button>
+            </div>
+            <p class="sub">Выберите папку одного сезона. ANIKAI распознает студии и серии по именам, например <bdi>AniDub / 01.mp4</bdi>.</p>
+            <div id="voiceReport" role="status"></div>
+            <button type="button" id="undoVoices" hidden>Отменить добавление</button>
+          </section>
           <div id="playerStatus" class="status" role="status"></div>
           <section class="panel" id="sourceCheckPanel">
             <div class="smallbuttons">
@@ -968,7 +984,6 @@
             ><button id="removeSource">Удалить источник</button
             ><button id="resume">Продолжить просмотр</button
             ><button id="localVideo">Локальное видео</button
-            ><button id="voiceFiles" title="Определить серии и студии по именам файлов">＋ Файлы с озвучками</button
             ><button id="downloadOpen" type="button">Скачать</button><button id="localSeason">＋ Локальный сезон</button
             ><button
               id="fullscreenToggle"
@@ -1076,7 +1091,7 @@
   </section>
 </main>
 <footer>
-  ANIKAI 8.4.0 · метаданные и постеры
+  ANIKAI 8.5.0 · метаданные и постеры
   <a href="https://shikimori.io" target="_blank" rel="noopener">Shikimori</a> ·
   обложки Kitsu · видео AniLiberty и ваши источники
 </footer>
@@ -1347,6 +1362,7 @@
     <h3 id="checkSection">Диагностика</h3>
     <div class="smallbuttons demo-tests">
       <button id="offlineDemo" type="button">Видео WebM</button
+      ><button id="offlineAudio" type="button">Звук MKV</button
       ><button id="offlineHls" type="button">HLS офлайн</button
       ><button id="offlineDash" type="button">DASH офлайн</button
       ><button id="demoOpen" type="button">HLS онлайн</button>

@@ -7,6 +7,7 @@ const types = {
   ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".webm": "video/webm",
+  ".mkv": "video/x-matroska",
   ".mpd": "application/dash+xml",
   ".m4s": "video/iso.segment",
   ".mp4": "video/mp4",

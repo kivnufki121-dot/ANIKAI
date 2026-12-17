@@ -7,7 +7,7 @@ const app = path.join(root, "direct-app"),
 const pkg = require("../package.json");
 fs.rmSync(app, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-for (const f of ["art", "fonts"])
+for (const f of ["art", "fonts", "audio-test.mkv"])
   fs.cpSync(path.join(root, "public", f), path.join(dist, f), {
     recursive: true,
   });

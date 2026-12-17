@@ -26,10 +26,10 @@ if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jd
 (cd "$build/dex" && zip -q -X "$build/app.apk" classes.dex)
 "$tools/zipalign" -f -p 4 "$build/app.apk" "$out/unsigned.apk"
 if [[ -z "${KEYSTORE:-}" ]]; then echo "Unpublished build at $out/unsigned.apk"; exit 0; fi
-apk="$out/ANIKAI-8.4.0-Android.apk"
+apk="$out/ANIKAI-8.5.0-Android.apk"
 "$tools/apksigner" sign --ks "$KEYSTORE" --ks-key-alias anikai \
   --ks-pass "file:${ANDROID_KEY_DIR:?Set ANDROID_KEY_DIR}/password" --v4-signing-enabled false \
   --out "$apk" "$out/unsigned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$apk"
 "$tools/zipalign" -c -p 4 "$apk"
-(cd "$out" && sha256sum ANIKAI-8.4.0-Android.apk > SHA256-Android.txt && cat SHA256-Android.txt)
+(cd "$out" && sha256sum ANIKAI-8.5.0-Android.apk > SHA256-Android.txt && cat SHA256-Android.txt)

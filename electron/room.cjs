@@ -19,6 +19,7 @@ const videoTypes = {
   ".mp4": "video/mp4",
   ".m4v": "video/mp4",
   ".webm": "video/webm",
+  ".mkv": "video/x-matroska",
   ".ogv": "video/ogg",
   ".mov": "video/quicktime",
 };
