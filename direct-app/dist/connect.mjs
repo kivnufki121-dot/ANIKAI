@@ -43,6 +43,7 @@ export function setupConnect(ctx) {
   let remote = false,
     starting = false,
     cast = null,
+    activeTurn = null,
     manual = false,
     direct = null,
     people = [],
@@ -243,6 +244,7 @@ export function setupConnect(ctx) {
       settings,
     );
     cast.prepare();
+    activeTurn = settings;
     owner = state().current?.id;
   }
   function lock(on) {
@@ -263,6 +265,7 @@ export function setupConnect(ctx) {
     direct = null;
     cast?.close();
     cast = null;
+    activeTurn = null;
     await api.room("end");
     lock(false);
     status.textContent = "";
@@ -420,6 +423,19 @@ export function setupConnect(ctx) {
     const ok = await ctx.pairTools().copy(url);
     copyInvite.textContent = ok ? "Скопировано" : "Выделено · Ctrl+C";
   });
+  const saveGuest = button("Сохранить плеер для гостя", async () => {
+    saveGuest.disabled = true;
+    try {
+      if (await api.room("saveGuest"))
+        ctx.notice("Отправьте другу HTML-файл и код отдельными сообщениями.");
+    } catch {
+      err.textContent =
+        "Не удалось сохранить гостевой плеер. Выберите другую папку и расширение .html.";
+    } finally {
+      saveGuest.disabled = false;
+    }
+  });
+  saveGuest.id = "saveGuest";
   const reply = input("Вставьте ответ гостя ANS1…");
   reply.id = "pairAnswer";
   reply.maxLength = 65536;
@@ -469,15 +485,17 @@ export function setupConnect(ctx) {
   const backup = button("Перейти на код", async () => {
     if (!session || session.direct || people.length || backup.disabled) return;
     const enabled = session.control,
-      voice = session.voiceControl;
+      voice = session.voiceControl,
+      config = activeTurn;
     backup.disabled = true;
     await end();
     backup.disabled = false;
     if (session || starting || !d.open) return;
     mode(true, true);
     control.f.checked = enabled;
+    if (config) secret.value = config.credential;
+    restoreVoice = !!voice;
     start.click();
-    if (voice) restoreVoice = true;
   });
   backup.id = "roomBackup";
   let restoreVoice = false;
@@ -532,7 +550,12 @@ export function setupConnect(ctx) {
       }[r.linkStatus] || "Страница комнаты пока не отвечает.";
   }
   function directStatus(stage) {
-    response.hidden = inviteText.hidden = url.hidden = copyInvite.hidden = true;
+    response.hidden =
+      inviteText.hidden =
+      url.hidden =
+      copyInvite.hidden =
+      saveGuest.hidden =
+        true;
     qr.hidden = true;
     reply.value = "";
     url.value = "";
@@ -555,7 +578,7 @@ export function setupConnect(ctx) {
     inviteText,
     qr,
     url,
-    line(copyInvite, button("Закрыть комнату", end)),
+    line(copyInvite, saveGuest, button("Закрыть комнату", end)),
     response,
     role,
     chat,
@@ -649,12 +672,12 @@ export function setupConnect(ctx) {
       : "";
     if (r) {
       inviteText.hidden = false;
-      response.hidden = !r.direct;
+      response.hidden = saveGuest.hidden = !r.direct;
       accept.disabled = false;
       if (r.direct) {
         status.textContent = "По коду · для двоих";
         inviteText.textContent =
-          "1. Отправьте код другу в личном сообщении. У него есть 10 минут. На Android он открывает «Вместе → Войти по коду», на компьютере — файл ANIKAI-Guest.html из релиза.";
+          "1. Отправьте код другу в личном сообщении. У него есть 10 минут. На Android он открывает «Вместе → Войти по коду», на компьютере — файл ANIKAI-Guest.html. Нажмите «Сохранить плеер для гостя», чтобы отправить ему файл без кода и личных данных.";
         if (restoreVoice) {
           restoreVoice = false;
           guestVoice.f.click();
@@ -692,6 +715,7 @@ export function setupConnect(ctx) {
       reply.value = "";
       cast?.close();
       cast = null;
+      activeTurn = null;
       owner = null;
       secret.value = "";
       people = [];

@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PMjRRrTrlt0jRlNyndBRAvNRNZRNBiHGDZ6T+eVZ7KU='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#10101a" />
+    <title>ANIKAI • Смотреть вместе</title>
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTcxNDI4Ii8+PHBhdGggZD0iTTEyIDEwMiA1NSAyN1E2NCAxMiA3MyAyN0wxMTYgMTAySDkyTDY0IDUxIDM2IDEwMloiIGZpbGw9IiNiNGExZmYiLz48cGF0aCBkPSJNNTQgNzcgODAgOTEgNTQgMTA1WiIgZmlsbD0id2hpdGUiLz48L3N2Zz4K" />
+    <style>* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: dark;
+  --accent: #b9a6ff;
+  --line: #343448;
+  --panel: #1a1b29;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 42% 0%, #28233e, transparent 58vh), #0f1019;
+  color: #f6f5ff;
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    sans-serif;
+}
+header,
+main {
+  max-width: 1280px;
+  margin: auto;
+  padding: 20px clamp(14px, 3vw, 34px);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header strong {
+  letter-spacing: 0.03em;
+  font-size: 1.13rem;
+}
+#state {
+  margin-left: auto;
+  color: #ddcffc;
+  background: #b9a6ff11;
+  border: 1px solid #b9a6ff38;
+  font-size: 0.88rem;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+main {
+  padding-top: 10px;
+}
+section {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  min-width: 0;
+  background: var(--panel);
+  overflow: hidden;
+  box-shadow: 0 12px 52px #06051139;
+}
+#lobby {
+  max-width: 444px;
+  margin: clamp(0px, 4vh, 58px) auto 0;
+}
+.art svg {
+  width: 100%;
+  display: block;
+}
+.inside,
+.chat {
+  padding: clamp(16px, 3vw, 26px);
+}
+h1,
+h2,
+.kicker {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  line-height: 1.13;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 1.25rem;
+}
+p,
+small {
+  color: #bbbdce;
+}
+.kicker {
+  font-size: 0.875rem;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  font-weight: 750;
+  margin: 0 0 10px;
+}
+.fine,
+small {
+  font-size: 0.875rem;
+}
+.fine {
+  margin: 18px 0 0;
+}
+input,
+button,
+.file {
+  font: inherit;
+  min-height: 45px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #28293b;
+  color: inherit;
+  min-width: 0;
+}
+input {
+  background: #12131f;
+  width: 100%;
+}
+button,
+.file {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.94rem;
+}
+button:hover,
+.file:hover,
+input:focus {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #19162a;
+}
+#joinForm {
+  display: grid;
+  gap: 10px;
+}
+#joinForm label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#cancel {
+  margin-top: 16px;
+}
+#session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 29%);
+  gap: 18px;
+  align-items: start;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.player {
+  background: #060611;
+  aspect-ratio: 16/9;
+}
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 70vh;
+}
+.chat {
+  padding: 18px;
+}
+#count,
+#leave {
+  margin-left: auto;
+}
+#leave {
+  min-height: 34px;
+  padding: 5px 12px;
+}
+#messages {
+  overflow: auto;
+  max-height: 43vh;
+  min-height: 112px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+#messages p {
+  margin: 6px 0 14px;
+  color: #eeedf6;
+}
+#messages b {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+#send {
+  display: flex;
+  gap: 6px;
+}
+#send button {
+  flex: none;
+  padding: 10px;
+}
+#error {
+  display: block;
+  color: #ffb598;
+}
+
+@media (max-width: 850px) {
+  #session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .screen,
+  .chat {
+    border-radius: 18px;
+  }
+  #messages {
+    max-height: 230px;
+    min-height: 50px;
+  }
+  .kicker {
+    letter-spacing: 0.06em;
+  }
+  #state {
+    max-width: 55%;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .inside,
+  .chat {
+    padding: 14px;
+  }
+  .row button {
+    padding: 8px 10px;
+  }
+}
+
+#controls:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#controls button,
+#personal {
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 14px;
+}
+#personal {
+  width: 100%;
+}
+#rights {
+  margin: 8px 0 16px;
+  color: #d3c8ff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+@media (min-width: 600px) {
+  #controls:not([hidden]) {
+    grid-template-columns: 1.5fr 1.4fr 1fr 1fr;
+  }
+}
+
+#roomTimeline {
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.roomTime {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  color: #c8c7dd;
+}
+#roomPosition {
+  color: #e0d5ff;
+}
+#roomClock {
+  font-size: 12px;
+  text-align: center;
+}
+#roomSeek {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-height: 36px;
+  background: transparent;
+  accent-color: #bfa8ff;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+#roomSeek:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+#roomSeek:focus-visible {
+  outline: 2px solid #d5c6ff;
+  outline-offset: 1px;
+}
+
+#roomAudio {
+  background: #131421;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 16px;
+  margin-bottom: 18px;
+}
+#roomAudio .row {
+  font-size: 0.94rem;
+  justify-content: space-between;
+}
+#roomAudioScope {
+  color: #cfc5ff;
+  font-size: 0.8rem;
+}
+#roomTracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+#roomTracks button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.87rem;
+  flex: 1 0 auto;
+}
+#roomTracks [aria-pressed="true"] {
+  background: #c2afff;
+  border-color: #c2afff;
+  color: #17142b;
+}
+#roomTracks [aria-pressed="true"]::before {
+  content: "✓ ";
+}
+#roomTracks button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+#roomTracks button:disabled[aria-pressed="false"] {
+  color: #bfc0d2;
+}
+#pairInput,
+#answer {
+  font-family: ui-monospace, monospace;
+  font-size: 16px;
+}
+#answerBox {
+  display: grid;
+  gap: 12px;
+}
+#answerBox,
+#joinForm:has(#pairInput) {
+  margin-top: 18px;
+}
+#directStatus {
+  font-size: 15px;
+  color: #d4cbff;
+  overflow-wrap: anywhere;
+}
+</style>
+  </head>
+  <body>
+    <header>
+      <img width="40" height="40" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTcxNDI4Ii8+PHBhdGggZD0iTTEyIDEwMiA1NSAyN1E2NCAxMiA3MyAyN0wxMTYgMTAySDkyTDY0IDUxIDM2IDEwMloiIGZpbGw9IiNiNGExZmYiLz48cGF0aCBkPSJNNTQgNzcgODAgOTEgNTQgMTA1WiIgZmlsbD0id2hpdGUiLz48L3N2Zz4K" /><strong
+        >ANIKAI</strong
+      ><span id="state" role="status">По коду</span>
+    </header>
+    <main>
+      <section id="lobby">
+        <div class="art">
+          <svg
+            viewBox="0 0 420 150"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="sky" x2="0.8" y2="1">
+                <stop stop-color="#292155" />
+                <stop offset="1" stop-color="#bf79b1" />
+              </linearGradient>
+              <linearGradient id="sun" x2="0" y2="1">
+                <stop stop-color="#fff5c3" />
+                <stop offset="1" stop-color="#ffab98" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#sky)" d="M0 0h420v150H0z" />
+            <circle fill="url(#sun)" cx="271" cy="82" r="51" />
+            <path
+              fill="none"
+              stroke="#fff4da"
+              d="M62 36h5m-2-2v5m68 31h6m-3-3v6m223-49h6m-3-3v6M92 58l46-39m60 4h3m-2-2v5"
+            />
+            <path
+              fill="#554383"
+              d="m0 79 53 24 47-18 25 12 61-30 65 34 49-18 13 8 67-32 40 15v76H0z"
+            />
+            <path
+              fill="#30295b"
+              d="m0 70 84 44 31-10 77 19 39-12 64-4 125-27v70H0z"
+            />
+            <path
+              fill="#17172b"
+              d="M0 104l66 15 64-2 60 17 102-2 40-20 88-10v48H0zM51 130V39h4v91m-16-80h28v4H39zM352 130V64h3v66m-13-59h24v4h-24z"
+            />
+            <path
+              d="M-10 36Q21 60 51 51Q202 97 353 72Q395 81 432 48M-10 45Q21 70 51 58Q202 125 353 77Q395 94 432 61"
+              stroke="#17172b"
+              fill="none"
+            />
+          </svg>
+        </div>
+        <div class="inside">
+          <p class="kicker">ПРЯМОЕ ПОДКЛЮЧЕНИЕ</p>
+  <h1>Смотреть вдвоём</h1>
+  <form id="joinForm">
+    <label for="pairInput">1. Вставьте код ведущего</label>
+    <input id="pairInput" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="65536" required placeholder="ANI1.…" />
+    <button class="primary" id="join">Создать ответ</button>
+  </form>
+  <div id="answerBox" hidden>
+    <label for="answer">2. Отправьте ответ ведущему</label>
+    <input id="answer" readonly autocomplete="off" spellcheck="false">
+    <button class="primary" id="copyAnswer">Копировать ответ</button>
+  </div>
+  <p id="directStatus" role="status">Ведущий создаёт код в ANIKAI на компьютере. Срок действия — 10 минут.</p>
+  <button id="cancel" hidden>Отменить</button>
+  <p class="fine">Обменивайтесь кодами только с тем, кому доверяете. Они содержат сетевые адреса. Доступ к камере и микрофону не нужен.</p></div>
+      </section>
+      <div id="session" hidden>
+        <section class="screen">
+          <div class="player">
+            <video id="video" playsinline controls></video>
+          </div>
+          <div class="inside">
+            <div id="roomTimeline" hidden>
+              <div class="roomTime">
+                <strong id="roomPosition">0:00</strong>
+                <span id="roomClock">У ведущего</span>
+                <span id="roomDuration"></span>
+              </div>
+              <input
+                id="roomSeek"
+                type="range"
+                min="0"
+                max="1"
+                step="1"
+                value="0"
+                aria-label="Перемотать для всей комнаты"
+                disabled
+              />
+            </div>
+            <div id="controls" hidden>
+              <button data-cmd="pause" class="primary">Пауза для всех</button>
+              <button data-cmd="play">Продолжить</button>
+              <button data-cmd="back">−10 с</button>
+              <button data-cmd="forward">+10 с</button>
+            </div>
+            <button id="personal" hidden>Пауза у меня</button>
+            <p id="rights" role="status" hidden></p>
+            <div id="roomAudio" hidden>
+              <div class="row">
+                <strong>Озвучка</strong><small id="roomAudioScope"></small>
+              </div>
+              <div
+                id="roomTracks"
+                role="group"
+                aria-label="Дорожки трансляции"
+              ></div>
+            </div>
+            <div class="row">
+              <strong class="kicker" id="episode"></strong
+              ><small id="count"></small>
+            </div>
+            <h1 id="title"></h1>
+            <p id="info" role="status"></p>
+            <div class="row">
+              <button id="listen" class="primary" hidden>Включить звук</button
+              >
+            </div>
+          </div>
+        </section>
+        <section class="chat">
+          <div class="row">
+            <h2>Чат</h2>
+            <button id="leave">Выйти</button>
+          </div>
+          <div id="messages" role="log"></div>
+          <form id="send">
+            <input
+              id="text"
+              placeholder="Написать сообщение"
+              aria-label="Сообщение"
+              maxlength="240"
+              required
+            /><button class="primary">Отправить</button>
+          </form>
+          <small id="error" role="alert"></small>
+        </section>
+      </div>
+    </main>
+    <script>"use strict";
+// Both the Wi-Fi player and the Internet viewer use native media controls.
+// Reflect room state without sending the resulting play/pause events back.
+window.createRoomPlayer = function (video, { send, play, available, copy }) {
+  const rights = document.getElementById("rights"),
+    controls = document.getElementById("controls"),
+    personal = document.getElementById("personal");
+  let view = null,
+    allowed = false,
+    privatePause = false,
+    suspended = false,
+    pending = null,
+    timer,
+    error = "",
+    queue = Promise.resolve(),
+    nextSend = 0;
+  const timeline = document.getElementById("roomTimeline"),
+    seek = document.getElementById("roomSeek"),
+    audio = document.getElementById("roomAudio"),
+    tracks = document.getElementById("roomTracks");
+  let sampled = 0,
+    drag = null,
+    seeking = null,
+    trackKey = "",
+    disconnected = false;
+  function clock(t) {
+    t = Math.max(0, Math.floor(t));
+    const pad = (n) => String(n).padStart(2, "0");
+    return (
+      (t >= 3600
+        ? Math.floor(t / 3600) + ":" + pad(Math.floor(t / 60) % 60)
+        : Math.floor(t / 60)) +
+      ":" +
+      pad(t % 60)
+    );
+  }
+  function position() {
+    // Limit extrapolation if the host stalls or a poll is late.
+    const delta =
+      view.paused || disconnected
+        ? 0
+        : Math.min(2.5, (performance.now() - sampled) / 1000);
+    return Math.min(
+      view.duration || Infinity,
+      (view.time || 0) + delta * (view.speed || 1),
+    );
+  }
+  function drawTime() {
+    if (!view || timeline.hidden) return;
+    if (seeking && performance.now() > seeking.until) seeking = null;
+    const t =
+      drag === null ? (seeking?.target.time ?? position()) : Number(seek.value);
+    if (drag === null) seek.value = String(Math.floor(t));
+    const label = clock(t);
+    document.getElementById("roomPosition").textContent = label;
+    document.getElementById("roomDuration").textContent = clock(view.duration);
+    document.getElementById("roomClock").textContent =
+      drag !== null
+        ? "Перемотать всем"
+        : seeking
+          ? "Перематываем…"
+          : (view.paused ? "Пауза" : "У ведущего") +
+            (view.speed && view.speed !== 1 ? " · " + view.speed + "×" : "");
+    seek.setAttribute("aria-valuetext", label + " из " + clock(view.duration));
+  }
+  const clockTimer = setInterval(drawTime, 400);
+  function canVoice() {
+    return !!view?.voiceControl && !copy() && !disconnected && !suspended;
+  }
+  function refresh() {
+    if (!view) return;
+    timeline.hidden = !(view.media && view.duration >= 1);
+    seek.disabled = timeline.hidden || !allowed || suspended || disconnected;
+    if (seek.disabled || drag !== view.media) drag = null;
+    if (seek.disabled || seeking?.target.media !== view.media) seeking = null;
+    if (!timeline.hidden) seek.max = String(Math.floor(view.duration));
+    drawTime();
+    if (!audio) return;
+    audio.hidden = copy() || !(view.tracks?.length > 1);
+    if (audio.hidden) return;
+    const key = JSON.stringify([view.media, view.tracks]);
+    if (key !== trackKey) {
+      trackKey = key;
+      const media = view.media;
+      tracks.replaceChildren(
+        ...view.tracks.map((label, track) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent =
+            label +
+            (view.tracks.indexOf(label) !== view.tracks.lastIndexOf(label)
+              ? " · " + (track + 1)
+              : "");
+          b.onclick = () => command("voice", { media, track });
+          return b;
+        }),
+      );
+    }
+    const change = canVoice();
+    document.getElementById("roomAudioScope").textContent = change
+      ? "Для всех"
+      : "Выбирает ведущий";
+    [...tracks.children].forEach((b, i) => {
+      b.disabled = !change;
+      b.setAttribute("aria-pressed", String(i === view.track));
+    });
+  }
+  seek.oninput = () => {
+    if (!view || seek.disabled) return;
+    drag = view.media;
+    drawTime();
+  };
+  seek.onchange = () => {
+    if (drag !== null && !seek.disabled) {
+      // Keep the thumb at the last requested point while a poll is in flight.
+      // Rapid keyboard nudges must accumulate even over a slow connection.
+      const target = { time: Number(seek.value), media: drag };
+      seeking = { target, until: performance.now() + 5000 };
+      command("seek", target);
+    }
+    drag = null;
+    drawTime();
+  };
+  seek.onpointercancel = seek.onblur = () => {
+    drag = null;
+    drawTime();
+  };
+  const stopped = () =>
+    suspended || privatePause || (pending?.paused ?? !!view?.paused);
+  function render() {
+    refresh();
+    controls.hidden = !allowed;
+    personal.hidden = allowed || !available();
+    personal.disabled = !privatePause && !!view?.paused;
+    personal.textContent = privatePause
+      ? "Вернуться к просмотру"
+      : "Пауза у меня";
+    rights.hidden = false;
+    rights.textContent =
+      error ||
+      (pending
+        ? "Ждём подтверждения от ведущего…"
+        : privatePause
+          ? "Пауза только у вас. При возврате вы догоните комнату."
+          : allowed
+            ? "Пауза на видео действует для всех."
+            : "Общим просмотром управляет ведущий. Пауза на видео действует только у вас.");
+  }
+  function follow() {
+    if (!view || !available()) return;
+    if (
+      copy() &&
+      !privatePause &&
+      !suspended &&
+      !pending &&
+      video.readyState >= 1
+    ) {
+      const target = position();
+      if (Math.abs(video.currentTime - target) > (view.paused ? 0.1 : 0.65))
+        video.currentTime = target;
+      video.playbackRate = view.speed || 1;
+    }
+    if (stopped()) {
+      if (!video.paused) video.pause();
+    } else if (video.paused && !video.ended) play();
+  }
+  function finish(message = "") {
+    clearTimeout(timer);
+    pending = null;
+    error = message;
+  }
+  function command(cmd, extra) {
+    const valid = () =>
+      view &&
+      !suspended &&
+      !disconnected &&
+      (!extra || extra.media === view.media) &&
+      (cmd === "voice" ? canVoice() : allowed);
+    if (!valid()) return;
+    const toggle = cmd === "play" || cmd === "pause";
+    const intent = { paused: cmd === "pause", accepted: false };
+    if (toggle) {
+      privatePause = false;
+      finish();
+      pending = intent;
+      render();
+      follow();
+    }
+    // Serialize taps, including alternating play/pause on a slow connection.
+    queue = queue.then(async () => {
+      const ms = nextSend - Date.now();
+      if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
+      if (
+        !valid() ||
+        (toggle && pending !== intent) ||
+        (cmd === "seek" && seeking?.target !== extra)
+      )
+        return;
+      const ok = await send(cmd, extra);
+      if (cmd === "seek" && seeking?.target === extra) {
+        if (ok) seeking.accepted = true;
+        else seeking = null;
+      }
+      if (extra && valid()) {
+        error = ok
+          ? ""
+          : "Команда не принята. Проверьте права и попробуйте ещё раз.";
+        render();
+      }
+      nextSend = Date.now() + 200;
+      if (!toggle || pending !== intent) return;
+      if (ok) {
+        intent.accepted = true;
+        timer = setTimeout(() => {
+          finish("Ведущий не подтвердил команду. Повторите попытку.");
+          render();
+          follow();
+        }, 6000);
+      } else {
+        finish("Не удалось изменить воспроизведение в комнате.");
+        render();
+        follow();
+      }
+    });
+  }
+  function local(paused) {
+    privatePause = paused;
+    error = "";
+    render();
+    follow();
+  }
+  function nativeChange(event) {
+    if (
+      !view ||
+      suspended ||
+      !available() ||
+      video.ended ||
+      video.error ||
+      !video.readyState ||
+      video.paused !== (event.type === "pause") ||
+      video.paused === stopped()
+    )
+      return;
+    if (allowed && !privatePause) command(event.type);
+    else local(video.paused);
+  }
+  video.addEventListener("pause", nativeChange);
+  video.addEventListener("play", nativeChange);
+  video.addEventListener("loadedmetadata", follow);
+  personal.onclick = () => local(!privatePause);
+  for (const b of controls.querySelectorAll("[data-cmd]"))
+    b.onclick = () => command(b.dataset.cmd);
+  function suspend() {
+    suspended = true;
+    refresh();
+    if (pending) {
+      finish();
+      render();
+    }
+    if (view && available()) video.pause();
+  }
+  function resume() {
+    suspended = false;
+    refresh();
+    follow();
+  }
+  function visibility() {
+    if (document.hidden) suspend();
+    else resume();
+  }
+  document.addEventListener("visibilitychange", visibility);
+  return {
+    follow,
+    refresh,
+    offline() {
+      disconnected = true;
+      finish("Ждём восстановления связи…");
+      render();
+    },
+    dispose() {
+      disconnected = true;
+      view = null;
+      finish();
+      clearInterval(clockTimer);
+      document.removeEventListener("visibilitychange", visibility);
+      video.removeEventListener("pause", nativeChange);
+      video.removeEventListener("play", nativeChange);
+      video.removeEventListener("loadedmetadata", follow);
+      tracks?.replaceChildren();
+    },
+    stopped,
+    suspend,
+    resume,
+    // Only polls started after the server accepted the command may confirm it.
+    checkpoint: () => ({
+      toggle: pending?.accepted ? pending : null,
+      seek: seeking?.accepted ? seeking : null,
+    }),
+    update(snapshot, control, checkpoint, rtt = 0) {
+      if (disconnected || (view && view.media !== snapshot.media)) finish();
+      disconnected = false;
+      sampled =
+        performance.now() -
+        Math.min(1500, Math.max(0, snapshot.age || 0)) -
+        Math.min(400, Math.max(0, rtt / 2));
+      view = snapshot;
+      if (allowed !== !!control) {
+        allowed = !!control;
+        finish();
+      }
+      if (seeking && seeking === checkpoint?.seek) {
+        const diff = view.time - seeking.target.time;
+        if (
+          Math.abs(diff) < 0.2 ||
+          (!view.paused && diff >= 0 && diff < 4 * (view.speed || 1))
+        )
+          seeking = null;
+      }
+      if (
+        pending &&
+        pending === checkpoint?.toggle &&
+        pending.paused === !!view.paused
+      )
+        finish();
+      render();
+      follow();
+    },
+  };
+};
+
+"use strict";
+// The direct invitation is exchanged privately, without a signaling service.
+// Only the two session descriptions are shared, never TURN credentials or media URLs.
+function pairTools() {
+  const maxBytes = 48000,
+    lifetime = 10 * 60000;
+  const bad = () =>
+    Error("Код неполный или не подходит. Скопируйте его целиком.");
+  function id() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+  }
+  async function transform(bytes, encode) {
+    const Type = encode
+      ? globalThis.CompressionStream
+      : globalThis.DecompressionStream;
+    if (!Type)
+      throw Error(
+        "Обновите браузер или Android System WebView для работы с кодами.",
+      );
+    const reader = new Blob([bytes])
+      .stream()
+      .pipeThrough(new Type("gzip"))
+      .getReader();
+    const parts = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > maxBytes) throw bad();
+        parts.push(value);
+      }
+    } catch {
+      await reader.cancel().catch(() => {});
+      throw bad();
+    }
+    return new Uint8Array(await new Blob(parts).arrayBuffer());
+  }
+  function validSDP(sdp) {
+    if (
+      typeof sdp !== "string" ||
+      !sdp.startsWith("v=0\r\n") ||
+      sdp.length > maxBytes ||
+      sdp.includes("\0")
+    )
+      return false;
+    const kinds = sdp.match(/^m=\w+/gm) || [];
+    return (
+      kinds.length === 3 &&
+      ["m=audio", "m=video", "m=application"].every((k) => kinds.includes(k)) &&
+      /^a=fingerprint:sha-256 /im.test(sdp) &&
+      /^a=ice-ufrag:/m.test(sdp) &&
+      /^a=candidate:/m.test(sdp) &&
+      (sdp.match(/^a=candidate:/gm) || []).length <= 96
+    );
+  }
+  async function encode(desc, key, until) {
+    if (!validSDP(desc.sdp))
+      throw Error(
+        "Нет сетевого адреса для прямой связи. Попробуйте другую сеть или настройте TURN у ведущего.",
+      );
+    const bytes = await transform(
+      new TextEncoder().encode(JSON.stringify([key, until, desc.sdp])),
+      true,
+    );
+    return (
+      (desc.type === "offer" ? "ANI1." : "ANS1.") +
+      btoa(String.fromCharCode(...bytes))
+        .replaceAll("+", "-")
+        .replaceAll("/", "_")
+        .replace(/=+$/, "")
+    );
+  }
+  async function decode(input, type) {
+    if (typeof input !== "string" || input.length > 65536) throw bad();
+    const code = input.replace(/\s+/g, "");
+    if (
+      !code.startsWith(type === "offer" ? "ANI1." : "ANS1.") ||
+      !/^[\w-]+$/.test(code.slice(5))
+    )
+      throw bad();
+    let data;
+    try {
+      const raw = atob(code.slice(5).replaceAll("-", "+").replaceAll("_", "/"));
+      data = JSON.parse(
+        new TextDecoder("utf-8", { fatal: true }).decode(
+          await transform(
+            Uint8Array.from(raw, (c) => c.charCodeAt(0)),
+            false,
+          ),
+        ),
+      );
+    } catch {
+      throw bad();
+    }
+    if (!Array.isArray(data) || data.length !== 3) throw bad();
+    const [key, until, sdp] = data;
+    if (
+      typeof key !== "string" ||
+      !/^[a-f0-9]{32}$/.test(key) ||
+      !Number.isSafeInteger(until) ||
+      !validSDP(sdp)
+    )
+      throw bad();
+    if (until < Date.now() || until > Date.now() + lifetime + 120000)
+      throw Error(
+        "Срок действия кода истёк. Проверьте часы и запросите новый код.",
+      );
+    return { key, until, description: { type, sdp } };
+  }
+  async function local(pc, desc, signal) {
+    signal.throwIfAborted();
+    await pc.setLocalDescription(desc);
+    signal.throwIfAborted();
+    if (pc.iceGatheringState !== "complete")
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(done, 7500);
+        function check() {
+          if (pc.iceGatheringState === "complete") done();
+        }
+        function done() {
+          clearTimeout(timer);
+          pc.removeEventListener("icegatheringstatechange", check);
+          signal.removeEventListener("abort", done);
+          if (signal.aborted) reject(signal.reason);
+          else resolve();
+        }
+        pc.addEventListener("icegatheringstatechange", check);
+        signal.addEventListener("abort", done, { once: true });
+        check();
+      });
+    signal.throwIfAborted();
+    return pc.localDescription;
+  }
+  function send(channel, value) {
+    if (channel?.readyState !== "open" || channel.bufferedAmount > 64000)
+      return false;
+    try {
+      channel.send(JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function parse(value, max = 2048) {
+    if (typeof value !== "string" || value.length > max) return null;
+    try {
+      const item = JSON.parse(value);
+      return item && typeof item === "object" && !Array.isArray(item)
+        ? item
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  const clean = (v, n) =>
+    typeof v === "string"
+      ? v
+          .replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, " ")
+          .trim()
+          .slice(0, n)
+      : "";
+  async function copy(input) {
+    input.focus();
+    input.select();
+    try {
+      await navigator.clipboard.writeText(input.value);
+      return true;
+    } catch {
+      try {
+        return document.execCommand("copy");
+      } catch {
+        return false;
+      }
+    }
+  }
+  return { id, lifetime, encode, decode, local, parse, send, clean, copy };
+}
+
+
+"use strict";
+// Loaded with the bundled room player. No URL parameter or external scripts.
+const tools = pairTools(),
+  $ = (id) => document.getElementById(id),
+  video = $("video");
+let peer = null,
+  channel = null,
+  attempt = null,
+  session = false,
+  player = null,
+  timer,
+  deadline,
+  lastChat = "",
+  live = false;
+function status(text) {
+  $("directStatus").textContent = text;
+}
+function leave(reason = "Соединение закрыто. Для входа нужен новый код.") {
+  attempt?.abort();
+  attempt = null;
+  clearTimeout(timer);
+  clearTimeout(deadline);
+  tools.send(channel, { cmd: "leave" });
+  session = live = false;
+  player?.dispose();
+  player = null;
+  const old = peer;
+  peer = channel = null;
+  old?.close();
+  video.pause();
+  video.srcObject = null;
+  video.muted = false;
+  $("session").hidden = $("answerBox").hidden = $("listen").hidden = true;
+  $("lobby").hidden = false;
+  $("messages").replaceChildren();
+  lastChat = "";
+  for (const id of ["pairInput", "answer", "text"]) $(id).value = "";
+  $("error").textContent = $("title").textContent = "";
+  $("state").textContent = "По коду";
+  $("joinForm").hidden = false;
+  $("join").disabled = false;
+  $("cancel").hidden = true;
+  status(reason);
+}
+$("cancel").onclick = $("leave").onclick = () => leave();
+window.addEventListener("pagehide", () => leave());
+function startMedia() {
+  if (!session || !live || player?.stopped()) return;
+  video.play().catch((e) => {
+    if (!session || e.name !== "NotAllowedError" || player.stopped()) return;
+    video.muted = true;
+    $("listen").hidden = false;
+    video.play().catch(() => {});
+  });
+}
+$("listen").onclick = async () => {
+  video.muted = false;
+  try {
+    if (!player.stopped()) await video.play();
+    $("listen").hidden = true;
+  } catch {
+    $("error").textContent = "Нажмите кнопку воспроизведения на видео.";
+  }
+};
+$("send").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("text");
+  if (!text.value.trim()) return;
+  if (tools.send(channel, { cmd: "chat", text: text.value.slice(0, 240) }))
+    text.value = "";
+  else $("error").textContent = "Нет связи с ведущим.";
+};
+function display(data) {
+  const v = data?.view;
+  if (
+    !v ||
+    !Number.isFinite(v.time) ||
+    !Number.isFinite(v.speed) ||
+    !Number.isFinite(v.duration) ||
+    typeof v.paused !== "boolean" ||
+    !Array.isArray(v.tracks) ||
+    v.tracks.length > 32 ||
+    v.tracks.some((x) => typeof x !== "string" || x.length > 40) ||
+    !Array.isArray(data.chat) ||
+    data.chat.length > 25
+  )
+    return;
+  $("title").textContent = tools.clean(v.title, 160);
+  $("episode").textContent = "СЕРИЯ " + (Number(v.episode) || 1);
+  $("state").textContent = v.paused ? "Пауза" : "В эфире";
+  $("info").textContent = v.paused
+    ? "В комнате пауза."
+    : "В комнате идёт просмотр.";
+  const messages = JSON.stringify(data.chat);
+  if (messages !== lastChat) {
+    lastChat = messages;
+    const box = $("messages");
+    box.replaceChildren(
+      ...data.chat.map((m) => {
+        const p = document.createElement("p"),
+          b = document.createElement("b");
+        b.textContent = tools.clean(m?.name, 24);
+        p.append(b, document.createTextNode(tools.clean(m?.text, 240)));
+        return p;
+      }),
+    );
+    box.scrollTop = box.scrollHeight;
+  }
+  player.update(v, data.control === true, player.checkpoint());
+}
+function attach(pc, dc) {
+  const valid = () => pc === peer && dc === channel;
+  dc.onopen = () => {
+    if (!valid()) return;
+    session = live = true;
+    clearTimeout(deadline);
+    $("answer").value = "";
+    $("session").hidden = false;
+    $("lobby").hidden = true;
+    $("count").textContent = "Один на один";
+    $("state").textContent = "Подключено";
+    $("info").textContent = "Ждём видео…";
+    player = window.roomPlayer = window.createRoomPlayer(video, {
+      send: async (cmd, params) => tools.send(dc, { cmd, ...params }),
+      play: startMedia,
+      available: () =>
+        session &&
+        live &&
+        valid() &&
+        !!video.srcObject?.getVideoTracks().length,
+      copy: () => false,
+    });
+  };
+  dc.onmessage = ({ data }) => {
+    if (valid() && session) display(tools.parse(data, 32000));
+  };
+  dc.onclose = () => {
+    if (valid()) leave("Ведущий закрыл комнату или связь прервалась.");
+  };
+}
+$("copyAnswer").onclick = async () => {
+  const copied = await tools.copy($("answer"));
+  if (!session)
+    status(
+      copied
+        ? "Скопировано. Отправьте ответ ведущему и оставьте экран открытым."
+        : "Ответ выделен. Скопируйте его и отправьте ведущему.",
+    );
+};
+$("joinForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (attempt) return;
+  const run = (attempt = new AbortController());
+  const valid = () => run === attempt;
+  $("join").disabled = true;
+  $("cancel").hidden = false;
+  status("Проверяем код…");
+  try {
+    const code = await tools.decode($("pairInput").value, "offer");
+    if (!valid()) return;
+    const pc = (peer = new RTCPeerConnection({
+      bundlePolicy: "max-bundle",
+      iceServers: [
+        {
+          urls: [
+            "stun:stun.cloudflare.com:3478",
+            "stun:stun.l.google.com:19302",
+          ],
+        },
+      ],
+    }));
+    const stream = new MediaStream();
+    video.srcObject = stream;
+    pc.ontrack = ({ track }) => {
+      if (!valid()) return;
+      stream.addTrack(track);
+      track.onunmute = () => {
+        if (valid()) player?.follow();
+      };
+      player?.follow();
+    };
+    pc.ondatachannel = ({ channel: dc }) => {
+      if (!valid() || channel || dc.label !== "anikai-1") {
+        dc.close();
+        return;
+      }
+      channel = dc;
+      attach(pc, dc);
+    };
+    pc.onconnectionstatechange = () => {
+      if (!valid()) return;
+      if (pc.connectionState === "failed")
+        leave(
+          "Нет прямой связи. Попробуйте другую сеть или попросите ведущего настроить TURN.",
+        );
+      else if (pc.connectionState === "disconnected") {
+        live = false;
+        $("state").textContent = "Нет связи";
+        player?.offline();
+        video.pause();
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (valid()) leave("Связь прервалась. Запросите новый код.");
+        }, 25000);
+      } else if (pc.connectionState === "connected") {
+        live = true;
+        clearTimeout(timer);
+      }
+    };
+    status("Создаём ответ…");
+    await pc.setRemoteDescription(code.description);
+    const reply = await tools.local(pc, await pc.createAnswer(), run.signal);
+    const text = await tools.encode(reply, code.key, code.until);
+    if (!valid()) return;
+    if (Date.now() > code.until) throw Error("Код истёк. Запросите новый.");
+    $("pairInput").value = "";
+    $("joinForm").hidden = true;
+    $("answerBox").hidden = false;
+    $("answer").value = text;
+    $("state").textContent = "Ждём ведущего";
+    status(
+      "Отправьте этот ответ ведущему. Оставьте экран открытым до подключения.",
+    );
+    deadline = setTimeout(
+      () => {
+        if (valid()) leave("Код истёк. Запросите новый у ведущего.");
+      },
+      code.until - Date.now() + 12000,
+    );
+  } catch (e) {
+    if (valid())
+      leave(
+        e.name === "Error" &&
+          /^(Код|Нет сетевого|Срок|Обновите)/.test(e.message)
+          ? e.message
+          : "Не удалось подключиться. Проверьте код и обновите браузер или Android System WebView.",
+      );
+  }
+};
+</script>
+  </body>
+</html>

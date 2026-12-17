@@ -66,6 +66,11 @@ fs.writeFileSync(
     2,
   ),
 );
+// This offline guest contains only public UI code, never a room description.
+fs.writeFileSync(
+  path.join(dist, "ANIKAI-Guest.html"),
+  require("./build-guest.cjs").standalone(),
+);
 if (process.argv.includes("--package")) {
   const hls = path.join(root, "node_modules", "hls.js", "dist", "hls.min.js");
   if (!fs.existsSync(hls))

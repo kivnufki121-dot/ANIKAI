@@ -188,7 +188,8 @@ with sync_playwright() as pw:
     p.locator("[data-tab=rooms]").click()
     shot("room")
     p.locator("#link").fill("https://bad.example.com/#123456")
-    p.locator("#invite button").click()
+    p.get_by_role("button", name="Войти по коду", exact=True).wait_for()
+    p.get_by_role("button", name="Войти в комнату", exact=True).click()
     assert "Вставьте" in p.locator("#roomError").inner_text()
     p.evaluate(
         """window.invitation("https://demo-android-room.trycloudflare.com/#"+"a".repeat(32))"""

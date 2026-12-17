@@ -434,8 +434,8 @@ async function create() {
   handle("details", details);
   handle("related", related);
   handle("externalLinks", externalLinks);
-  const {voiceURL} = require("./voice-pages.cjs");
-  handle("openVoice", (site,path) => shell.openExternal(voiceURL(site,path)));
+  const { voiceURL } = require("./voice-pages.cjs");
+  handle("openVoice", (site, path) => shell.openExternal(voiceURL(site, path)));
   const discovery = require("./provider-discovery.cjs");
   handle("openOfficial", (url) => {
     const link = discovery.officialLink(url);
@@ -558,6 +558,21 @@ async function create() {
   });
   let opening = false;
   async function routeRoom(cmd, data) {
+    if (cmd === "saveGuest") {
+      const file = await dialog.showSaveDialog(win, {
+        title: "Сохранить гостевой плеер",
+        defaultPath: "ANIKAI-Guest.html",
+        filters: [{ name: "Плеер ANIKAI для браузера", extensions: ["html"] }],
+      });
+      if (file.canceled || !file.filePath) return false;
+      if (path.extname(file.filePath).toLowerCase() !== ".html")
+        throw Error("Сохраните файл с расширением .html");
+      await fs.promises.copyFile(
+        path.join(dist, "ANIKAI-Guest.html"),
+        file.filePath,
+      );
+      return true;
+    }
     if (cmd === "start") {
       if (opening || online.busy())
         throw Error("Сначала закройте текущую комнату");
