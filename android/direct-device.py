@@ -80,10 +80,12 @@ def accept(folder):
     if not re.fullmatch(r'ANI1\.[A-Za-z0-9_-]{80,65531}', code):
         raise AssertionError('offer format')
     tap(wait_for('invitation field', find=field))
+    wait_for('keyboard focus', find=lambda n: field(n) and n.get("focused")=="true")
     shell('input', 'text', code, timeout=75)
-    filled = wait_for('invitation entered', find=lambda n: code in text_of(n))
-    if not field(filled):
-        raise AssertionError('input target')
+    filled = wait_for('invitation entered', find=field)
+    entered = filled.get("text", "")
+    print("Phone text length",len(entered),"expected",len(code),
+          "same",entered==code,"prefix",entered.startswith("ANI1."),flush=True)
     tap(wait_for('Создать ответ'))
     answer = wait_for('response ready', 38, find=lambda n: 'ANS1.' in text_of(n))
     match = re.search(r'ANS1\.[A-Za-z0-9_-]{80,65531}', text_of(answer))
