@@ -143,6 +143,17 @@ try:
     shell("input", "keyevent", "KEYCODE_BACK")
     ui("Вход в комнату")
     print("PASS bundled direct guest screen and return")
+    shell("am", "start", "-W", "-n", activity, "-a", "android.intent.action.SEND",
+          "-t", "text/plain", "--es", "android.intent.extra.TEXT", "ANI1."+"x"*2470)
+    ui("Код вставлен")
+    tap("Создать ответ")
+    ui("Код неполный")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    ui("Вход в комнату")
+    print("PASS long direct invitation via share, manual action required and invalid code rejected")
+    shell("am", "start", "-W", "-n", activity, "-a", "android.intent.action.SEND",
+          "-t", "text/plain", "--es", "android.intent.extra.TEXT", "https://demo-android-room.trycloudflare.com/#" + "a" * 32)
+    ui("Вход в комнату")
     tap("Войти в комнату")
     ui("Запросить вход")
     screen("guest")

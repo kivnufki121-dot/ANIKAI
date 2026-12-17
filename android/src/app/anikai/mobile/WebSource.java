@@ -23,8 +23,17 @@ final class WebSource {
     static boolean validInvite(String link) {
         return link != null && INVITE.matcher(link).matches();
     }
+    private static final Pattern DIRECT_OFFER = Pattern.compile("ANI1\\.[A-Za-z0-9_-]{80,65531}");
+    private static final Pattern DIRECT_ANSWER = Pattern.compile("ANS1\\.[A-Za-z0-9_-]{80,65531}");
+    static boolean validAnswer(String answer) {
+        return answer != null && answer.length() <= 65536 && DIRECT_ANSWER.matcher(answer).matches();
+    }
     static String sharedLink(String text) {
-        if (text == null || text.length() > 4096) return "";
+        if (text == null || text.length() > 65536) return "";
+        // Only prefill a single invitation. The guest decides when to answer.
+        String compact = text.replaceAll("\\s+","");
+        if (DIRECT_OFFER.matcher(compact).matches()) return compact;
+        if (text.length() > 4096) return "";
         for (String part : text.split("\\s+")) if (validInvite(part)) return part;
         return "";
     }

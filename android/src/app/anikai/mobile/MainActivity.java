@@ -23,7 +23,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooser;
     private VideoView video;
     private SharedPreferences files;
-    private String currentId, currentTitle, currentEpisode, pendingLink;
+    private String currentId, currentTitle, currentEpisode, pendingLink, pendingOffer;
     private int resumeMs, lastPosition;
     private boolean ready, foreground, resumeAfterPause, prepared, finished;
 
@@ -58,8 +58,10 @@ public final class MainActivity extends Activity {
     }
     private void receive(Intent i) {
         if (i==null || !Intent.ACTION_SEND.equals(i.getAction()) || !"text/plain".equals(i.getType())) return;
-        String link=WebSource.sharedLink(i.getStringExtra(Intent.EXTRA_TEXT));
-        if (link.isEmpty()) { toast("Нужна полная ссылка из интернет-комнаты ANIKAI."); return; }
+        CharSequence text=i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        String link=WebSource.sharedLink(text==null?null:text.toString());
+        i.removeExtra(Intent.EXTRA_TEXT);
+        if (link.isEmpty()) { toast("Нужна ссылка на комнату или полный код ведущего ANI1."); return; }
         if (guest!=null || video!=null) {
             new AlertDialog.Builder(this).setTitle("Открыть приглашение?")
                 .setMessage("Текущий просмотр завершится.")
@@ -72,7 +74,31 @@ public final class MainActivity extends Activity {
     private void showLink(String link) {
         if (!ready) {pendingLink=link; return;}
         pendingLink=null;
+        if (link.startsWith("ANI1.")) {
+            pendingOffer=link;
+            home.evaluateJavascript("window.invitation('')",null);
+            join(WebSource.DIRECT);
+            return;
+        }
         home.evaluateJavascript("window.invitation("+JSONObject.quote(link)+")",null);
+    }
+
+    private void shareAnswer(WebView v) {
+        v.evaluateJavascript("document.getElementById('answer').value", result -> {
+            if (v!=guest || !foreground || result==null) return;
+            try {
+                Object value=new JSONTokener(result).nextValue();
+                if (!(value instanceof String) || !WebSource.validAnswer((String)value)) {
+                    toast("Создайте новый ответ.");
+                    return;
+                }
+                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT,(String)value);
+                startActivity(Intent.createChooser(send,"Отправьте ответ только ведущему"));
+            } catch (RuntimeException | JSONException ex) {
+                toast("Скопируйте ответ и передайте его ведущему.");
+            }
+        });
     }
 
     private WebView makePage(String link) {
@@ -97,6 +123,11 @@ public final class MainActivity extends Activity {
                 return source.serve(r);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (v==guest && WebSource.DIRECT.equals(link) && r.isForMainFrame()
+                        && "anikai://share-answer".equals(r.getUrl().toString())) {
+                    if (r.hasGesture()) shareAnswer(v);
+                    return true;
+                }
                 if (isRoom && v == guest && r.isForMainFrame() && "anikai://leave".equals(r.getUrl().toString())) {
                     closeRoom();
                     return true;
@@ -107,6 +138,15 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v,String url) {
                 if (v==guest) {
+                    if (WebSource.DIRECT.equals(link) && WebSource.DIRECT.equals(url)) {
+                        String code=pendingOffer;
+                        pendingOffer=null;
+                        v.evaluateJavascript("(()=>{const b=document.getElementById('shareAnswer');"+
+                            "b.hidden=false;b.onclick=()=>{location.href='anikai://share-answer'};"+
+                            (code==null?"":"document.getElementById('pairInput').value="+JSONObject.quote(code)+";"+
+                            "document.getElementById('directStatus').textContent='Код вставлен. Если вы доверяете ведущему, нажмите «Создать ответ».';")+
+                            "})()",null);
+                    }
                     v.evaluateJavascript("(function(){const back=()=>{location.href='anikai://leave'};"+
                         "for(const id of ['leave','cancel'])document.getElementById(id).addEventListener('click',back);"+
                         "const b=document.createElement('button');b.textContent='Назад';b.onclick=back;"+
@@ -168,6 +208,7 @@ public final class MainActivity extends Activity {
     }
     private void closeRoom() {
         if(guest==null)return;
+        pendingOffer=null;
         exitScreen();
         WebView old=guest;
         guest=null;

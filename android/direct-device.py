@@ -65,10 +65,7 @@ def prepare():
     shell('wm', 'size', '1080x2820')
     shell('wm', 'density', 340)
     shell('am', 'start', '-W', '-n', ACTIVITY)
-    tap(wait_for('Смотреть вместе', 55))
-    tap(wait_for('Войти по коду'))
-    wait_for('Смотреть вдвоём')
-    wait_for('Создать ответ')
+    wait_for("Смотреть вместе", 55)
 
 
 def field(node):
@@ -79,15 +76,18 @@ def accept(folder):
     code = (folder / 'incoming').read_text(encoding='ascii')
     if not re.fullmatch(r'ANI1\.[A-Za-z0-9_-]{80,65531}', code):
         raise AssertionError('offer format')
-    tap(wait_for('invitation field', find=field))
-    wait_for('keyboard focus', find=lambda n: field(n) and n.get("focused")=="true")
-    shell('input', 'text', code, timeout=75)
-    filled = wait_for('invitation entered', find=field)
+    # Send the complete offer as a messenger would, without simulating
+    # thousands of keystrokes or leaving it in the device clipboard.
+    shell("am", "start", "-W", "-n", ACTIVITY, "-a", "android.intent.action.SEND",
+          "-t", "text/plain", "--es", "android.intent.extra.TEXT", code)
+    wait_for("Код вставлен")
+    filled = wait_for("invitation", find=field)
     entered = filled.get("text", "")
-    print("Phone text length",len(entered),"expected",len(code),
-          "same",entered==code,"prefix",entered.startswith("ANI1."),flush=True)
+    print("PASS invitation through Android share, length",len(entered),"expected",len(code),
+          "same",entered==code,flush=True)
     tap(wait_for('Создать ответ'))
     answer = wait_for('response ready', 38, find=lambda n: 'ANS1.' in text_of(n))
+    print("Phone response length",len(text_of(answer)),flush=True)
     match = re.search(r'ANS1\.[A-Za-z0-9_-]{80,65531}', text_of(answer))
     if not match:
         raise AssertionError('answer format')
@@ -95,12 +95,14 @@ def accept(folder):
     pending.write_text(match.group(0), encoding='ascii')
     pending.rename(folder / 'outgoing')
     print('PASS Android generated an answer', len(match.group(0)), flush=True)
+    wait_for('Поделиться ответом', 16)
     wait_for('В эфире', 65)
     tap(wait_for('Пауза для всех', 45))
     wait_for('В комнате пауза')
     tap(wait_for('Продолжить'))
     wait_for('В комнате идёт просмотр')
     tap(wait_for('chat input', find=field))
+    wait_for('chat focus', find=lambda n: field(n) and n.get('focused')=='true')
     shell('input', 'text', 'fromandroid')
     tap(wait_for('Отправить'))
     wait_for('Ведущий закрыл комнату', 40)
