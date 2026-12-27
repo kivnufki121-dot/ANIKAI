@@ -7,6 +7,9 @@ const seasonPattern =
   /(?:^|[^a-zа-яё0-9])(?:season|сезон|s)[\s._-]*(\d{1,2})(?=$|[^0-9a-zа-яё]|e\d)|(?:^|\D)(\d{1,2})[\s._-]*сезон(?![а-яё])|(?:^|[\s._\[(])(\d{1,2})x\d{1,4}(?!\d)/gi;
 const episodePattern =
   /(?:^|[^a-zа-яё0-9])(?:s\d{1,2}[\s._-]*e|(?:ep(?:isode)?|e|серия)[\s._#-]*|\d{1,2}x)(\d{1,4})(?!\d)|(?:^|[\s._\[(])(\d{1,4})[\s._-]*серия(?![а-яё])/gi;
+// In E03.1080p the dot separates tags. In E03.5 it is a decimal point.
+const videoTag =
+  /\.(?:\d{3,4}[pi]|\d{3,4}x\d{3,4}|(?:8|10|12)bit)(?=$|[\s._()[\]-])/g;
 const normalize = (s) =>
   String(s || "")
     .normalize("NFKC")
@@ -22,8 +25,10 @@ function inferNumber(name) {
     /(?:^|[^a-zа-яё])(?:op|ed|ova|oad|pv|ncop|nced|trailer|preview|special|спецвыпуск|трейлер|опенинг|эндинг)(?![a-zа-яё])/.test(
       name,
     ) ||
-    /\d\s*[-–—+&]\s*(?:e(?:p)?)?\d+(?:\s|[.\]\)]|$)/.test(noSeason) ||
-    /(?:e(?:p(?:isode)?)?|серия|\d{1,2}x)[\s._#-]*\d+[.,]\d+/.test(noSeason)
+    /\d\s*[-–—+&]\s*(?:ep?)?\d+(?=$|[\s._()[\]-])/.test(noSeason) ||
+    /(?:e(?:p(?:isode)?)?|серия|\d{1,2}x)[\s._#-]*\d+(?:[.,]|ep?)\d+/.test(
+      noSeason.replace(videoTag, " "),
+    )
   )
     return -1;
   const marked = [...name.matchAll(episodePattern)].map((m) =>

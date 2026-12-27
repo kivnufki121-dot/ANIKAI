@@ -71,30 +71,46 @@ async function readSeason(root) {
   return { files, unsupported, unreadable };
 }
 
+// All three pickers must return the same local URL for the same path.
+function registerLocalVideos(paths, current) {
+  const known = new Map(Object.entries(current).map(([id, f]) => [f, id]));
+  let media = current;
+  const files = paths.map((file) => {
+    let id = known.get(file);
+    if (!id) {
+      id = randomUUID();
+      known.set(file, id);
+      if (media === current) media = { ...current };
+      media[id] = file;
+    }
+    return {
+      id,
+      name: path.basename(file),
+      url: "anikai-media://" + id + "/video",
+    };
+  });
+  return { media, files };
+}
+
 function registerVoiceFiles(scan, options, matchVoiceFiles, current) {
   const { matched, skipped } = matchVoiceFiles(scan.files, {
     folder: true,
     total: options?.total,
     movie: options?.movie === true,
   });
-  const known = new Map(Object.entries(current).map(([id, f]) => [f, id]));
-  const media = { ...current };
-  const files = matched.map(({ index, number, studio }) => {
-    const f = scan.files[index];
-    const id = known.get(f.path) || randomUUID();
-    known.set(f.path, id);
-    media[id] = f.path;
-    return {
-      name: f.name,
-      number,
-      studio,
-      url: "anikai-media://" + id + "/video",
-    };
-  });
+  const { media, files } = registerLocalVideos(
+    matched.map(({ index }) => scan.files[index].path),
+    current,
+  );
   return {
     media,
     result: {
-      files,
+      files: matched.map(({ number, studio }, i) => ({
+        name: files[i].name,
+        number,
+        studio,
+        url: files[i].url,
+      })),
       skipped: {
         ...skipped,
         unsupported: scan.unsupported,
@@ -103,4 +119,4 @@ function registerVoiceFiles(scan, options, matchVoiceFiles, current) {
     },
   };
 }
-module.exports = { readSeason, registerVoiceFiles };
+module.exports = { readSeason, registerLocalVideos, registerVoiceFiles };

@@ -21,14 +21,19 @@ require("../electron/smoke.cjs").smoke = async function (host) {
       );
     }
     dialog.showOpenDialog = async (_owner, opts) => {
+      if (opts.properties.includes("openFile"))
+        return { canceled: false, filePaths: [path.join(dir, "AniDub", "01.mkv")] };
       assert.deepEqual(opts.properties, ["openDirectory"]);
       return { canceled: false, filePaths: [dir] };
     };
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: guest });
     const result = await host.webContents.executeJavaScript(
       `(async()=>{
+      const single=await window.anikai.pickVideo();
       const first=await window.anikai.pickVoiceFolder({total:2});
       const second=await window.anikai.pickVoiceFolder({total:2});
+      const [multi]=await window.anikai.pickVideos();
+      const repeat=await window.anikai.pickVideo();
       const v=document.createElement("video");
       v.muted=true;
       v.src=first.files[0].url;
@@ -41,7 +46,7 @@ require("../electron/smoke.cjs").smoke = async function (host) {
       const width=v.videoWidth;
       v.pause();v.remove();
       const saved=await window.anikai.room("saveGuest");
-      return {first,stable:JSON.stringify(first)===JSON.stringify(second),width,saved};
+      return {first,single,multi,repeat,stable:JSON.stringify(first)===JSON.stringify(second),width,saved};
     })()`,
       true,
     );
@@ -55,6 +60,11 @@ require("../electron/smoke.cjs").smoke = async function (host) {
       ),
     );
     assert.ok(result.stable && result.saved && result.width === 320);
+    const dub = result.first.files.find((f) => f.studio === "AniDub");
+    assert.deepEqual(result.single, { name: "01.mkv", url: dub.url });
+    assert.deepEqual(result.repeat, result.single);
+    assert.equal(result.multi.url, dub.url);
+    assert.notEqual(result.first.files[0].url, result.first.files[1].url);
     assert.ok(!JSON.stringify(result).includes(dir));
     assert.deepEqual(
       await fs.readFile(guest),
