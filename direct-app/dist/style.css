@@ -2581,6 +2581,57 @@ body:not(.custom-wallpaper) #cards .tile {
   min-width: 0;
   max-width: 100%;
 }
+#settingsOpen.has-update {
+  position: relative;
+}
+#settingsOpen.has-update::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.update-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.update-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.update-heading strong { font-size: 19px; }
+.update-box p { margin: 0; }
+#updateBackupStatus:empty { display: none; }
+.update-box summary, .update-extra summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 14px;
+}
+.update-box button { padding: 9px 12px; }
+.update-box progress { width: 100%; accent-color: var(--accent); }
+#updatePackage {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+#updateHash { display: block; margin: 8px 0; user-select: all; }
+.update-extra .field { display: grid; gap: 6px; margin-top: 12px; }
+.update-extra input, .update-extra select { min-width: 0; max-width: 100%; }
 body[data-theme="light"] .warn {
   color: #953b1e;
 }

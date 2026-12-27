@@ -1,3 +1,4 @@
+import { setupUpdates } from "./updates.mjs";
 import { setupVoiceLibrary } from "./voice-library.mjs";
 import { voiceStudio, audioTitle, renderVoicePages } from "./voices.mjs";
 import {
@@ -4141,66 +4142,7 @@ export function mountController() {
     renderSchedule();
   };
 
-  let releaseLink = "",
-    updateSeq = 0;
-  $("updateRepo").value = settings.updateRepo || "";
-  $("autoUpdateCheck").checked = !!settings.autoUpdateCheck;
-  function updateSettings() {
-    ++updateSeq;
-    releaseLink = "";
-    $("updateOpen").hidden = true;
-    $("updateCheck").disabled = false;
-    settings.updateRepo = $("updateRepo").value.trim();
-    settings.autoUpdateCheck = $("autoUpdateCheck").checked;
-    put("settings", settings);
-    $("updateStatus").textContent = settings.updateRepo
-      ? "Репозиторий сохранён."
-      : "Канал релизов не настроен.";
-  }
-  $("updateRepo").onchange = updateSettings;
-  $("autoUpdateCheck").onchange = updateSettings;
-  async function checkUpdates() {
-    let seq = ++updateSeq;
-    releaseLink = "";
-    $("updateOpen").hidden = true;
-    let repo = $("updateRepo").value.trim();
-    if (!repo || !window.anikai?.checkUpdates) {
-      $("updateStatus").textContent =
-        "Канал релизов не настроен или недоступен.";
-      return;
-    }
-    $("updateCheck").disabled = true;
-    $("updateStatus").textContent = "Проверяем GitHub Releases…";
-    try {
-      let r = await window.anikai.checkUpdates(repo);
-      if (seq !== updateSeq) return;
-      releaseLink = r.available?.url || "";
-      $("updateOpen").hidden = !releaseLink;
-      $("updateStatus").textContent = releaseLink
-        ? "Найдена версия " +
-          r.available.version +
-          " (текущая " +
-          r.current +
-          "). Проверьте происхождение релиза перед установкой."
-        : "Более новая версия в этом репозитории не найдена. Текущая " +
-          r.current +
-          ".";
-    } catch (e) {
-      if (seq === updateSeq)
-        $("updateStatus").textContent =
-          "Не удалось проверить релизы. Убедитесь, что репозиторий существует и доступен.";
-    } finally {
-      if (seq === updateSeq) $("updateCheck").disabled = false;
-    }
-  }
-  $("updateCheck").onclick = () => void checkUpdates();
-  $("updateOpen").onclick = () => {
-    if (releaseLink)
-      window.anikai.openUpdate(releaseLink).catch(() => {
-        $("updateStatus").textContent = "Не удалось открыть релиз.";
-      });
-  };
-  if (settings.autoUpdateCheck && settings.updateRepo) void checkUpdates();
+  setupUpdates(ctx, appVersion);
 
   // v5.1: browse data, exact-ID imported provider catalogue, measured playback, and presentation.
 

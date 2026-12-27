@@ -18,6 +18,13 @@ jobs:
       - run: npm test
       - name: Reopen the library after interrupting playback
         run: node tests/resume-electron.cjs
+      - name: Check update discovery and file verification with synthetic bytes
+        shell: pwsh
+        run: |
+          $bin = "./node_modules/electron/dist/electron.exe"
+          $check = Start-Process $bin -WindowStyle Hidden -ArgumentList 'tests/updates-electron.cjs','--smoke-test','--disable-gpu' -RedirectStandardOutput 'updates.out' -RedirectStandardError 'updates.err' -PassThru -Wait
+          Get-Content updates.out
+          if ($check.ExitCode -ne 0) { Get-Content updates.err -Tail 30; throw 'Update smoke test failed' }
       - name: Check startup with an empty and a saved catalog
         shell: pwsh
         run: |
@@ -48,6 +55,7 @@ jobs:
           python -m playwright install chromium --only-shell
           python tests/reconnect-ui.py
           python tests/performance-ui.py
+          python tests/updates-ui.py
       - name: Verify native local media, imported studio folders and exported guest
         shell: pwsh
         run: |
