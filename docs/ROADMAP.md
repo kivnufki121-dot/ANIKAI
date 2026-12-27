@@ -12,7 +12,7 @@
 - [x] Измерить запуск каталога, убрать лишнюю отрисовку при наличии кеша и показать первые свежие карточки до ответа медленного источника. [PR № 7](https://github.com/kivnufki121-dot/ANIKAI/pull/7), [результаты](catalog-startup.md) и [проверка в Electron](../tests/catalog-startup.cjs).
 - [x] Измерить память при повторном открытии и закрытии плеера. Освобождать DASH, отменять ожидание метаданных и останавливать предпросмотр при закрытии. [PR № 9](https://github.com/kivnufki121-dot/ANIKAI/pull/9), [замеры](player-memory.md) и [проверка в Electron](../tests/player-memory.cjs).
 - [x] После аварийного закрытия открывать медиатеку с последней записанной позицией. [PR № 11](https://github.com/kivnufki121-dot/ANIKAI/pull/11), [прерывание записи SQLite](../tests/crash-recovery.test.cjs) и [два последовательных запуска Electron](../tests/resume-electron.cjs).
-- [x] Упростить обновление Windows. Подбирать файл для текущей установки, показывать инструкции и проверять SHA-256. [Выбор и загрузка](../tests/updates.test.cjs), [проверка в Electron](../tests/updates-electron.cjs) и [интерфейс](../tests/updates-ui.py).
+- [x] Упростить обновление Windows. Подбирать файл для текущей установки, показывать инструкции и проверять SHA-256. [PR № 13](https://github.com/kivnufki121-dot/ANIKAI/pull/13), [выбор и загрузка](../tests/updates.test.cjs), [проверка в Electron](../tests/updates-electron.cjs) и [интерфейс](../tests/updates-ui.py).
 
 **Следующий шаг** — проверить автоматический пропуск размеченных опенингов и эндингов для 8.6. Проверить обе настройки по отдельности, перемотку назад и серии без разметки.
 
