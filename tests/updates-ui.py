@@ -14,7 +14,11 @@ def assets(route):
     file = (dist / url.path.lstrip("/")).resolve()
     if url.hostname != "app.test" or not file.is_relative_to(dist) or not file.is_file():
         return route.abort()
-    mime = mimetypes.guess_type(file.name)[0]
+    # Match the packaged protocol even when Windows has no .mjs association.
+    mime = {".js": "text/javascript", ".mjs": "text/javascript",
+            ".css": "text/css", ".html": "text/html"}.get(file.suffix)
+    if not mime:
+        mime = mimetypes.guess_type(file.name)[0]
     route.fulfill(path=file, content_type=mime or "application/octet-stream")
 
 
@@ -48,10 +52,13 @@ with sync_playwright() as pw:
     page.set_default_timeout(10000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: print(m.text[:300]) if m.type == "error" else None)
     page.route("**/*", assets)
     page.add_init_script(bridge)
     page.goto("https://app.test/index.html")
     loc = page.locator
+    expect(loc("#updateVersion")).to_contain_text("ANIKAI")
+    assert not errors, errors
     loc("#settingsOpen").click()
     loc("#jumpUpdates").click()
     assert page.evaluate("calls.length === 0")
