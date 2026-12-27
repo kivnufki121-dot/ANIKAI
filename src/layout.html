@@ -1157,6 +1157,7 @@
         ><button type="button" data-jump="dataSection">Данные</button
         ><button type="button" data-jump="checkSection">Диагностика</button>
         <button type="button" data-jump="systemSection">Система</button>
+        <button type="button" id="jumpUpdates" data-jump="updateSection">Обновления</button>
       </div>
     </div>
     <section class="appearance-box" id="appearanceSection">
@@ -1394,30 +1395,58 @@
     <label><input id="discordOpt" type="checkbox"> Показывать название и серию в Discord для Windows</label>
     <input id="discordApp" inputmode="numeric" maxlength="23" placeholder="Discord Application ID" aria-label="Discord Application ID">
     <p id="integrationInfo" class="sub"></p>
-    <h3>Обновление и возврат версии</h3>
-    <p class="sub">Доступ к закрытому репозиторию через GitHub CLI для Windows после входа. Для скачивания через браузер откройте релизы.</p>
-    <div class="feature-actions"><button type="button" id="releasesBrowser">Релизы на GitHub ↗</button><button type="button" id="releasesList">Получить версии</button><label><input type="checkbox" id="preReleases"> Тестовые версии</label></div>
-    <div class="feature-actions" id="versionManage" hidden><select id="versions" aria-label="Версия для установки"></select><button type="button" id="downloadUpdate">Скачать и проверить</button></div>
-    <p class="sub" id="releaseResult" role="status"></p>
-    <h3>Проверка открытого репозитория</h3>
-    <p class="sub">
-      Укажи доверенный репозиторий проекта. Автоматическая установка отключена
-      до появления подписанного канала релизов.
-    </p>
-    <label class="field"
-      >GitHub-репозиторий<input
-        id="updateRepo"
-        placeholder="owner/ANIKAI"
-        maxlength="140" /></label
-    ><label
-      ><input id="autoUpdateCheck" type="checkbox" /> Проверять новые версии при
-      запуске</label
-    >
-    <div class="smallbuttons">
-      <button id="updateCheck" type="button">Проверить обновления</button
-      ><button id="updateOpen" type="button" hidden>Открыть релиз ↗</button>
-    </div>
-    <p id="updateStatus" class="sub" role="status"></p>
+    <h3 id="updateSection">Обновления</h3>
+    <section class="update-box" aria-labelledby="updateSection">
+      <div class="update-heading">
+        <div>
+          <strong id="updateVersion"></strong>
+          <div class="sub" id="updateChannel"></div>
+        </div>
+        <button class="primary" id="updateCheck" type="button">Проверить обновления</button>
+      </div>
+      <label><input id="autoUpdateCheck" type="checkbox" /> Проверять при запуске</label>
+      <p id="updateStatus" role="status" hidden></p>
+      <div id="updatePackage" hidden>
+        <strong id="updateFile"></strong>
+        <p id="updateSteps" class="sub"></p>
+        <div class="smallbuttons">
+          <button type="button" class="primary" id="updateDownload">Скачать и проверить</button>
+          <button type="button" id="updateVerify">Проверить свой файл</button>
+          <button type="button" id="updateCancel" hidden>Отменить</button>
+        </div>
+        <progress id="updateProgress" aria-label="Загрузка обновления" hidden></progress>
+        <p id="updateResult" role="status" hidden></p>
+        <details>
+          <summary>Контрольная сумма SHA-256</summary>
+          <code id="updateHash"></code>
+          <p class="sub">Сумма помогает обнаружить повреждение файла. Сборка не имеет цифровой подписи.</p>
+        </details>
+      </div>
+      <div class="smallbuttons">
+        <button id="updateOpen" type="button" hidden>Открыть релиз ↗</button>
+        <button id="updateBackup" type="button">Сохранить копию медиатеки</button>
+        <button type="button" id="releasesBrowser">Все версии ↗</button>
+      </div>
+      <p class="sub" id="updateBackupStatus" role="status"></p>
+    </section>
+    <details class="update-extra" id="updateAdvanced">
+      <summary>Другой репозиторий и возврат версии</summary>
+      <label class="field">Репозиторий GitHub
+        <input id="updateRepo" placeholder="kivnufki121-dot/ANIKAI" maxlength="140" spellcheck="false" />
+      </label>
+      <p class="sub">Очистите поле, чтобы вернуться к официальному каналу. Для сторонних репозиториев доступна только страница релиза.</p>
+      <p>Архив ANIKAI через GitHub CLI</p>
+      <p class="sub">Для загрузки старой версии нужен GitHub CLI с выполненным входом. Сначала сохраните резервную копию.</p>
+      <div class="feature-actions">
+        <button type="button" id="releasesList">Получить версии</button>
+        <label><input type="checkbox" id="preReleases"> Тестовые версии</label>
+      </div>
+      <div class="feature-actions" id="versionManage" hidden>
+        <select id="versions" aria-label="Версия для установки"></select>
+        <button type="button" id="downloadUpdate">Скачать и проверить</button>
+      </div>
+      <p class="sub" id="releaseResult" role="status"></p>
+    </details>
     <p id="settingsStatus" class="sub" role="status"></p>
     <button class="primary">Закрыть</button>
   </form>

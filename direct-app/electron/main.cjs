@@ -249,17 +249,23 @@ async function create() {
   handle("discord", (id, title, episode) =>
     presence.update(id, title, episode),
   );
+  const { installation, createUpdateCheck } = require("./update-check.cjs");
+  const kind = installation({
+    folder: portable,
+    portableFile: process.env.PORTABLE_EXECUTABLE_FILE,
+    executable: path.basename(process.execPath),
+  });
+  const updater = createUpdateCheck(app.getVersion(), globalThis.fetch, kind);
   handle(
     "versions",
     require("./releases.cjs").releaseManager({
+      updater,
+      kind,
       app,
       dialog,
       shell,
       window: () => win,
     }),
-  );
-  const updater = require("./update-check.cjs").createUpdateCheck(
-    app.getVersion(),
   );
   handle("checkUpdates", (repo) => updater.check(repo));
   handle("openUpdate", (url) =>
