@@ -11,7 +11,7 @@
 
 <img src="screens/direct-host-840.png" width="510" alt="Ведущий отправляет приглашение и принимает ответ"> <img src="screens/direct-840.png" width="270" alt="Вход по коду на телефоне">
 
-[Гостевой плеер для ПК](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.5.5/ANIKAI-Guest.html) · [Скачать Android APK](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.5.0/ANIKAI-8.5.0-Android.apk)
+[Гостевой плеер для ПК](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.5.6/ANIKAI-Guest.html) · [Скачать Android APK](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.5.0/ANIKAI-8.5.0-Android.apk)
 
 **Если нет сетевого адреса**, проверьте подключение и повторите «Создать код». Если уже отправили ответ, оставьте плеер открытым. При сообщении об ошибке связи ведущий создаёт новый код.
 
@@ -95,11 +95,11 @@
 
 В настройках включите отслеживание озвученных серий и качества AniLiberty. Сначала программа запоминает доступные варианты. Новые серии и повышение качества появляются в «Ещё → Уведомления». Проверка идёт, пока работает приложение. Системные уведомления включаются отдельно. Сведения из расписания Shikimori по-прежнему относятся к выходу оригинала.
 
-## ANIKAI 8.5.5 • Устройства и облако
+## ANIKAI 8.5.6 • Устройства и облако
 
 ### Установка
 
-На странице [релиза 8.5.5](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.5.5) раскройте Assets. Основной файл называется **ANIKAI-8.5.5-Offline-Setup-x64.exe**. Проверьте сумму по SHA256SUMS.txt. Дополнительные сборки Setup и Portable имеют отдельные суммы в SHA256-Extras.txt. Файлы Source code и ANIKAI-Mobile.zip не нужны для установки на ПК. Нужен вход в GitHub с доступом к репозиторию.
+На странице [релиза 8.5.6](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.5.6) раскройте Assets. Основной файл называется **ANIKAI-8.5.6-Offline-Setup-x64.exe**. Проверьте сумму по SHA256SUMS.txt. Дополнительные сборки Setup и Portable имеют отдельные суммы в SHA256-Extras.txt. Файлы Source code и ANIKAI-Mobile.zip не нужны для установки на ПК. Нужен вход в GitHub с доступом к репозиторию.
 
 ### Перенос между компьютерами
 
