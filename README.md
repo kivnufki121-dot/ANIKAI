@@ -1,5 +1,7 @@
 # ANIKAI 8.5.1
 
+[План развития до 9.0 и ход работы](docs/ROADMAP.md)
+
 **[Скачать установщик ANIKAI 8.5.1 для Windows 10 и 11 x64](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.5.1/ANIKAI-8.5.1-Offline-Setup-x64.exe)** · [Все файлы](https://github.com/kivnufki121-dot/ANIKAI/releases/tag/v8.5.1)
 
 **[Скачать APK для Android 8.0 и новее](https://github.com/kivnufki121-dot/ANIKAI/releases/download/v8.5.0/ANIKAI-8.5.0-Android.apk)** · [Установка и функции на телефоне](android/README.md)

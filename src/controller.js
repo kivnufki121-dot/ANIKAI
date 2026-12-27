@@ -543,9 +543,8 @@ export function mountController() {
     stableSample = null;
     const source = selectedSource,
       generation = playbackGeneration,
-      position = resumePosition(),
       height = recoveryHeight();
-    reconnectPosition = position;
+    reconnectPosition = resumePosition();
     reconnectAttempt++;
     report("playback", "reconnect-scheduled");
     setStatus(
@@ -564,7 +563,7 @@ export function mountController() {
       )
         return;
       report("playback", "reconnect-attempt");
-      startSource(source, height, position, true, reconnectAttempt);
+      startSource(source, height, reconnectPosition, true, reconnectAttempt);
     }, delay);
     return true;
   }
@@ -2626,7 +2625,11 @@ export function mountController() {
     }
   });
   video.addEventListener("stalled", watchStall);
-  video.addEventListener("seeking", clearStall);
+  video.addEventListener("seeking", () => {
+    clearStall();
+    // A seek changes the retry target, but does not prove playback recovered.
+    if (reconnectTimer !== null) reconnectPosition = resumePosition();
+  });
   video.addEventListener("ended", clearReconnect);
   video.addEventListener("seeked", () => saveProgress(true));
   window.addEventListener("pagehide", () => {

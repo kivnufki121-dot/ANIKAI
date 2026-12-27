@@ -16,6 +16,17 @@ jobs:
       - run: node scripts/prepare-rooms.cjs
       - run: npm run build
       - run: npm test
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify playback recovery and seeking during a network failure
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --quiet playwright==1.56.0
+          python -m playwright install chromium --only-shell
+          python tests/reconnect-ui.py
       - name: Verify native local media, imported studio folders and exported guest
         shell: pwsh
         run: |
