@@ -186,13 +186,30 @@ function createSnapshots(shiki, libria, cache) {
       if (!results.length) return null;
       return combine(results);
     },
-    async catalog(mode, input) {
+    async catalog(mode, input, onPreview) {
       const { q, names } = context(mode, input);
       if (!names.length) return combine([]);
-      const results = await Promise.all(names.map((n) => one(n, q)));
-      if (results.every((r) => r.failed))
-        throw Error("Каталоги недоступны, сохранённой страницы нет");
-      return combine(results);
+      const generation = epoch;
+      let timer;
+      async function load(name) {
+        const result = await one(name, q);
+        // Avoid an extra render when the providers finish together.
+        if (onPreview && names.length > 1 && !timer &&
+            !result.error && result.list?.length) {
+          timer = setTimeout(() => {
+            if (generation === epoch) onPreview({ name, list: result.list });
+          }, 80);
+        }
+        return result;
+      }
+      try {
+        const results = await Promise.all(names.map(load));
+        if (results.every((r) => r.failed))
+          throw Error("Каталоги недоступны, сохранённой страницы нет");
+        return combine(results);
+      } finally {
+        clearTimeout(timer);
+      }
     },
     clear() {
       epoch++;

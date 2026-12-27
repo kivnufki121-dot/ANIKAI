@@ -16,6 +16,16 @@ jobs:
       - run: node scripts/prepare-rooms.cjs
       - run: npm run build
       - run: npm test
+      - name: Check startup with an empty and a saved catalog
+        shell: pwsh
+        run: |
+          $bin = "./node_modules/electron/dist/electron.exe"
+          foreach ($profile in 'cold', 'warm') {
+            $flags = @('tests/catalog-startup.cjs', '--smoke-test', '--disable-gpu')
+            if ($profile -eq 'warm') { $flags += '--warm' }
+            $check = Start-Process $bin -ArgumentList $flags -RedirectStandardOutput 'catalog.out' -RedirectStandardError 'catalog.err' -PassThru -Wait
+            Get-Content catalog.out
+            if ($check.ExitCode -ne 0) { Get-Content catalog.err -Tail 30; throw "Catalog startup failed ($profile)" }
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -27,6 +37,7 @@ jobs:
           python -m pip install --quiet playwright==1.56.0
           python -m playwright install chromium --only-shell
           python tests/reconnect-ui.py
+          python tests/performance-ui.py
       - name: Verify native local media, imported studio folders and exported guest
         shell: pwsh
         run: |

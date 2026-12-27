@@ -39,7 +39,9 @@ fs.cpSync(
 const head = fs
   .readFileSync(path.join(root, "index.html"), "utf8")
   .split("<body>")[0]
-  .replace("</head>", '<link rel="stylesheet" href="./style.css"></head>');
+  .replace("</head>", '<link rel="stylesheet" href="./style.css">' +
+    '<link rel="modulepreload" href="./boot.mjs">' +
+    '<link rel="modulepreload" href="./controller.js"></head>');
 const layout = fs.readFileSync(path.join(root, "src", "layout.html"), "utf8");
 fs.writeFileSync(
   path.join(dist, "index.html"),

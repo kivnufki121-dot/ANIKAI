@@ -290,7 +290,7 @@ export function setupDiscovery(ctx) {
     }
     box.replaceChildren(frag);
     for (const r of box.querySelectorAll(".shelf"))
-      r.scrollLeft = old[r.dataset.key] || 0;
+        if (old[r.dataset.key]) r.scrollLeft = old[r.dataset.key];
   }
   const day = Math.floor(Date.now() / 86400000);
   async function fetchExtras() {
