@@ -1,14 +1,20 @@
 name: Windows installer and release
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'codex/release-*']
+    paths: ['package.json', '.github/workflows/publish.yml']
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
-  verify-and-publish:
-    if: github.ref == 'refs/heads/main'
+  verify:
     runs-on: windows-2025
-    timeout-minutes: 18
-    permissions:
-      contents: write
+    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -21,6 +27,7 @@ jobs:
           go-version: '1.27.5'
           cache: false
       - name: Validate release, run tests and build installer
+        id: version
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -28,6 +35,10 @@ jobs:
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($v -notmatch '^\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$') { throw 'Invalid version' }
           "VER=$v" >> $env:GITHUB_ENV
+          "version=$v" >> $env:GITHUB_OUTPUT
+          npm ci --no-audit --no-fund
+          node node_modules/electron/install.js
+          npm run build:react
           node scripts/prepare-rooms.cjs
           node scripts/build-static.cjs
           npm test
@@ -66,20 +77,6 @@ jobs:
           node scripts/build-guest.cjs .
           if ((Get-FileHash "$dir/app/dist/ANIKAI-Guest.html").Hash -ne (Get-FileHash "ANIKAI-Guest.html").Hash) { throw 'Installed guest file does not match release' }
           if (Test-Path mobile) { Compress-Archive -Path mobile/* -DestinationPath ANIKAI-Mobile.zip }
-      - name: Publish tested build
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          exe="ANIKAI-$VER-Offline-Setup-x64.exe"
-          flags=()
-          [[ "$VER" != *-* ]] || flags+=(--prerelease)
-          assets=("$exe" Windows-smoke.json ANIKAI-Guest.html)
-          if [[ -f ANIKAI-Mobile.zip ]]; then assets+=(ANIKAI-Mobile.zip); fi
-          sha256sum "${assets[@]}" > SHA256SUMS.txt
-          gh release create "v$VER" "${assets[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file docs/current-release.md "${flags[@]}"
-
       - name: Package conventional installer and portable version
         if: "!contains(env.VER, 'beta')"
         shell: pwsh
@@ -88,7 +85,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          npm ci --no-audit --no-fund
           npm run dist:win -- --publish never
           node scripts/smoke-win.cjs
           Copy-Item "release/ANIKAI-Setup-$env:VER.exe" .
@@ -107,13 +103,79 @@ jobs:
           if ((Get-FileHash "$target/resources/app/mobile/playback.js").Hash -ne (Get-FileHash "mobile/playback.js").Hash) { throw 'NSIS room controls missing or invalid' }
           node scripts/smoke-win.cjs "$target/ANIKAI.exe"
           node scripts/smoke-win.cjs "./ANIKAI-Portable-$env:VER.exe"
-      - name: Attach verified additional installers
-        if: "!contains(env.VER, 'beta')"
+
+      - name: Prepare verified release files
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          extra=("ANIKAI-Setup-$VER.exe" "ANIKAI-Portable-$VER.exe")
-          sha256sum "${extra[@]}" > SHA256-Extras.txt
-          gh release upload "v$VER" "${extra[@]}" SHA256-Extras.txt
+          mkdir upload
+          files=("ANIKAI-$VER-Offline-Setup-x64.exe" Windows-smoke.json ANIKAI-Guest.html ANIKAI-Mobile.zip)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cp "${files[@]}" SHA256SUMS.txt docs/current-release.md upload/
+          if [[ "$VER" != *-beta.* ]]; then
+            extra=("ANIKAI-Setup-$VER.exe" "ANIKAI-Portable-$VER.exe")
+            sha256sum "${extra[@]}" > SHA256-Extras.txt
+            cp "${extra[@]}" SHA256-Extras.txt upload/
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-windows
+          path: upload/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.repository == 'kivnufki121-dot/ANIKAI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-windows
+      - name: Check artifacts and wait for CI on the exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          if [[ "$VER" != *-beta.* ]]; then sha256sum -c SHA256-Extras.txt; fi
+          repo="repos/$GITHUB_REPOSITORY"
+          # Both push workflows must be present. Empty or pending results never pass.
+          for attempt in {1..80}; do
+            runs=$(gh api "$repo/actions/runs?event=push&head_sha=$GITHUB_SHA&per_page=100")
+            if jq -e '
+              .total_count <= 100 and
+              ([.workflow_runs[] | select(.head_branch=="main" and .path!=".github/workflows/publish.yml")] |
+                any(.path==".github/workflows/windows.yml") and
+                any(.path==".github/workflows/android-candidate.yml") and
+                all(.conclusion=="success"))
+            ' <<< "$runs" >/dev/null; then break; fi
+            if (( attempt == 80 )); then echo 'Missing or unsuccessful CI'; exit 1; fi
+            sleep 15
+          done
+          gh api "$repo/commits/$GITHUB_SHA/status" | jq -e '.total_count == 0 or .state=="success"'
+          gh api "$repo/commits/$GITHUB_SHA/check-runs?per_page=100" |
+            jq -e --arg run "/actions/runs/$GITHUB_RUN_ID/" '
+              .total_count <= 100 and
+              all(.check_runs[]; ((.details_url // "") | contains($run)) or .conclusion=="success")'
+          latest=$(gh api "$repo/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "v$VER" ]]; then echo "Already published"; exit 0; fi
+          [[ "$(printf '%s\n' "$latest" "v$VER" | sort -V | tail -1)" == "v$VER" ]]
+          tags=$(gh api "$repo/git/matching-refs/tags/v$VER")
+          jq -e --arg tag "refs/tags/v$VER" 'all(.[]; .ref != $tag)' <<< "$tags"
+          [[ "$(gh api "$repo/branches/main" --jq .commit.sha)" == "$GITHUB_SHA" ]]
+          flags=()
+          [[ "$VER" != *-* ]] || flags+=(--prerelease)
+          assets=("ANIKAI-$VER-Offline-Setup-x64.exe" Windows-smoke.json ANIKAI-Guest.html ANIKAI-Mobile.zip SHA256SUMS.txt)
+          if [[ "$VER" != *-beta.* ]]; then
+            assets+=("ANIKAI-Setup-$VER.exe" "ANIKAI-Portable-$VER.exe" SHA256-Extras.txt)
+          fi
+          gh release create "v$VER" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ANIKAI $VER · Windows x64" --notes-file current-release.md "${flags[@]}"
