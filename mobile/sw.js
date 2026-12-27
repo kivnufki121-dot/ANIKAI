@@ -1,4 +1,4 @@
-const cacheName = "anikai-8.5.2";
+const cacheName = "anikai-8.5.3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
