@@ -56,6 +56,43 @@ test("marked, bracketed, Russian and plain episode numbers ignore quality and se
   );
 });
 
+test("dotted video tags after an episode are not fractional episode numbers", async () => {
+  const { matchVoiceFiles } = await matcher;
+  const files = [
+    "Title.S01E03.1080p.WEB-DL.AniDub.mkv",
+    "1x04.720P.x264 [AniDub].mp4",
+    "Серия 05.1920x1080 [AniDub].mkv",
+    "EP06.10bit.2160p.AniDub.webm",
+  ].map((name) => ({ name }));
+  for (const folder of [true, false]) {
+    const result = matchVoiceFiles(files, { folder, total: 5, episode: 1 });
+    assert.deepEqual(
+      result.matched.map((row) => row.number),
+      [3, 4, 5],
+    );
+    assert.deepEqual(result.skipped, { unknown: 0, number: 0, range: 1 });
+  }
+});
+
+test("combined and fractional episodes never fall back to the current episode", async () => {
+  const { matchVoiceFiles } = await matcher;
+  for (const name of [
+    "S01E07E08.mkv",
+    "S01E03+04_720p.mkv",
+    "S01E03-04.1080p.mkv",
+    "S01E03.5.1080p.mkv",
+    "Серия 03,5.mkv",
+    "S01E03.1080preview.mkv",
+  ]) {
+    const file = { name: "[AniDub] " + name };
+    for (const folder of [true, false]) {
+      const result = matchVoiceFiles([file], { folder, episode: 2 });
+      assert.deepEqual(result.matched, [], name);
+      assert.equal(result.skipped.number, 1, name);
+    }
+  }
+});
+
 test("extras, unmarked numbers, quality, ranges and duplicate studios are not guessed", async () => {
   const { matchVoiceFiles } = await matcher;
   const names = [
