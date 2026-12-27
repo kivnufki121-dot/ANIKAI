@@ -20,16 +20,17 @@ jobs:
         shell: pwsh
         run: |
           $bin = "./node_modules/electron/dist/electron.exe"
-          foreach ($profile in 'cold', 'warm') {
+          foreach ($scenario in 'cold', 'warm') {
             $flags = @('tests/catalog-startup.cjs', '--smoke-test', '--disable-gpu')
-            if ($profile -eq 'warm') { $flags += '--warm' }
-            $check = Start-Process $bin -ArgumentList $flags -RedirectStandardOutput 'catalog.out' -RedirectStandardError 'catalog.err' -PassThru -Wait
+            if ($scenario -eq 'warm') { $flags += '--warm' }
+            $check = Start-Process $bin -WindowStyle Hidden -ArgumentList $flags -RedirectStandardOutput 'catalog.out' -RedirectStandardError 'catalog.err' -PassThru -Wait
             Get-Content catalog.out
-            if ($check.ExitCode -ne 0) { Get-Content catalog.err -Tail 30; throw "Catalog startup failed ($profile)" }
+            if ($check.ExitCode -ne 0) { Get-Content catalog.err -Tail 30; throw "Catalog startup failed ($scenario)" }
+          }
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Verify playback recovery and seeking during a network failure
+      - name: Verify playback recovery, cached pages and search changes
         env:
           PYTHONUTF8: '1'
         run: |
