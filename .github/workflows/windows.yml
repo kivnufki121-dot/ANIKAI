@@ -63,6 +63,13 @@ jobs:
           $check = Start-Process $bin -ArgumentList 'tests/voice-library-electron.cjs','--smoke-test','--disable-gpu' -RedirectStandardOutput 'voice-test.out' -RedirectStandardError 'voice-test.err' -PassThru -Wait
           Get-Content voice-test.out
           if ($check.ExitCode -ne 0) { Get-Content voice-test.err -Tail 30; throw 'Native local media test failed' }
+      - name: Verify marked opening and ending auto-skip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $check = Start-Process ./node_modules/electron/dist/electron.exe -ArgumentList 'tests/auto-skip-electron.cjs','--smoke-test','--disable-gpu' -RedirectStandardOutput 'skip-test.out' -RedirectStandardError 'skip-test.err' -PassThru -Wait
+          Get-Content skip-test.out
+          if ($check.ExitCode -ne 0) { Get-Content skip-test.err -Tail 30; throw 'Opening and ending auto-skip test failed' }
       - run: npm run dist:win -- --publish never
       - run: node scripts/smoke-win.cjs
       - uses: actions/upload-artifact@v4
