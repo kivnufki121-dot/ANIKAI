@@ -2968,6 +2968,8 @@ export function mountController() {
         name: "Офлайн-тест · цветные полосы и звук",
         url: "./test-video.webm",
         type: "file",
+        opening: { start: 0, stop: 1 },
+        ending: { start: 3, stop: 4 },
       },
     ];
     openAnime({

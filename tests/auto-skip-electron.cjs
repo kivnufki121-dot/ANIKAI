@@ -10,23 +10,6 @@ require("../electron/libria.cjs").createLibria = () => ({
   catalog: async () => ({ list: [], hasMore: false }),
 });
 
-const assets = require("../electron/static.cjs");
-const serve = assets.staticHandler;
-assets.staticHandler = (root) => {
-  const handle = serve(root);
-  return async (request) => {
-    const response = await handle(request);
-    if (new URL(request.url).pathname !== "/controller.js") return response;
-    const source = (await response.text()).replace(
-      'id: "demo-local",\n        name: "Офлайн-тест · цветные полосы и звук",\n        url: "./test-video.webm",\n        type: "file",',
-      'id: "demo-local",\n        name: "Офлайн-тест · цветные полосы и звук",\n        url: "./test-video.webm",\n        type: "file",\n        opening: { start: 0, stop: 1 },\n        ending: { start: 3, stop: 4 },',
-    );
-    return new Response(source, {
-      headers: { "Content-Type": "text/javascript; charset=utf-8" },
-    });
-  };
-};
-
 require("../electron/smoke.cjs").smoke = async (win) => {
   try {
     const result = await win.webContents.executeJavaScript(`(async () => {
