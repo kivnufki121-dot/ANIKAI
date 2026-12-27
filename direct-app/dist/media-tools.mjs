@@ -106,6 +106,13 @@ export function skipRange(s, t, duration) {
   }
   return null;
 }
+export function autoSkipMarker(r, settings, skipped = new Set()) {
+  if (!r || !["opening", "ending"].includes(r.key)) return "";
+  const enabled =
+    r.key === "opening" ? !!settings?.autoSkip : !!settings?.autoSkipEnding;
+  const marker = `${r.key}:${r.start}:${r.stop}`;
+  return enabled && !skipped.has(marker) ? marker : "";
+}
 
 // A v2 manifest explicitly maps episode ordinals; no guessed season matches.
 export function parseSeasonManifest(m) {

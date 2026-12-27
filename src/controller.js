@@ -9,6 +9,7 @@ import {
   parseManifest,
   reserve,
   skipRange,
+  autoSkipMarker,
   parseSeasonManifest,
   mergeSources,
   availableEpisodes,
@@ -451,6 +452,7 @@ export function mountController() {
     sourceCheckOffset = 0;
   let triedSources = new Set(),
     switchScheduled = false;
+  let autoSkippedSegments = new Set();
   let pendingMetadata = null,
     playIntent = false,
     lastPosition = 0,
@@ -2080,6 +2082,7 @@ export function mountController() {
     renderProviderOverview();
     resetSourceChecks();
     triedSources.clear();
+    autoSkippedSegments.clear();
     stopVideo();
     resetControls();
     let list = activeSources();
@@ -2394,12 +2397,15 @@ export function mountController() {
     if (r) {
       $("skipSegment").textContent =
         r.key === "opening" ? "Пропустить опенинг ↗" : "Пропустить эндинг ↗";
+      const marker = autoSkipMarker(r, settings, autoSkippedSegments);
       if (
-        ((r.key === "opening" && settings.autoSkip) ||
-          (r.key === "ending" && settings.autoSkipEnding)) &&
-        !video.paused
-      )
+        marker &&
+        !video.paused &&
+        !autoSkippedSegments.has(marker)
+      ) {
+        autoSkippedSegments.add(marker);
         video.currentTime = r.stop;
+      }
     }
   }
   video.addEventListener("timeupdate", updateSkip);
