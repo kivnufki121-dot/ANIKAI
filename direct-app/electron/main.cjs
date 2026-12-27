@@ -14,7 +14,6 @@ const {
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
-const { randomUUID } = require("node:crypto");
 const libria = require("./libria.cjs").createLibria();
 const { createYummy } = require("./yummy.cjs");
 const { catalog, details, related, externalLinks } = require("./catalog.cjs");
@@ -310,7 +309,16 @@ async function create() {
         episodeProbe = null;
       })),
   );
-  const { readSeason, registerVoiceFiles } = require("./voice-files.cjs");
+  const {
+    readSeason,
+    registerLocalVideos,
+    registerVoiceFiles,
+  } = require("./voice-files.cjs");
+  function saveLocalMedia(next) {
+    if (next === media) return;
+    store.set("localMedia", next);
+    media = next;
+  }
   let importingVoices = false;
   handle("pickVoiceFolder", async (options) => {
     if (importingVoices) return null;
@@ -334,10 +342,7 @@ async function create() {
         matchVoiceFiles,
         media,
       );
-      if (resolved.result.files.length) {
-        store.set("localMedia", resolved.media);
-        media = resolved.media;
-      }
+      saveLocalMedia(resolved.media);
       return resolved.result;
     } catch (e) {
       if (e.code)
@@ -361,7 +366,13 @@ async function create() {
     });
     if (r.canceled) return [];
     if (r.filePaths.length > 300) throw Error("Не более 300 файлов за раз");
-    const paths = [...new Set(r.filePaths)].sort((a, b) =>
+    // Match readSeason's canonical paths, including Windows short directory names.
+    const active = store;
+    const resolved = await Promise.all(
+      r.filePaths.map((file) => fs.promises.realpath(file)),
+    );
+    if (!store || store !== active) return [];
+    const paths = [...new Set(resolved)].sort((a, b) =>
       path.basename(a).localeCompare(path.basename(b), "ru", {
         numeric: true,
         sensitivity: "base",
@@ -371,20 +382,9 @@ async function create() {
       if (!/\.(mp4|webm|ogv|m4v|mov|mkv)$/i.test(f) || !fs.statSync(f).isFile())
         throw Error("Неподдерживаемый видеофайл");
     }
-    const byPath = new Map(Object.entries(media).map(([id, f]) => [f, id]));
-    const next = { ...media };
-    const files = paths.map((f) => {
-      let id = byPath.get(f) || randomUUID();
-      next[id] = f;
-      return {
-        id,
-        name: path.basename(f),
-        url: "anikai-media://" + id + "/video",
-      };
-    });
-    store.set("localMedia", next);
-    media = next;
-    return files;
+    const registered = registerLocalVideos(paths, media);
+    saveLocalMedia(registered.media);
+    return registered.files;
   });
   const { createQueue, free } = require("./downloads.cjs");
   const jobs = createQueue(dataRoot, {
@@ -663,12 +663,14 @@ async function create() {
       ],
     });
     if (r.canceled || !r.filePaths[0]) return null;
-    let f = r.filePaths[0];
+    const active = store;
+    const f = await fs.promises.realpath(r.filePaths[0]);
+    if (!store || store !== active) return null;
     if (!fs.statSync(f).isFile()) throw Error("Не файл");
-    let id = randomUUID();
-    media[id] = f;
-    store.set("localMedia", media);
-    return { name: path.basename(f), url: "anikai-media://" + id + "/video" };
+    const registered = registerLocalVideos([f], media);
+    saveLocalMedia(registered.media);
+    const { name, url } = registered.files[0];
+    return { name, url };
   });
   console.log("ANIKAI: creating window");
   win = new BrowserWindow({

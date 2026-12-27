@@ -3205,6 +3205,16 @@ export function mountController() {
         throw Error(
           "Тайтл изменился или сохраняется каталог; повторите добавление",
         );
+      const existing = activeSources().find(
+        (source) => source.type === "file" && source.url === f.url,
+      );
+      if (existing) {
+        if (selectedSource?.id !== existing.id) {
+          $("dub").value = existing.id;
+          $("dub").dispatchEvent(new Event("change"));
+        }
+        return;
+      }
       let s = {
         id: crypto.randomUUID(),
         name: f.name,

@@ -37,6 +37,7 @@ with sync_playwright() as pw:
         catalogSnapshot:async()=>({list:[title],hasMore:false,errors:[],cached:[]}),
         details:async()=>title, linkedDetails:async()=>null,openVoice:async()=>true,
         pickVideos:async()=>[],
+        pickVideo:async()=>({name:'01.webm',url:'https://app.test/test-video.webm?AnimeVost1'}),
         pickVoiceFolder:async options=>{
           if(options.total!==24)throw Error('Missing episode limit');
           return {files:['AniDub','AnimeVost'].flatMap(studio=>[1,2].map(number=>({
@@ -60,6 +61,14 @@ with sync_playwright() as pw:
     loc('#voiceReport').filter(has_text='Добавлено файлов — 4').wait_for()
     assert loc('#dub option').count()==3
     assert loc('#dub').input_value()=='local'
+    loc('#localVideo').click()
+    wait("document.querySelector('#dub').selectedOptions[0]?.textContent==='AnimeVost · 01.webm'")
+    loc('#dub').evaluate("e=>e.addEventListener('change',()=>window.reselected=true)")
+    loc('#localVideo').click()
+    assert not page.evaluate("window.reselected")
+    assert loc('#dub option').count()==3
+    assert page.evaluate("saved.sources['40748:1'].length===3")
+    loc('#sourceShortcuts').get_by_text('AniDub',exact=True).click()
     loc('#sourceShortcuts').get_by_text('AnimeVost',exact=True).click()
     wait("document.querySelector('#sourceShortcuts [aria-pressed=true]')?.innerText==='AnimeVost'")
     if os.getenv('LIBRARY_SHOT'):
