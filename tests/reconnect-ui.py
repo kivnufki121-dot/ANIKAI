@@ -1,6 +1,6 @@
 """Real local WebM decoding; mocked HLS events, no live stream."""
 from pathlib import Path
-import base64,re,json
+import base64,re,json,os,shutil
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];dist=root/'direct-app/dist'
 def data(mime,content): return 'data:'+mime+';base64,'+base64.b64encode(content).decode()
@@ -22,7 +22,8 @@ window.instances=[];window.Hls=FakeHls;
 </script>""".replace('CLIP',json.dumps(clip))
 html=html.replace('<script type="module">',mock+'<script type="module">')
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']);page=browser.new_page(viewport={'width':1360,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept());page.set_default_timeout(12000);page.route('https://example.com/**',lambda route:route.abort());page.set_content(html,wait_until='domcontentloaded')
+ browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),headless=True)
+ page=browser.new_page(viewport={'width':1360,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept());page.set_default_timeout(12000);page.route('https://example.com/**',lambda route:route.abort());page.set_content(html,wait_until='domcontentloaded')
  page.wait_for_function("document.querySelector('#heroTitle')?.textContent==='Тестовая драма'")
  page.evaluate("""()=>{window.anikai.linkedDetails=async()=>({anime:{providerId:11,shikimoriId:101},matchedReleases:[11],partial:false,episodes:[{ordinal:1,sources:[{id:'one',name:'Тест HLS',type:'hls',url:'https://example.com/a.m3u8',studio:'Test',provider:'Test',managed:true,timeline:'first'},{id:'two',name:'Резерв',type:'hls',url:'https://example.com/b.m3u8',studio:'Test',provider:'Test',managed:true,timeline:'first'}]}]})}""")
  page.locator('#featuredOpen').click();page.wait_for_function("document.querySelector('#dub').options.length===2 && document.querySelector('#video').readyState>=2")
@@ -44,4 +45,29 @@ with sync_playwright() as p:
  page.locator('#dub').select_option('two');page.wait_for_function("window.instances.length===5 && document.querySelector('#video').readyState>=2")
  page.locator('#playerPlay').click();page.wait_for_function("!document.querySelector('#video').paused && document.querySelector('#video').currentTime>.5")
  page.evaluate("()=>{document.querySelector('#video').playbackRate=0;window.hlsNow.fail(503)}");page.wait_for_function("document.querySelector('#playerStatus').textContent.includes('Повторное подключение')");page.locator('#back').click();page.wait_for_timeout(2200);assert page.evaluate('window.instances.length')==5
- assert not errors,errors;browser.close();print('PASS: real WebM with mock HLS events: duplicate errors, one reconnect, preserved time and quality, no retry for 403, user cancellation and navigation.')
+ # Seeking while stalled must neither cancel the retry nor restore the old time.
+ for start, target in [(1.6, 0.4), (0.4, 1.6), (1.6, 0)]:
+    page.locator('#featuredOpen').click()
+    page.wait_for_function("document.querySelector('#video').readyState>=2")
+    count = page.evaluate("""async ([start,target]) => {
+      const v = document.querySelector('#video');
+      const seek = t => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error('seek timeout')), 4000);
+        v.addEventListener('seeked', () => {clearTimeout(timer); resolve()}, {once:true});
+        v.currentTime = t;
+      });
+      await v.play();
+      v.playbackRate = 0;
+      await seek(start);
+      window.hlsNow.fail(503);
+      await seek(target);
+      window.restoredAt = null;
+      v.addEventListener('play', () => window.restoredAt = v.currentTime, {once:true});
+      return window.instances.length;
+    }""", [start, target])
+    page.wait_for_function("window.restoredAt !== null", timeout=6000)
+    restored = page.evaluate('window.restoredAt')
+    assert abs(restored - target) < 0.2, (start, target, restored)
+    assert page.evaluate('window.instances.length') == count + 1
+    page.locator('#back').click()
+ assert not errors,errors;browser.close();print('PASS: WebM with mock HLS events, bounded retries, time and quality, seeking during recovery, 403, cancellation and navigation.')
