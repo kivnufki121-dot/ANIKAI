@@ -114,6 +114,24 @@ export function autoSkipMarker(r, settings, skipped = new Set()) {
   return enabled && !skipped.has(marker) ? marker : "";
 }
 
+export function captionPreferences(value = {}, fallback = {}) {
+  const pick = (key, allowed, defaultValue) =>
+    allowed.includes(value?.[key])
+      ? value[key]
+      : allowed.includes(fallback?.[key])
+        ? fallback[key]
+        : defaultValue;
+  return {
+    size: pick("size", ["small", "normal", "large"], "normal"),
+    color: pick("color", ["white", "yellow", "cyan"], "white"),
+    background: pick(
+      "background",
+      ["transparent", "translucent", "solid"],
+      "translucent",
+    ),
+  };
+}
+
 // A v2 manifest explicitly maps episode ordinals; no guessed season matches.
 export function parseSeasonManifest(m) {
   if (m?.version === 1) return null;

@@ -973,6 +973,18 @@ video[data-caption-color="cyan"]::cue {
 video[data-caption-color="white"]::cue {
   color: #fff;
 }
+video[data-caption-background="transparent"]::cue {
+  background-color: transparent;
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+}
+video[data-caption-background="translucent"]::cue {
+  background-color: #000a;
+  text-shadow: none;
+}
+video[data-caption-background="solid"]::cue {
+  background-color: #000;
+  text-shadow: none;
+}
 .release-toast {
   position: fixed;
   bottom: 20px;

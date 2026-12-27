@@ -10,6 +10,7 @@ import {
   reserve,
   skipRange,
   autoSkipMarker,
+  captionPreferences,
   parseSeasonManifest,
   mergeSources,
   availableEpisodes,
@@ -861,11 +862,26 @@ export function mountController() {
       ? String(p.speed)
       : "1";
     video.playbackRate = Number($("speed").value);
-    $("captionSize").value = p.captionSize || settings.captionSize || "normal";
-    video.dataset.captionSize = $("captionSize").value;
-    $("captionColor").value =
-      p.captionColor || settings.captionColor || "white";
-    video.dataset.captionColor = $("captionColor").value;
+    const captions = captionPreferences(
+      {
+        size: p.captionSize,
+        color: p.captionColor,
+        background: p.captionBackground,
+      },
+      {
+        size: settings.captionSize,
+        color: settings.captionColor,
+        background: settings.captionBackground,
+      },
+    );
+    for (const [id, key] of [
+      ["captionSize", "size"],
+      ["captionColor", "color"],
+      ["captionBackground", "background"],
+    ]) {
+      $(id).value = captions[key];
+      video.dataset[id] = captions[key];
+    }
   }
 
   function syncProvider() {
@@ -3808,17 +3824,26 @@ export function mountController() {
         $("dub").focus();
       }
     };
-    const cap = $("captionSize");
-    cap.value = ["small", "normal", "large"].includes(settings.captionSize)
-      ? settings.captionSize
-      : "normal";
-    video.dataset.captionSize = cap.value;
-    cap.onchange = () => {
-      settings.captionSize = cap.value;
-      video.dataset.captionSize = cap.value;
-      rememberPref("captionSize", cap.value);
-      put("settings", settings);
-    };
+    const captions = captionPreferences({
+      size: settings.captionSize,
+      color: settings.captionColor,
+      background: settings.captionBackground,
+    });
+    for (const [id, key] of [
+      ["captionSize", "size"],
+      ["captionColor", "color"],
+      ["captionBackground", "background"],
+    ]) {
+      const field = $(id);
+      field.value = captions[key];
+      video.dataset[id] = captions[key];
+      field.onchange = () => {
+        settings[id] = field.value;
+        video.dataset[id] = field.value;
+        rememberPref(id, field.value);
+        put("settings", settings);
+      };
+    }
     if (Number.isFinite(settings.playerVolume))
       video.volume = clamp(settings.playerVolume, 0, 1);
     if (typeof settings.playerMuted === "boolean")
@@ -5426,14 +5451,6 @@ export function mountController() {
       settings.sidebarMode = !settings.sidebarMode;
       put("settings", settings);
       theme();
-    };
-    $("captionColor").value = settings.captionColor || "white";
-    video.dataset.captionColor = $("captionColor").value;
-    $("captionColor").onchange = () => {
-      video.dataset.captionColor = $("captionColor").value;
-      settings.captionColor = $("captionColor").value;
-      rememberPref("captionColor", settings.captionColor);
-      put("settings", settings);
     };
     $("providerCatalogueOpen").onclick = () =>
       $("providerCatalogueFile").click();
