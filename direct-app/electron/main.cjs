@@ -366,7 +366,13 @@ async function create() {
     });
     if (r.canceled) return [];
     if (r.filePaths.length > 300) throw Error("Не более 300 файлов за раз");
-    const paths = [...new Set(r.filePaths)].sort((a, b) =>
+    // Match readSeason's canonical paths, including Windows short directory names.
+    const active = store;
+    const resolved = await Promise.all(
+      r.filePaths.map((file) => fs.promises.realpath(file)),
+    );
+    if (!store || store !== active) return [];
+    const paths = [...new Set(resolved)].sort((a, b) =>
       path.basename(a).localeCompare(path.basename(b), "ru", {
         numeric: true,
         sensitivity: "base",
@@ -657,7 +663,9 @@ async function create() {
       ],
     });
     if (r.canceled || !r.filePaths[0]) return null;
-    let f = r.filePaths[0];
+    const active = store;
+    const f = await fs.promises.realpath(r.filePaths[0]);
+    if (!store || store !== active) return null;
     if (!fs.statSync(f).isFile()) throw Error("Не файл");
     const registered = registerLocalVideos([f], media);
     saveLocalMedia(registered.media);
