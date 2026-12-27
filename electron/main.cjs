@@ -5,7 +5,6 @@ const {
   dialog,
   shell,
   protocol,
-  net,
   powerSaveBlocker,
   Notification,
   Tray,
@@ -185,19 +184,7 @@ async function create() {
       !["GET", "HEAD"].includes(req.method)
     )
       return new Response("Not found", { status: 404 });
-    try {
-      const r = await net.fetch(pathToFileURL(f).href, {
-        method: req.method,
-        headers: req.headers,
-      });
-      const headers = new Headers(r.headers);
-      if (path.extname(f).toLowerCase() === ".mkv")
-        headers.set("Content-Type", "video/x-matroska");
-      headers.set("Access-Control-Allow-Origin", "anikai-app://app");
-      return new Response(r.body, { status: r.status, headers });
-    } catch {
-      return new Response("File unavailable", { status: 404 });
-    }
+    return require("./local-video.cjs").localVideo(req, f);
   });
   let lastReleaseNotice = 0,
     releaseNotice = null;
@@ -480,6 +467,7 @@ async function create() {
     let { localMedia, ...data } = store.load();
     return data;
   });
+  handle("saveProgress", (row) => store.saveProgress(row));
   handle("store", (k, v) => {
     if (k === "localMedia") throw Error("Запрещено");
     store.set(k, v);

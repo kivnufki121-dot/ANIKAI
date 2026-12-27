@@ -16,6 +16,8 @@ jobs:
       - run: node scripts/prepare-rooms.cjs
       - run: npm run build
       - run: npm test
+      - name: Reopen the library after interrupting playback
+        run: node tests/resume-electron.cjs
       - name: Check startup with an empty and a saved catalog
         shell: pwsh
         run: |

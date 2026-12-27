@@ -15,14 +15,7 @@ const pages = {
   "/icon.svg": "image/svg+xml",
   "/manifest.webmanifest": "application/manifest+json",
 };
-const videoTypes = {
-  ".mp4": "video/mp4",
-  ".m4v": "video/mp4",
-  ".webm": "video/webm",
-  ".mkv": "video/x-matroska",
-  ".ogv": "video/ogg",
-  ".mov": "video/quicktime",
-};
+const { videoTypes, parseRange } = require("./local-video.cjs");
 function isPrivate(ip) {
   return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(ip);
 }
@@ -60,28 +53,6 @@ function clean(s, max) {
         .trim()
         .slice(0, max)
     : "";
-}
-function parseRange(raw, size) {
-  if (!Number.isSafeInteger(size) || size < 0) return null;
-  if (!raw) return [0, size - 1];
-  if (typeof raw !== "string" || size === 0) return null;
-  const m = /^bytes=(\d*)-(\d*)$/.exec(raw);
-  if (!m || (!m[1] && !m[2])) return null;
-  if (!m[1]) {
-    const count = Number(m[2]);
-    if (!Number.isSafeInteger(count) || count <= 0) return null;
-    return [Math.max(0, size - count), size - 1];
-  }
-  const start = Number(m[1]),
-    requestedEnd = m[2] ? Number(m[2]) : size - 1;
-  if (
-    !Number.isSafeInteger(start) ||
-    !Number.isSafeInteger(requestedEnd) ||
-    start >= size ||
-    start > requestedEnd
-  )
-    return null;
-  return [start, Math.min(size - 1, requestedEnd)];
 }
 function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
   let server,

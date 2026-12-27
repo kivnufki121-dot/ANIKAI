@@ -220,7 +220,7 @@ export function mountController() {
     const { "demo:1": demo, ...userSources } = val;
     return userSources;
   }
-  async function put(key, val) {
+  async function put(key, val, progressRow) {
     if (restoring || blocked) return;
     if (key === "sources") val = storedSources(val);
     if (key === "settings" && feedCommitPending) {
@@ -228,7 +228,10 @@ export function mountController() {
       return;
     }
     try {
-      if (window.anikai?.store) await window.anikai.store(key, val);
+      if (key === "history" && progressRow && window.anikai?.saveProgress &&
+          !failedWrites.has(key))
+        await window.anikai.saveProgress(progressRow);
+      else if (window.anikai?.store) await window.anikai.store(key, val);
       else localStorage.setItem("anikai." + key, JSON.stringify(val));
       if (failedWrites.delete(key)) storageMessage();
     } catch {
@@ -2229,6 +2232,7 @@ export function mountController() {
     stopVideo();
     resetControls();
     selectedSource = s;
+    lastSave = 0;
     voiceLibrary.render(activeSources(), s);
     emit("source", s);
     playbackEvidence = {
@@ -2556,7 +2560,8 @@ export function mountController() {
     )
       return;
     let now = Date.now();
-    if (!force && now - lastSave < 4000) return;
+    const interval = window.anikai?.saveProgress ? 1000 : 4000;
+    if (!force && now - lastSave < interval && now >= lastSave) return;
     lastSave = now;
     history[current.id] = writeEpisode(
       history[current.id] || historyRow(),
@@ -2567,7 +2572,7 @@ export function mountController() {
       undefined,
       now,
     );
-    put("history", history);
+    put("history", history, history[current.id]);
     const active = $("episodes").querySelector(".active");
     if (active) episodeButton(active, episode);
   }
