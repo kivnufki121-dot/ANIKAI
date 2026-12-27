@@ -52,7 +52,11 @@ window.Hls = MockHls;
 '''.replace("CLIP", json.dumps(clip))
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path="/usr/bin/chromium", headless=True, args=["--no-sandbox"])
+    chromium = Path("/usr/bin/chromium")
+    launch = {"headless": True}
+    if chromium.exists():
+        launch.update(executable_path=str(chromium), args=["--no-sandbox"])
+    browser = playwright.chromium.launch(**launch)
     errors = []
 
     def start(initial):
