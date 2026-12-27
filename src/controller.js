@@ -2021,19 +2021,30 @@ export function mountController() {
     $("skipSegment").hidden = true;
     ++playbackGeneration;
     if (pendingMetadata) {
-      video.removeEventListener("loadedmetadata", pendingMetadata);
+      video.removeEventListener("loadedmetadata", pendingMetadata.onLoad);
       pendingMetadata = null;
     }
     if (hls) {
-      hls.destroy();
+      const old = hls;
       hls = null;
+      try {
+        old.destroy();
+      } catch {
+        report("hls", "dispose-failed");
+      }
     }
     if (dash) {
-      let old = dash;
+      const old = dash;
       dash = null;
       try {
-        old.reset();
-      } catch {}
+        // Each source creates a new player. reset() keeps its context for reuse.
+        old.destroy();
+      } catch {
+        report("dash", "dispose-failed");
+        try {
+          old.reset();
+        } catch {}
+      }
     }
     video.pause();
     video.removeAttribute("src");
@@ -2179,6 +2190,35 @@ export function mountController() {
     sub.value = String(hls.subtitleTrack);
     sub.disabled = !hls.subtitleTracks.length;
   }
+  function waitForMetadata(position) {
+    // At most one cancellable listener, including during decoder recovery.
+    if (pendingMetadata) {
+      pendingMetadata.position = position;
+      return;
+    }
+    const generation = playbackGeneration;
+    const valid = () => generation === playbackGeneration;
+    const onLoad = () => {
+      if (!valid()) return;
+      const target = pendingMetadata.position;
+      pendingMetadata = null;
+      if (target)
+        try {
+          video.currentTime = Math.min(
+            target,
+            Number.isFinite(video.duration)
+              ? Math.max(0, video.duration - 1)
+              : target,
+          );
+        } catch {}
+      if (playIntent)
+        video.play().catch(() => {
+          if (valid()) setStatus("playerStatus", "Нажмите ▶ для просмотра.");
+        });
+    };
+    pendingMetadata = { position, onLoad };
+    video.addEventListener("loadedmetadata", onLoad, { once: true });
+  }
   function startSource(
     s,
     requestedQuality = 0,
@@ -2227,24 +2267,7 @@ export function mountController() {
       q.disabled = s.variants.length < 2;
     }
     let valid = () => generation === playbackGeneration && selectedSource === s;
-    pendingMetadata = () => {
-      pendingMetadata = null;
-      if (!valid()) return;
-      if (position)
-        try {
-          video.currentTime = Math.min(
-            position,
-            Number.isFinite(video.duration)
-              ? Math.max(0, video.duration - 1)
-              : position,
-          );
-        } catch {}
-      if (playIntent)
-        video.play().catch(() => {
-          if (valid()) setStatus("playerStatus", "Нажмите ▶ для просмотра.");
-        });
-    };
-    video.addEventListener("loadedmetadata", pendingMetadata, { once: true });
+    waitForMetadata(position);
     sessionKey = key();
     $("overlay").hidden = true;
     $("removeSource").disabled = !!current.demo || !!s.managed;
@@ -2670,24 +2693,16 @@ export function mountController() {
       return;
     }
     let t = h.time;
-    if (video.readyState >= 1) {
+    if (pendingMetadata || video.readyState < 1) {
+      lastPosition = t;
+      playIntent = true;
+      waitForMetadata(t);
+    } else {
       video.currentTime = Math.min(
         t,
         Number.isFinite(video.duration) ? Math.max(0, video.duration - 1) : t,
       );
       video.play().catch(() => {});
-    } else {
-      let g = playbackGeneration;
-      video.addEventListener(
-        "loadedmetadata",
-        () => {
-          if (g === playbackGeneration) {
-            video.currentTime = t;
-            video.play().catch(() => {});
-          }
-        },
-        { once: true },
-      );
     }
   };
   $("dub").onchange = () => {
@@ -5614,10 +5629,15 @@ export function mountController() {
       drawn = -1;
     function releaseDecoder() {
       clearTimeout(deadline);
+      if (!frameUrl && !previewHls) return;
       if (previewHls) {
         const old = previewHls;
         previewHls = null;
-        old.destroy();
+        try {
+          old.destroy();
+        } catch {
+          report("hls", "preview-dispose-failed");
+        }
       }
       frame.pause();
       frame.removeAttribute("src");
@@ -5757,10 +5777,12 @@ export function mountController() {
       }
     });
     timeline.addEventListener("pointerleave", clearPreview);
-    video.addEventListener("emptied", () => {
+    function stopPreview() {
       failedPreviewUrl = "";
       clearPreview();
-    });
+    }
+    extensions.push({ stop: stopPreview });
+    video.addEventListener("emptied", stopPreview);
     $("releaseToastClose").onclick = () => ($("releaseToast").hidden = true);
     $("releaseToastOpen").onclick = () => {
       $("releaseToast").hidden = true;

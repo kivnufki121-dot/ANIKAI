@@ -27,6 +27,13 @@ jobs:
             Get-Content catalog.out
             if ($check.ExitCode -ne 0) { Get-Content catalog.err -Tail 30; throw "Catalog startup failed ($scenario)" }
           }
+      - name: Check player cleanup after WebM, HLS and DASH playback
+        shell: pwsh
+        run: |
+          $bin = "./node_modules/electron/dist/electron.exe"
+          $check = Start-Process $bin -WindowStyle Hidden -ArgumentList 'tests/player-memory.cjs','--smoke-test','--disable-gpu' -RedirectStandardOutput 'player-memory.out' -RedirectStandardError 'player-memory.err' -PassThru -Wait
+          Get-Content player-memory.out
+          if ($check.ExitCode -ne 0) { Get-Content player-memory.err -Tail 30; throw 'Player cleanup failed' }
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
