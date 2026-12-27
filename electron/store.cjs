@@ -238,8 +238,21 @@ function openStore(filename) {
     "INSERT INTO kv(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
   );
   const read = db.prepare("SELECT key,value FROM kv");
-  const load = () =>
-    Object.fromEntries(read.all().map((r) => [r.key, JSON.parse(r.value)]));
+  // A single durable row avoids serializing the whole history on each tick.
+  // Reads, exports and recovery points must all include the latest commit.
+  db.exec("CREATE TABLE IF NOT EXISTS playback (slot INTEGER PRIMARY KEY CHECK(slot=1), title TEXT NOT NULL, payload TEXT NOT NULL)");
+  const pending = db.prepare("SELECT title,payload FROM playback WHERE slot=1");
+  const checkpoint = db.prepare("INSERT OR REPLACE INTO playback VALUES (1,?,?)");
+  let budget = null;
+  function withProgress(history, row) {
+    return row ? { ...history, [row.title]: JSON.parse(row.payload) } : history;
+  }
+  function load() {
+    const data = Object.fromEntries(read.all().map((r) => [r.key, JSON.parse(r.value)]));
+    const row = pending.get();
+    if (row) data.history = withProgress(data.history, row);
+    return data;
+  }
   const snapshot = () => {
     const data = load();
     const payload = JSON.stringify(
@@ -273,14 +286,44 @@ function openStore(filename) {
   const readOne = db.prepare("SELECT value FROM kv WHERE key=?");
   const get = (key) => {
     const row = readOne.get(key);
-    return row ? JSON.parse(row.value) : undefined;
+    const data = row ? JSON.parse(row.value) : undefined;
+    return key === "history" ? withProgress(data, pending.get()) : data;
   };
+  function discardProgress() {
+    budget = null;
+    db.exec("DELETE FROM playback");
+  }
+  function saveProgress(row) {
+    const id = row?.anime?.id;
+    if ((!Number.isSafeInteger(id) && (typeof id !== "string" || !id.trim())) ||
+        row.anime.demo || !Number.isFinite(row.time) || row.time < 0 ||
+        !Number.isFinite(row.episode) || row.episode <= 0 ||
+        typeof row.source !== "string" || !row.source)
+      throw Error("Некорректная позиция просмотра");
+    const title = String(id);
+    const payload = encode("history", row);
+    // The desktop app owns one writer per profile. Recalculate the size
+    // allowance on title changes and after any full history replacement.
+    if (budget?.title === title) {
+      if (payload.length > budget.limit) throw Error("Слишком много данных");
+      checkpoint.run(title, payload);
+      return;
+    }
+    budget = transaction(() => {
+      const history = get("history") || {};
+      const size = encode("history", { ...history, [title]: row }).length;
+      if (pending.get()) write.run("history", encode("history", history));
+      checkpoint.run(title, payload);
+      return { title, limit: MAX_KEY - size + payload.length };
+    });
+  }
   const oldSettings = get("settings");
   if (oldSettings && Object.hasOwn(oldSettings, "kodikLinks"))
     write.run("settings", encode("settings", oldSettings));
   return {
     load,
     get,
+    saveProgress,
     mergeAnimeList(data) {
       const items = parseAnimeList(data);
       return transaction(() => {
@@ -300,7 +343,15 @@ function openStore(filename) {
       }
     },
     set(key, value) {
-      write.run(key, encode(key, value));
+      const json = encode(key, value);
+      if (key !== "history") {
+        write.run(key, json);
+        return;
+      }
+      transaction(() => {
+        write.run(key, json);
+        discardProgress();
+      });
     },
     saveProviderState(sources, feeds) {
       const sourceJson = encode("sources", sources);
@@ -326,6 +377,7 @@ function openStore(filename) {
         const old = load();
         snapshot();
         for (let [k, v] of entries) {
+          if (k === "history") discardProgress();
           if (k === "sources")
             v = encode(
               k,
@@ -351,6 +403,7 @@ function openStore(filename) {
         const data = JSON.parse(row.payload);
         const entries = Object.entries(data).map(([k, v]) => [k, encode(k, v)]);
         snapshot();
+        discardProgress();
         for (const k of exportKeys)
           db.prepare("DELETE FROM kv WHERE key=?").run(k);
         for (const [k, v] of entries) write.run(k, v);
@@ -358,7 +411,18 @@ function openStore(filename) {
       });
     },
     close() {
-      db.close();
+      try {
+        // Keep the original format on a clean exit, including for downgrades.
+        if (pending.get()) transaction(() => {
+          write.run("history", encode("history", get("history")));
+          discardProgress();
+        });
+      } catch (error) {
+        // A failed compaction leaves the committed checkpoint for the next launch.
+        console.warn("Playback checkpoint retained", error.code || "SQLITE");
+      } finally {
+        db.close();
+      }
     },
   };
 }
