@@ -1,7 +1,28 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
+  os = require("node:os"),
   path = require("node:path");
-const { room, parseRange, isPrivate } = require("../electron/room.cjs");
+const {
+  room,
+  addresses,
+  parseRange,
+  isPrivate,
+} = require("../electron/room.cjs");
+
+test("room keeps localhost available when network adapters cannot be read", () => {
+  const original = os.networkInterfaces;
+  os.networkInterfaces = () => {
+    throw Object.assign(Error("adapter enumeration unavailable"), {
+      code: "ERR_SYSTEM_ERROR",
+    });
+  };
+  try {
+    assert.deepEqual(addresses(), ["127.0.0.1"]);
+  } finally {
+    os.networkInterfaces = original;
+  }
+});
+
 test("room accepts only paired clients and streams the single approved video with byte ranges", async (t) => {
   const commands = [],
     r = room({

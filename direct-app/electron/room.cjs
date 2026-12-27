@@ -27,10 +27,18 @@ function isPrivate(ip) {
   return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(ip);
 }
 function addresses() {
+  let interfaces = {};
+  try {
+    interfaces = os.networkInterfaces();
+  } catch {
+    // Some restricted or temporarily unavailable network stacks cannot
+    // enumerate adapters. Keep same-machine playback usable in that case.
+  }
   return [
     ...new Set([
-      ...Object.values(os.networkInterfaces())
+      ...Object.values(interfaces)
         .flat()
+        .filter(Boolean)
         .filter(
           (i) => i.family === "IPv4" && !i.internal && isPrivate(i.address),
         )
