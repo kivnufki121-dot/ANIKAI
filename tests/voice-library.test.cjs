@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const {
   readSeason,
+  registerLocalVideos,
   registerVoiceFiles,
 } = require("../electron/voice-files.cjs");
 const { roomMedia } = require("../electron/room-media.cjs");
@@ -150,6 +151,34 @@ test("mixed seasons are rejected as a unit without any media registration", asyn
       () => matchVoiceFiles(files, { folder: true }),
       /одного сезона/,
     );
+});
+
+test("single, multiple and folder selections share IDs by full path without mutating saved media", async () => {
+  const { matchVoiceFiles } = await matcher;
+  const a = path.join("AniDub", "01.mkv");
+  const b = path.join("AnimeVost", "01.mkv");
+  const initial = Object.freeze({});
+  const single = registerLocalVideos([a], initial);
+  const batch = registerLocalVideos([b, a, b], Object.freeze(single.media));
+  assert.deepEqual(batch.files[1], single.files[0]);
+  assert.deepEqual(batch.files[0], batch.files[2]);
+  assert.notEqual(batch.files[0].url, batch.files[1].url);
+  assert.equal(Object.keys(batch.media).length, 2);
+
+  const scan = {
+    files: [a, b].map((file) => ({
+      path: file, name: path.basename(file), group: path.dirname(file),
+    })),
+    unsupported: 0,
+    unreadable: 0,
+  };
+  const folder = registerVoiceFiles(scan, {}, matchVoiceFiles, batch.media);
+  assert.equal(folder.media, batch.media);
+  assert.deepEqual(
+    folder.result.files.map((file) => file.url),
+    [single.files[0].url, batch.files[0].url],
+  );
+  assert.equal(registerLocalVideos([b], folder.media).media, batch.media);
 });
 
 test("a chosen season stays within one directory level and only matched files get stable local URLs", async (t) => {
