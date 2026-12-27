@@ -159,7 +159,19 @@ async function create() {
       },
     },
   );
-  handle("catalogSnapshot", (mode, q) => snapshots.catalog(mode, q));
+  ipcMain.handle("catalogSnapshot", (event, mode, q, previewId) => {
+    check(event);
+    if (!Number.isSafeInteger(previewId)) return snapshots.catalog(mode, q);
+    const frame = event.senderFrame;
+    return snapshots.catalog(mode, q, (preview) => {
+      if (!trustedFrame(event, win, entry) || event.senderFrame !== frame) return;
+      try {
+        frame.send("catalog-preview", previewId, preview);
+      } catch {
+        // The window can close while the second provider is still loading.
+      }
+    });
+  });
   handle("peekCatalog", (mode, q) => snapshots.peek(mode, q));
   handle("clearCatalogCache", () => snapshots.clear());
   protocol.handle("anikai-app", require("./static.cjs").staticHandler(dist));

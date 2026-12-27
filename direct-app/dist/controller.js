@@ -1306,8 +1306,12 @@ export function mountController() {
       all =
         $("provider").value === "all" &&
         !!(window.anikai?.multiCatalog || window.anikai?.catalogSnapshot);
-    if (page === 1 && !lib) renderCards(localList(q), { initial: true });
-    else {
+    const localFirst = page === 1 && !lib;
+    const checkCacheFirst = localFirst && n === 1 &&
+      window.anikai?.peekCatalog && window.anikai?.catalogSnapshot;
+    if (localFirst) {
+      if (!checkCacheFirst) renderCards(localList(q), { initial: true });
+    } else {
       $("cards").replaceChildren(el("div", "loading", "Загружаем тайтлы…"));
       $("randomAnime").disabled = true;
       $("resultCount").textContent = "…";
@@ -1359,7 +1363,18 @@ export function mountController() {
         partial = [],
         cached = [];
       if (window.anikai?.catalogSnapshot) {
-        let r = await window.anikai.catalogSnapshot(mode, queryData);
+        const preview = ({ name, list }) => {
+          if (n !== request || view !== "catalog") return;
+          const visible = filterStatus(list);
+          if (!visible.length) return;
+          renderCards(visible, { initial: true });
+          setStatus("catalogStatus", name + " · загружаем второй каталог…");
+        };
+        const snapshot = window.anikai.catalogSnapshot(
+          mode, queryData, all && !warm ? preview : undefined,
+        );
+        if (checkCacheFirst && !warm) renderCards(localList(q), { initial: true });
+        let r = await snapshot;
         list = r.list;
         more = r.hasMore;
         partial = r.errors || [];
