@@ -33,7 +33,7 @@
 
 **Автоматический подбор озвучек.** Откройте аниме и выберите серию. ANIKAI ищет дополнительные релизы AniLiberty по идентификатору сезона и показывает доступные варианты в плеере. Для подбора не нужны подписка, ключ API или подтверждение. Разные релизы иногда используют одну и ту же озвучку.
 
-На ПК ANIKAI распознаёт в названиях файлов и аудиодорожек AniDub, AniStar, StudioBand, AniLibria, AniMedia, AniFilm, SHIZA Project, Dream Cast, Reanimedia, Flarrow Films, Crunchyroll, AnimeVost, AniRise, AniDZR, AniMaunt и AniLiberty. На Android кнопка «Озвучка» появляется при наличии нескольких поддерживаемых дорожек. Приложение запоминает выбор.
+На ПК ANIKAI распознаёт в названиях файлов и аудиодорожек AniDub, AniStar, StudioBand, AniLibria, AniMedia, AniFilm, SHIZA Project, Dream Cast, Reanimedia, Flarrow Films, Crunchyroll, AnimeVost, AniRise, AniDZR, AniMaunt, AniLiberty, SovetRomantica, JAM Club, Amazing Dubbing, AniBaza, Onibaku и FumoDub. Допустимы разделители пробелом, точкой, дефисом или подчёркиванием. Короткие слова вроде `JAM` или `Romantica` не считаются студией, а файл с двумя разными студиями помечается как неоднозначный. На Android кнопка «Озвучка» появляется при наличии нескольких поддерживаемых дорожек. Приложение запоминает выбор.
 
 В [списке фильмов и сезонов](voice-catalog.md) собраны 33 ссылки на страницы AniDub и AniStar. Они открываются в браузере, где нужно выбрать серию. Внешние страницы не передаются в комнату. Доступность видео и условия просмотра зависят от сайта. Отдельного бесплатного источника StudioBand в этой сборке нет.
 

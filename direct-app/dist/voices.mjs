@@ -177,6 +177,30 @@ const studios = [
     "AniMaunt",
     /(?:^|[^a-zа-яё])(?:ani[ ._-]*maunt|ани[ ._-]*маунт)(?![a-zа-яё])/,
   ],
+  [
+    "SovetRomantica",
+    /(?:^|[^a-zа-яё])(?:sovet[ ._-]*romantica|совет[ ._-]*романтика)(?![a-zа-яё])/,
+  ],
+  [
+    "JAM Club",
+    /(?:^|[^a-zа-яё])(?:jam[ ._-]*club|джем[ ._-]*клаб)(?![a-zа-яё])/,
+  ],
+  [
+    "Amazing Dubbing",
+    /(?:^|[^a-zа-яё])(?:amazing[ ._-]*dubbing|амейзинг[ ._-]*даббинг)(?![a-zа-яё])/,
+  ],
+  [
+    "AniBaza",
+    /(?:^|[^a-zа-яё])(?:ani[ ._-]*baza|ани[ ._-]*база)(?![a-zа-яё])/,
+  ],
+  [
+    "Onibaku",
+    /(?:^|[^a-zа-яё])(?:onibaku(?:[ ._-]*group)?|онибаку(?:[ ._-]*групп[аы])?)(?![a-zа-яё])/,
+  ],
+  [
+    "FumoDub",
+    /(?:^|[^a-zа-яё])(?:fumo[ ._-]*dub|фумо[ ._-]*даб)(?![a-zа-яё])/,
+  ],
 ];
 export function voiceStudio(value) {
   const text = String(value || "")

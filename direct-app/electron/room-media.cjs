@@ -18,6 +18,12 @@ const studios = new Set([
   "AniRise",
   "AniDZR",
   "AniMaunt",
+  "SovetRomantica",
+  "JAM Club",
+  "Amazing Dubbing",
+  "AniBaza",
+  "Onibaku",
+  "FumoDub",
 ]);
 function roomMedia(data, live = false) {
   const media =
