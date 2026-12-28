@@ -2035,7 +2035,65 @@ export function mountController() {
     renderEpisodes();
     loadSources(undefined, forcePlay);
   }
-  function stopVideo() {
+  function pictureInPictureSupported() {
+    return (
+      !!document.pictureInPictureEnabled &&
+      typeof video.requestPictureInPicture === "function" &&
+      typeof document.exitPictureInPicture === "function"
+    );
+  }
+  function pictureInPictureActive() {
+    return document.pictureInPictureElement === video;
+  }
+  function syncPictureInPicture() {
+    const supported = pictureInPictureSupported();
+    const active = pictureInPictureActive();
+    const ready = !!video.videoWidth;
+    const unavailable = !supported
+      ? "«Картинка в картинке» не поддерживается на этом устройстве."
+      : !ready && !active
+        ? "Загрузите видео, чтобы включить «Картинку в картинке»."
+        : "";
+    for (const id of ["pip", "playerPip"]) {
+      const button = $(id);
+      button.disabled = !active && (!supported || !ready);
+      button.title = active
+        ? "Вернуться в плеер"
+        : unavailable || "Картинка в картинке";
+      button.setAttribute("aria-label", button.title);
+    }
+    $("pip").textContent = active
+      ? "Вернуться в плеер"
+      : "Картинка в картинке";
+    $("pipHint").textContent = unavailable;
+    $("pipHint").hidden = !unavailable;
+  }
+  async function togglePictureInPicture() {
+    if (!pictureInPictureSupported()) {
+      syncPictureInPicture();
+      setStatus(
+        "playerStatus",
+        "«Картинка в картинке» не поддерживается на этом устройстве.",
+        true,
+      );
+      return;
+    }
+    if (!video.videoWidth && !pictureInPictureActive()) {
+      syncPictureInPicture();
+      setStatus("playerStatus", "Сначала дождитесь загрузки видео.", true);
+      return;
+    }
+    try {
+      if (pictureInPictureActive()) await document.exitPictureInPicture();
+      else await video.requestPictureInPicture();
+    } catch {
+      setStatus("playerStatus", "Режим недоступен для текущего видео.", true);
+    }
+    syncPictureInPicture();
+  }
+  function stopVideo(preservePictureInPicture = false) {
+    const keepVideoElement =
+      preservePictureInPicture && pictureInPictureActive();
     emit("stop");
     stableSample = null;
     clearReconnect();
@@ -2069,9 +2127,11 @@ export function mountController() {
       }
     }
     video.pause();
-    video.removeAttribute("src");
-    video.removeAttribute("crossorigin");
-    video.load();
+    if (!keepVideoElement) {
+      video.removeAttribute("src");
+      video.removeAttribute("crossorigin");
+      video.load();
+    }
     sessionKey = "";
     selectedSource = null;
     selectedHeight = 0;
@@ -2099,9 +2159,9 @@ export function mountController() {
     resetSourceChecks();
     triedSources.clear();
     autoSkippedSegments.clear();
-    stopVideo();
-    resetControls();
     let list = activeSources();
+    stopVideo(!!list.length);
+    resetControls();
     $("dub").replaceChildren();
     if (!list.length) {
       voiceLibrary.render([], null);
@@ -2249,7 +2309,7 @@ export function mountController() {
     playAfter = false,
     attempt = 0,
   ) {
-    stopVideo();
+    stopVideo(true);
     resetControls();
     selectedSource = s;
     lastSave = 0;
@@ -3136,15 +3196,7 @@ export function mountController() {
       ? "⛶ Выйти из полного экрана"
       : "⛶ На весь экран";
   });
-  $("pip").onclick = async () => {
-    try {
-      if (document.pictureInPictureElement)
-        await document.exitPictureInPicture();
-      else await video.requestPictureInPicture();
-    } catch {
-      setStatus("playerStatus", "Режим недоступен для текущего видео.", true);
-    }
-  };
+  $("pip").onclick = () => void togglePictureInPicture();
   video.addEventListener("ended", () => {
     if (sessionKey && current && !current.demo && selectedSource) {
       saveProgress(true);
@@ -3705,8 +3757,7 @@ export function mountController() {
       $("playerSkip").hidden = $("skipSegment").hidden;
       $("playerSkip").textContent = $("skipSegment").textContent;
       $("playerNext").disabled = !canNext();
-      $("playerPip").disabled =
-        !document.pictureInPictureEnabled || !video.videoWidth;
+      syncPictureInPicture();
       $("playerFull").setAttribute(
         "aria-label",
         document.fullscreenElement
@@ -3812,7 +3863,7 @@ export function mountController() {
       show();
     });
     $("playerFull").onclick = () => void toggleFullscreen();
-    $("playerPip").onclick = () => $("pip").click();
+    $("playerPip").onclick = () => void togglePictureInPicture();
     $("playerNext").onclick = () => {
       if (canNext()) stepEpisode(1, true);
     };
