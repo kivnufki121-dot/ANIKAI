@@ -54,6 +54,7 @@ import {
   personalAppearance,
   stablePlaybackSample,
   seekBy,
+  formatMediaTime,
   bufferedAhead,
   nextPrefs,
   variantFor,
@@ -3680,14 +3681,7 @@ export function mountController() {
     const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
     const hasDuration = () =>
       Number.isFinite(video.duration) && video.duration > 0;
-    function time(t) {
-      if (!Number.isFinite(t) || t < 0) return "—";
-      let n = Math.floor(t),
-        h = Math.floor(n / 3600),
-        m = Math.floor(n / 60) % 60,
-        s = String(n % 60).padStart(2, "0");
-      return h ? h + ":" + String(m).padStart(2, "0") + ":" + s : m + ":" + s;
-    }
+    const time = formatMediaTime;
     function canNext() {
       if (!current || current.demo) return false;
       return isRemote(current)
@@ -5767,9 +5761,7 @@ export function mountController() {
           Math.min(1, (e.clientX - rect.left) / rect.width),
         );
       target = fraction * video.duration;
-      const secs = Math.floor(target);
-      $("seekPreviewTime").textContent =
-        Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+      $("seekPreviewTime").textContent = formatMediaTime(target);
       preview.style.left = Math.max(10, Math.min(90, fraction * 100)) + "%";
       preview.hidden = false;
       if (Math.abs(drawn - target) > 0.75) canvas.hidden = true;
