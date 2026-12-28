@@ -91,3 +91,40 @@ test("additional studio aliases are recognized in local filenames and shared wit
   assert.equal(voiceStudio("AniFilm + DreamCast"), "");
   assert.equal(voiceStudio("AniFilmography"), "");
 });
+
+test("new studio aliases require complete unambiguous labels and remain safe for rooms", async () => {
+  const { voiceStudio } = await voices;
+  const { roomMedia } = require("../electron/room-media.cjs");
+  const aliases = [
+    "Совет-Романтика",
+    "JAM_Club",
+    "Amazing.Dubbing",
+    "Ани База",
+    "ONIBAKU GROUP",
+    "Фумо-Даб",
+  ];
+  const names = [
+    "SovetRomantica",
+    "JAM Club",
+    "Amazing Dubbing",
+    "AniBaza",
+    "Onibaku",
+    "FumoDub",
+  ];
+  const tracks = aliases.map((alias) =>
+    voiceStudio("S01E03 [" + alias + "].mkv"),
+  );
+  assert.deepEqual(tracks, names);
+  assert.deepEqual(
+    roomMedia({ media: 103, tracks, track: 4 }, true).tracks,
+    names,
+  );
+  for (const ambiguous of [
+    "AniBaza + FumoDub",
+    "JAM Session",
+    "Romantica",
+    "Amazing",
+    "Onibakushi",
+  ])
+    assert.equal(voiceStudio(ambiguous), "", ambiguous);
+});

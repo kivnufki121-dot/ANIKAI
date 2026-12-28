@@ -57,6 +57,41 @@ test("marked, bracketed, Russian and plain episode numbers ignore quality and se
   );
 });
 
+test("expanded studio labels import by episode while mixed labels stay unresolved", async () => {
+  const { matchVoiceFiles } = await matcher;
+  const aliases = [
+    "Sovet.Romantica",
+    "JAM-Club",
+    "Amazing_Dubbing",
+    "Ani Baza",
+    "Onibaku Group",
+    "Fumo-Dub",
+  ];
+  const result = matchVoiceFiles(
+    aliases.map((studio, index) => ({
+      name: `S01E0${index + 1} [${studio}].mkv`,
+    })),
+    { total: 6 },
+  );
+  assert.deepEqual(
+    result.matched.map(({ number, studio }) => [number, studio]),
+    [
+      [1, "SovetRomantica"],
+      [2, "JAM Club"],
+      [3, "Amazing Dubbing"],
+      [4, "AniBaza"],
+      [5, "Onibaku"],
+      [6, "FumoDub"],
+    ],
+  );
+  const ambiguous = matchVoiceFiles(
+    [{ name: "S01E01 [AniBaza + FumoDub].mkv" }],
+    { total: 1 },
+  );
+  assert.deepEqual(ambiguous.matched, []);
+  assert.equal(ambiguous.skipped.unknown, 1);
+});
+
 test("dotted video tags after an episode are not fractional episode numbers", async () => {
   const { matchVoiceFiles } = await matcher;
   const files = [
