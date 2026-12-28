@@ -21,6 +21,29 @@ test("studio names accept Unicode aliases and reject ambiguous labels", async ()
   );
   assert.equal(audioTitle({}, 1), "Дорожка 2");
 });
+test("favorite voice wins over an old position and returns after a missing episode", async () => {
+  const { favoriteVoiceSource } = await voices;
+  const aniStar = { id: "star-1", studio: "AniStar", name: "AniStar · 1" };
+  const old = { id: "old-1", studio: "AniDub", name: "AniDub · 1" };
+  assert.equal(
+    favoriteVoiceSource([old, aniStar], {
+      favorite: "Ани-Стар",
+      rememberedId: old.id,
+      hasPosition: (source) => source.id === old.id,
+    }).id,
+    aniStar.id,
+  );
+  const fallback = { id: "fallback", studio: "AniDub", name: "AniDub · 2" };
+  assert.equal(
+    favoriteVoiceSource([fallback], { favorite: "AniStar" }).id,
+    fallback.id,
+  );
+  const returned = { id: "star-3", studio: "AniStar", name: "AniStar · 3" };
+  assert.equal(
+    favoriteVoiceSource([fallback, returned], { favorite: "AniStar" }).id,
+    returned.id,
+  );
+});
 test("studio links require the correct season and an in-range episode", async () => {
   const { knownVoicePages, voicePages } = await voices;
   assert.deepEqual(

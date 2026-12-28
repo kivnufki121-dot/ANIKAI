@@ -1,6 +1,11 @@
 import { setupUpdates } from "./updates.mjs";
 import { setupVoiceLibrary } from "./voice-library.mjs";
-import { voiceStudio, audioTitle, renderVoicePages } from "./voices.mjs";
+import {
+  voiceStudio,
+  favoriteVoiceSource,
+  audioTitle,
+  renderVoicePages,
+} from "./voices.mjs";
 import {
   appVersion,
   offlineTitles,
@@ -2183,22 +2188,12 @@ export function mountController() {
     $("dub").disabled = false;
     list.forEach((s) => option($("dub"), s.id, s.name));
     let h = historyRow();
-    let chosen =
-      list.find((s) => s.id === preferred) ||
-      list.find((s) => h?.episode === episode && s.id === h.source) ||
-      list.find((s) => savedPosition(episode, s)) ||
-      list.find(
-        (s) =>
-          preferredStudio() &&
-          String(s.edition || s.studio || s.name).toLowerCase() ===
-            preferredStudio().toLowerCase(),
-      ) ||
-      list.find(
-        (s) =>
-          preferredStudio() &&
-          s.name.toLowerCase().includes(preferredStudio().toLowerCase()),
-      ) ||
-      list[0];
+    let chosen = favoriteVoiceSource(list, {
+      preferredId: preferred,
+      favorite: preferredStudio(),
+      rememberedId: h?.episode === episode ? h.source : "",
+      hasPosition: (source) => !!savedPosition(episode, source),
+    });
     $("dub").value = chosen.id;
     let pos = savedPosition(episode, chosen);
     startSource(
