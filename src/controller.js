@@ -29,6 +29,7 @@ import {
   episodesForIds,
   replaceProviderFeed,
   reconnectDelay,
+  dashNetworkStatus,
   episodeRecord,
   episodePosition,
   writeEpisode,
@@ -4058,12 +4059,15 @@ export function mountController() {
         instance.on(events.FRAGMENT_LOADING_COMPLETED, () => {
           if (active()) playbackEvidence.segment = true;
         });
-      instance.on(events.ERROR, () => {
-        if (active())
-          failPlayback(
-            "dash-error",
-            "Ошибка MPEG-DASH. Проверьте доступность и разрешение источника. DRM не поддерживается.",
-          );
+      instance.on(events.ERROR, (event) => {
+        if (!active()) return;
+        const status = dashNetworkStatus(event);
+        report("dash", "dash-error" + (status == null ? "" : "-" + status));
+        if (status !== null && scheduleReconnect("network", status)) return;
+        failPlayback(
+          "dash-error",
+          "Ошибка MPEG-DASH. Проверьте доступность и разрешение источника. DRM не поддерживается.",
+        );
       });
       instance.initialize(
         video,

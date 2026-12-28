@@ -636,6 +636,16 @@ export function reconnectDelay({
   return 2000;
 }
 
+const dashNetworkCodes = new Set([11, 12, 17, 25, 26, 27, 28, 29]);
+export function dashNetworkStatus(event) {
+  const error = event?.error;
+  if (!error || !dashNetworkCodes.has(error.code)) return null;
+  const response = error.data?.response,
+    status = response?.status ?? response?.statusCode;
+  if (status == null) return undefined;
+  return Number.isInteger(status) ? status : null;
+}
+
 // Keep the old history envelope for compatibility with existing libraries and backups.
 export function episodeRecord(row, ordinal) {
   const ep = row?.episodes?.[String(ordinal)];
