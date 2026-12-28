@@ -577,6 +577,20 @@ export function sourcesForEpisode(local, ids, ordinal, remote = []) {
   }
   return list;
 }
+
+// Keep only sources that belong to the already matched title and episode and
+// whose bounded probe classified the stream as reachable. The caller supplies
+// the episode-scoped list, so this helper never broadens a match to another
+// title, season, or episode.
+export function verifiedAlternatives(sources, checks) {
+  if (!Array.isArray(sources) || !Array.isArray(checks)) return [];
+  const reachable = new Set(
+    checks
+      .filter((check) => check?.state === "reachable" && typeof check.id === "string")
+      .map((check) => check.id),
+  );
+  return sources.filter((source) => reachable.has(source?.id));
+}
 export function episodesForIds(remote, local, ids) {
   return ids.reduce(
     (result, id) => availableEpisodes(result, local, id),
