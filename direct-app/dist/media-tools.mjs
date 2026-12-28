@@ -1285,6 +1285,16 @@ export function seekBy(position, duration, delta) {
     ? Math.max(0, Math.min(duration, position + delta))
     : null;
 }
+export function formatMediaTime(value) {
+  if (!Number.isFinite(value) || value < 0) return "—";
+  const seconds = Math.floor(value),
+    hours = Math.floor(seconds / 3600),
+    minutes = Math.floor(seconds / 60) % 60,
+    tail = String(seconds % 60).padStart(2, "0");
+  return hours
+    ? hours + ":" + String(minutes).padStart(2, "0") + ":" + tail
+    : minutes + ":" + tail;
+}
 export function bufferedAhead(ranges, position) {
   if (!Number.isFinite(position)) return 0;
   try {

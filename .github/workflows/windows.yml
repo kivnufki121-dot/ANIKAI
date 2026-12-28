@@ -58,6 +58,7 @@ jobs:
           python tests/updates-ui.py
           python tests/captions-ui.py
           python tests/picture-in-picture-ui.py
+          python tests/seek-preview-ui.py
       - name: Verify native local media, imported studio folders and exported guest
         shell: pwsh
         run: |
