@@ -209,6 +209,51 @@ export function voiceStudio(value) {
   const found = studios.filter(([, exp]) => exp.test(text));
   return found.length === 1 ? found[0][0] : "";
 }
+
+function normalizedVoice(value) {
+  return String(value || "")
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase();
+}
+
+export function favoriteVoiceSource(
+  list,
+  { preferredId = "", favorite = "", rememberedId = "", hasPosition } = {},
+) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const byId = (id) => list.find((source) => source?.id === id);
+  const wanted = normalizedVoice(favorite);
+  const fields = (source) =>
+    [source?.edition, source?.studio, source?.name]
+      .map(normalizedVoice)
+      .filter(Boolean);
+  const exact = wanted
+    ? list.find((source) => fields(source).includes(wanted))
+    : null;
+  const studio = voiceStudio(favorite);
+  const canonical = studio
+    ? list.find((source) =>
+        [source?.edition, source?.studio, source?.name].some(
+          (value) => voiceStudio(value) === studio,
+        ),
+      )
+    : null;
+  const partial = wanted
+    ? list.find((source) => fields(source).some((value) => value.includes(wanted)))
+    : null;
+  const positioned =
+    typeof hasPosition === "function" ? list.find(hasPosition) : null;
+  return (
+    byId(preferredId) ||
+    exact ||
+    canonical ||
+    partial ||
+    byId(rememberedId) ||
+    positioned ||
+    list[0]
+  );
+}
 // Keep the number next to a studio tag. "02.AniDub" and "AniDub.02"
 // both need to reduce to a single episode rather than a studio or quality tag.
 export function withoutVoiceStudio(value) {

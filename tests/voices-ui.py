@@ -50,7 +50,7 @@ def route(r):
 
 init = """
 window.saved={};
-const title={id:40748,name:"Jujutsu Kaisen",russian:"Магическая битва",aired_on:"2020-10-03",kind:"tv",episodes:24,score:8};
+const title={id:40748,name:"Jujutsu Kaisen",russian:"Магическая битва",aired_on:"2020-10-03",kind:"tv",episodes:3,score:8};
 const sources={};
 if (window.testHls) for (const n of [1,2])
   sources['40748:'+n]=[{id:'test'+n,name:'Тестовый поток',type:'hls',url:'https://app.test/hls/main.m3u8?episode='+n}];
@@ -61,7 +61,7 @@ window.anikai={
   details:async()=>title,
   linkedDetails:async()=>null,
   openVoice:async(site,path)=>window.opened=[site,path],
-  pickVideos:async()=>['S01E01 [StudioBand].webm','S01E02 [StudioBand].webm','[AniStar] 01.webm','[AniStar] 02.webm','S01E01 [AniDub].webm','Unknown.webm','[AniDub] S01E25.webm']
+  pickVideos:async()=>['S01E01 [StudioBand].webm','S01E02 [StudioBand].webm','S01E03 [StudioBand].webm','[AniStar] 01.webm','[AniStar] 03.webm','S01E01 [AniDub].webm','Unknown.webm','[AniDub] S01E25.webm']
     .map((name,i)=>({name,url:'https://app.test/test-video.webm?'+i}))
 };
 """
@@ -126,13 +126,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert loc("#audio").input_value() == "2"
         loc("#prevEp").click()
     loc("#voiceFiles").evaluate("btn=>btn.click()")
-    wait_until("window.saved.sources?.['40748:2']?.some(s=>s.studio==='AniStar')")
-    assert page.evaluate("Object.values(saved.sources).flat().filter(x=>x.studio).length") == 5
+    wait_until("window.saved.sources?.['40748:2']?.some(s=>s.studio==='StudioBand')")
+    assert page.evaluate("Object.values(saved.sources).flat().filter(x=>x.studio).length") == 6
     assert "StudioBand" in loc("#dub").inner_text()
     loc("#dub").select_option(label="AniStar · [AniStar] 01.webm")
     loc("#nextEp").click()
-    wait_until("document.querySelector('#dub').selectedOptions[0].textContent.includes('AniStar')")
+    wait_until("!document.querySelector('#dub').selectedOptions[0].textContent.includes('AniStar')")
     assert "серию 2" in loc("#voicePanel").inner_text()
+    loc("#nextEp").click()
+    wait_until("document.querySelector('#dub').selectedOptions[0].textContent.includes('AniStar')")
+    assert "серию 3" in loc("#voicePanel").inner_text()
     assert not errors and not dialogs, (errors, dialogs)
     browser.close()
     print("PASS automatic studio links, local import, episode matching, no prompts. HLS playback and track restoration:", hls)
