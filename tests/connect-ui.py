@@ -119,6 +119,7 @@ with sync_playwright() as pw:
     assert link.input_value() == 'https://example.invalid/#mock'
     assert not loc('#roomBackup').is_visible()
     assert loc('#guestControl').is_checked()
+    assert page.evaluate("document.querySelector('#guestControl').parentElement.textContent.includes('Передать')")
     assert page.evaluate('starts===1 && rechecks===2')
     loc('#connect').get_by_text('Закрыть комнату',exact=True).click()
     assert not errors,errors
