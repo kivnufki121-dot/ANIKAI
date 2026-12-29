@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vvsEZ2hWwZvAqebX9TC/rdctf54Q+5x4Mggq/CPvzG4='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IA2L9sZSrzRRwDmmJkqVSYZo5ZCT/tOew6xEfZcY7f8='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -527,6 +527,7 @@ video {
             <button type="button" data-reaction="😮" aria-label="Удивление">😮</button>
           </div>
           <div id="reactionStatus" role="status" aria-live="polite"></div>
+          <button type="button" id="hideReactions" aria-pressed="false">Скрыть реакции</button>
           <small id="error" role="alert"></small>
         </section>
       </div>
@@ -1059,6 +1060,13 @@ let peer = null,
   lastChat = "",
   lastReaction = "",
   live = false;
+let reactionsHidden = false;
+$("hideReactions").onclick = () => {
+  reactionsHidden = !reactionsHidden;
+  $("hideReactions").setAttribute("aria-pressed", String(reactionsHidden));
+  $("hideReactions").textContent = reactionsHidden ? "Показывать реакции" : "Скрыть реакции";
+  $("reactionStatus").hidden = reactionsHidden;
+};
 function status(text) {
   $("directStatus").textContent = text;
 }
@@ -1142,7 +1150,7 @@ function display(data) {
   const recent = Array.isArray(data.reactions) ? data.reactions.at(-1) : null;
   if (recent && JSON.stringify(recent) !== lastReaction) {
     lastReaction = JSON.stringify(recent);
-    $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
+    if (!reactionsHidden) $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
   }
   if (messages !== lastChat) {
     lastChat = messages;
