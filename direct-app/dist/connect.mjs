@@ -33,7 +33,7 @@ export function setupConnect(ctx) {
     msg = input("Сообщение для комнаты");
   host.setAttribute("aria-label", "Адрес компьютера");
   msg.maxLength = 240;
-  const controlLabel = "Гости могут ставить на паузу и перематывать",
+  const controlLabel = "Передать гостям управление (повторное нажатие отзовёт)",
     control = checkbox(controlLabel),
     guestControl = checkbox(controlLabel),
     guestVoice = checkbox("Гости могут менять озвучку для всех"),
@@ -411,8 +411,8 @@ export function setupConnect(ctx) {
     guestVoice.f.checked = !!session?.voiceControl;
     guestVoice.f.disabled = false;
     permissions.textContent = session?.control
-      ? "Пауза и продолжение на плеере гостя действуют для всех."
-      : "Гости могут поставить видео на паузу только у себя.";
+      ? "Управление передано гостям: пауза, продолжение и перемотка действуют для всей комнаты. Нажмите флажок ещё раз, чтобы отозвать доступ."
+      : "Управление у ведущего. Гости могут поставить видео на паузу только у себя.";
   }
   guestControl.f.onchange = async () => {
     const run = session,

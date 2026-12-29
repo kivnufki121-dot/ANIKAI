@@ -13,13 +13,6 @@ let peer = null,
   lastChat = "",
   lastReaction = "",
   live = false;
-let reactionsHidden = false;
-$("hideReactions").onclick = () => {
-  reactionsHidden = !reactionsHidden;
-  $("hideReactions").setAttribute("aria-pressed", String(reactionsHidden));
-  $("hideReactions").textContent = reactionsHidden ? "Показывать реакции" : "Скрыть реакции";
-  $("reactionStatus").hidden = reactionsHidden;
-};
 function status(text) {
   $("directStatus").textContent = text;
 }
@@ -103,7 +96,7 @@ function display(data) {
   const recent = Array.isArray(data.reactions) ? data.reactions.at(-1) : null;
   if (recent && JSON.stringify(recent) !== lastReaction) {
     lastReaction = JSON.stringify(recent);
-    if (!reactionsHidden) $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
+    $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
   }
   if (messages !== lastChat) {
     lastChat = messages;

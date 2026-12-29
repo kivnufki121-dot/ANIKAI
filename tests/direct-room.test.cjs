@@ -161,8 +161,6 @@ test("guest HTML works as one file with hash-bound CSS and JS, no external scrip
   const file = standalone(),
     assets = guestAssets();
   assert.ok(assets.js.includes("pairTools()"));
-  assert.match(assets.html, /id="hideReactions"/);
-  assert.match(assets.js, /Показывать реакции/);
   assert.doesNotMatch(
     file,
     /<script[^>]+src=|<link[^>]+stylesheet|ANI1\.[\w-]{25,}/i,

@@ -17,13 +17,6 @@ let joined = false,
   online = false,
   live = false,
   retries = 0;
-let reactionsHidden = false;
-$("hideReactions").onclick = () => {
-  reactionsHidden = !reactionsHidden;
-  $("hideReactions").setAttribute("aria-pressed", String(reactionsHidden));
-  $("hideReactions").textContent = reactionsHidden ? "Показывать реакции" : "Скрыть реакции";
-  $("reactionStatus").hidden = reactionsHidden;
-};
 const player = (window.roomPlayer = window.createRoomPlayer(video, {
   send: (cmd, extra) => action({ cmd, ...extra }),
   play,
@@ -242,7 +235,7 @@ function display(data, checkpoint, rtt) {
   const recent = reactions.at(-1);
   if (recent && JSON.stringify(recent) !== lastReaction) {
     lastReaction = JSON.stringify(recent);
-    if (!reactionsHidden) $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
+    $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
   }
   const messages = JSON.stringify(data.chat);
   if (lastChat !== messages) {
