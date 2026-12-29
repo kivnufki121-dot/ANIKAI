@@ -25,6 +25,10 @@ const studios = new Set([
   "Onibaku",
   "FumoDub",
 ]);
+const reactions = new Set(["👍", "❤️", "😂", "👏", "😮"]);
+function roomReaction(emoji) {
+  return typeof emoji === "string" && reactions.has(emoji) ? emoji : null;
+}
 function roomMedia(data, live = false) {
   const media =
     Number.isSafeInteger(data?.media) && data.media > 0 ? data.media : 0;
@@ -76,4 +80,4 @@ function mediaCommand(msg, view, control, voices = false) {
 function elapsed(stamp, now) {
   return Number.isFinite(stamp) ? Math.min(1500, Math.max(0, now - stamp)) : 0;
 }
-module.exports = { roomMedia, mediaCommand, elapsed };
+module.exports = { roomMedia, mediaCommand, elapsed, roomReaction };

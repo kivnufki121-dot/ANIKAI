@@ -11,6 +11,7 @@ let peer = null,
   timer,
   deadline,
   lastChat = "",
+  lastReaction = "",
   live = false;
 function status(text) {
   $("directStatus").textContent = text;
@@ -92,6 +93,11 @@ function display(data) {
     ? "В комнате пауза."
     : "В комнате идёт просмотр.";
   const messages = JSON.stringify(data.chat);
+  const recent = Array.isArray(data.reactions) ? data.reactions.at(-1) : null;
+  if (recent && JSON.stringify(recent) !== lastReaction) {
+    lastReaction = JSON.stringify(recent);
+    $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
+  }
   if (messages !== lastChat) {
     lastChat = messages;
     const box = $("messages");
@@ -108,6 +114,9 @@ function display(data) {
   }
   player.update(v, data.control === true, player.checkpoint());
 }
+document.querySelectorAll("[data-reaction]").forEach((b) =>
+  b.addEventListener("click", () => tools.send(channel, { cmd: "reaction", emoji: b.dataset.reaction })),
+);
 function attach(pc, dc) {
   const valid = () => pc === peer && dc === channel;
   dc.onopen = () => {

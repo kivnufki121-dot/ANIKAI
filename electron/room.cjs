@@ -1,4 +1,4 @@
-const { roomMedia, mediaCommand, elapsed } = require("./room-media.cjs");
+const { roomMedia, mediaCommand, elapsed, roomReaction } = require("./room-media.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   http = require("node:http"),
@@ -61,11 +61,13 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
     stamp,
     play = {},
     chat = [],
+    reactions = [],
     rate = new Map();
   function stop() {
     clearTimeout(timer);
     active = null;
     chat = [];
+    reactions = [];
     play = {};
     rate.clear();
     if (server) {
@@ -80,6 +82,14 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
     chat.push({ name: clean(name, 24) || "Гость", text });
     chat = chat.slice(-25);
     send({ cmd: "chat", chat });
+  }
+  function react(name, emoji) {
+    emoji = roomReaction(emoji);
+    if (!emoji) return false;
+    reactions.push({ name: clean(name, 24) || "Гость", emoji, id: Date.now() + Math.random() });
+    reactions = reactions.slice(-24);
+    send({ cmd: "reaction", reaction: reactions.at(-1) });
+    return true;
   }
   async function start({ host, control = false, share = false }) {
     if (server) throw Error("Закройте текущую комнату");
@@ -172,6 +182,7 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
             shared: !!file,
             control: active.result.control,
             chat,
+            reactions,
           }),
         );
       }
@@ -185,7 +196,7 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
       }
       if (active?.token !== token) return answer(403);
       const msg = JSON.parse(body);
-      const bucket = ip + (msg.cmd === "chat" ? "/chat" : "/control");
+      const bucket = ip + (msg.cmd === "chat" ? "/chat" : msg.cmd === "reaction" ? "/reaction" : "/control");
       if (Date.now() - (rate.get(bucket) || 0) < 160) return answer(429);
       rate.set(bucket, Date.now());
       if (msg.cmd === "seek") {
@@ -193,7 +204,9 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
         if (!action) return answer(403);
         send(action);
       } else if (msg.cmd === "chat") say(msg.name, msg.text);
-      else if (
+      else if (msg.cmd === "reaction") {
+        if (!react(msg.name, msg.emoji)) return answer(403);
+      } else if (
         active.result.control &&
         ["play", "pause", "forward", "back"].includes(msg.cmd)
       )
@@ -251,6 +264,8 @@ function room({ mobile, send, ask, expires = 4 * 3600 * 1000 }) {
       case "say":
         if (active) say("Ведущий", data);
         break;
+      case "reaction":
+        return active ? react("Ведущий", data) : false;
       case "state":
         if (active) {
           stamp = Date.now();
