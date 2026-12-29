@@ -4,7 +4,7 @@ const qualityNumber = new Set([
   240, 360, 480, 576, 720, 1080, 1440, 2160, 4320,
 ]);
 const seasonPattern =
-  /(?:^|[^a-zа-яё0-9])(?:season|сезон|s)[\s._-]*(\d{1,2})(?=$|[^0-9a-zа-яё]|e\d)|(?:^|\D)(\d{1,2})[\s._-]*сезон(?![а-яё])|(?:^|[\s._\[(])(\d{1,2})x\d{1,4}(?!\d)/gi;
+  /(?:^|[^a-zа-яё0-9])(?:season|сезон|s)[\s._-]*(?:№|no\.?)?[\s._-]*(\d{1,2})(?=$|[^0-9a-zа-яё]|e\d)|(?:^|\D)(\d{1,2})(?:-?й|-?я|-?е)?[\s._-]*(?:№|no\.?)?[\s._-]*сезон(?![а-яё])|(?:^|[\s._\[(])(\d{1,2})x\d{1,4}(?!\d)/gi;
 const episodePattern =
   /(?:^|[^a-zа-яё0-9])(?:s\d{1,2}[\s._-]*e|(?:ep(?:isode)?|e|серия)[\s._#-]*|\d{1,2}x)(\d{1,4})(?!\d)|(?:^|[\s._\[(])(\d{1,4})[\s._-]*серия(?![а-яё])/gi;
 // In E03.1080p the dot separates tags. In E03.5 it is a decimal point.
@@ -14,11 +14,12 @@ const normalize = (s) =>
   String(s || "")
     .normalize("NFKC")
     .toLowerCase();
+const fresh = (pattern) => new RegExp(pattern.source, pattern.flags);
 
 function inferNumber(name) {
   // A range, special or extra must never be treated as a single regular episode.
   const noSeason = name.replace(
-    /(?:^|[^a-zа-яё0-9])(?:season|сезон|s)[\s._-]*\d{1,2}(?=$|[^0-9a-zа-яё]|e\d)/gi,
+    /(?:^|[^a-zа-яё0-9])(?:season|сезон|s)[\s._-]*(?:№|no\.?)?[\s._-]*\d{1,2}(?=$|[^0-9a-zа-яё]|e\d)/gi,
     " ",
   );
   if (
@@ -31,13 +32,13 @@ function inferNumber(name) {
     )
   )
     return -1;
-  const marked = [...name.matchAll(episodePattern)].map((m) =>
+  const marked = [...name.matchAll(fresh(episodePattern))].map((m) =>
     Number(m[1] || m[2]),
   );
   if (marked.length)
     return marked[0] > 0 && new Set(marked).size === 1 ? marked[0] : -1;
   const base = withoutVoiceStudio(name)
-    .replace(seasonPattern, " ")
+    .replace(fresh(seasonPattern), " ")
     .replace(
       /[\[(][^\])]*(?:\d{3,4}[pi]|[hx][ .]?26[45]|hevc|av1|aac|web[- ]?dl|blu[- ]?ray)[^\])]*[\])]/gi,
       " ",
@@ -78,17 +79,23 @@ export function matchVoiceFiles(
   for (const [index, file] of files.entries()) {
     const name = normalize(file.name).replace(/\.[^.]+$/, "");
     const context = (folder ? normalize(file.group) + " " : "") + name;
+    // season context is parsed from the folder label before any episode fallback.
     const studio = voiceStudio(context);
     if (!studio) {
       skipped.unknown++;
       continue;
     }
-    for (const m of context.matchAll(seasonPattern))
+    for (const m of context.matchAll(fresh(seasonPattern)))
       seasons.add(Number(m[1] || m[2] || m[3]));
     counts.set(studio, (counts.get(studio) || 0) + 1);
     rows.push({ index, studio, number: inferNumber(name) });
   }
-  if (seasons.size > 1) throw Error("Выберите файлы только одного сезона.");
+  if (seasons.size > 1)
+    throw Error(
+      "Найдены разные сезоны (" +
+        [...seasons].sort((a, b) => a - b).join(", ") +
+        "). Выберите файлы только одного сезона.",
+    );
   const matched = [];
   for (const row of rows) {
     if (row.number === 0 && counts.get(row.studio) === 1) {
