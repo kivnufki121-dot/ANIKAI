@@ -31,6 +31,7 @@ import {
   rememberLink,
   sourceTitleIds,
   sourcesForEpisode,
+  verifiedAlternatives,
   episodesForIds,
   replaceProviderFeed,
   reconnectDelay,
@@ -4636,6 +4637,8 @@ export function mountController() {
     $("sourceCheckMore").hidden = true;
     $("sourceCheckRows").replaceChildren();
     $("sourceCheckRows").hidden = true;
+    $("sourceAlternatives").replaceChildren();
+    $("sourceAlternatives").hidden = true;
     $("sourceCheckStatus").textContent =
       "Проверка начала потока не подтверждает воспроизведение или наличие всех разрешений.";
     $("sourceCheck").disabled = sourceCheckBusy;
@@ -4686,6 +4689,33 @@ export function mountController() {
       );
       if (seq !== sourceCheckRun || view !== "detail" || key() !== scope)
         return;
+      const available = verifiedAlternatives(batch, checks);
+      const alternatives = $("sourceAlternatives");
+      alternatives.replaceChildren();
+      if (available.length) {
+        alternatives.hidden = false;
+        alternatives.append(
+          el("strong", "", "Доступные альтернативы этой серии"),
+          el(
+            "p",
+            "sub",
+            "Поток отвечает и уже сопоставлен с выбранным тайтлом, сезоном и серией.",
+          ),
+        );
+        for (const source of available) {
+          const button = el("button", "", "✓ " + source.name);
+          button.type = "button";
+          button.title = "Открыть проверенный альтернативный источник";
+          button.onclick = () => {
+            if (view !== "detail" || key() !== scope) return;
+            const match = activeSources().find((item) => item.id === source.id);
+            if (!match) return;
+            $("dub").value = match.id;
+            $("dub").dispatchEvent(new Event("change"));
+          };
+          alternatives.append(button);
+        }
+      }
       for (const s of batch) {
         let r = checks.find((x) => x.id === s.id),
           state = r?.state;
