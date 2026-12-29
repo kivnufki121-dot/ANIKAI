@@ -1,4 +1,4 @@
-const { roomMedia, mediaCommand, elapsed } = require("./room-media.cjs");
+const { roomMedia, mediaCommand, elapsed, roomReaction } = require("./room-media.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   http = require("node:http");
@@ -97,6 +97,15 @@ function inviteRoom({
     s.chat.push({ name, text });
     s.chat = s.chat.slice(-25);
     send({ cmd: "chat", chat: s.chat });
+  }
+  function reaction(s, name, emoji) {
+    emoji = roomReaction(emoji);
+    if (!emoji) return false;
+    const item = { name: clean(name, 24) || "Гость", emoji, id: Date.now() + Math.random() };
+    s.reactions.push(item);
+    s.reactions = s.reactions.slice(-24);
+    send({ cmd: "reaction", reaction: item });
+    return true;
   }
   function serve(s, req, res) {
     const reply = (status, data) => {
@@ -219,6 +228,7 @@ function inviteRoom({
           live: s.live,
           control: s.control,
           chat: s.chat,
+          reactions: s.reactions,
           view: {
             ...s.view,
             age: elapsed(s.stamp, now),
@@ -243,12 +253,16 @@ function inviteRoom({
         send(action);
         return reply(204);
       }
-      if (m.cmd === "chat" || actions.includes(m.cmd)) {
-        if (m.cmd !== "chat" && !s.control) return reply(403);
-        const bucket = m.cmd === "chat" ? "lastChat" : "lastCmd";
+      if (m.cmd === "reaction" || m.cmd === "chat" || actions.includes(m.cmd)) {
+        if (m.cmd !== "chat" && m.cmd !== "reaction" && !s.control) return reply(403);
+        if (m.cmd === "reaction" && !s.live) return reply(403);
+        const bucket = m.cmd === "chat" ? "lastChat" : m.cmd === "reaction" ? "lastReaction" : "lastCmd";
         if (now - (p[bucket] || 0) < 180) return reply(429);
         p[bucket] = now;
         if (m.cmd === "chat") chat(s, p.name, m.text);
+        else if (m.cmd === "reaction") {
+          if (!reaction(s, p.name, m.emoji)) return reply(403);
+        }
         else send({ cmd: m.cmd });
         return reply(204);
       }
@@ -292,6 +306,7 @@ function inviteRoom({
       abort: new AbortController(),
       view: { paused: true, time: 0 },
       chat: [],
+      reactions: [],
       invite: token(),
       marker: token(),
       joins: [],
@@ -360,7 +375,7 @@ function inviteRoom({
     const s = session;
     if (cmd === "start") return start(data);
     if (cmd === "info")
-      return s?.result ? { ...s.result, list: members(s), chat: s.chat } : null;
+      return s?.result ? { ...s.result, list: members(s), chat: s.chat, reactions: s.reactions } : null;
     if (cmd === "end") {
       stop();
       return;
@@ -393,6 +408,7 @@ function inviteRoom({
       chat(s, "Ведущий", data);
       return true;
     }
+    if (cmd === "reaction") return reaction(s, "Ведущий", data);
     if (cmd === "state") {
       s.stamp = clock();
       s.view = {

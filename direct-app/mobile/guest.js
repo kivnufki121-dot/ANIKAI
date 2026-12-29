@@ -13,6 +13,7 @@ let invite = location.hash.slice(1),
 let joined = false,
   errors = 0,
   lastChat = "",
+  lastReaction = "",
   online = false,
   live = false,
   retries = 0;
@@ -230,6 +231,12 @@ $("file").onchange = () => {
   player.follow();
 };
 function display(data, checkpoint, rtt) {
+  const reactions = Array.isArray(data.reactions) ? data.reactions : [];
+  const recent = reactions.at(-1);
+  if (recent && JSON.stringify(recent) !== lastReaction) {
+    lastReaction = JSON.stringify(recent);
+    $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
+  }
   const messages = JSON.stringify(data.chat);
   if (lastChat !== messages) {
     lastChat = messages;
@@ -269,6 +276,9 @@ function display(data, checkpoint, rtt) {
     $("retry").textContent = "Переподключиться";
   }
 }
+document.querySelectorAll("[data-reaction]").forEach((b) =>
+  b.addEventListener("click", () => action({ cmd: "reaction", emoji: b.dataset.reaction })),
+);
 async function poll() {
   if (done || !key) return;
   let delay = 850;

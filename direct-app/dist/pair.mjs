@@ -197,6 +197,7 @@ export function directHost(pc, emit, report) {
     wait = 0,
     duration = 0;
   const chat = [];
+  const reactions = [];
   function close() {
     if (closed) return;
     closed = true;
@@ -214,7 +215,7 @@ export function directHost(pc, emit, report) {
   }
   function push() {
     if (!state || !online || closed) return;
-    tools.send(channel, { view: { ...state, voiceControl }, control, chat });
+    tools.send(channel, { view: { ...state, voiceControl }, control, chat, reactions });
   }
   function say(name, text) {
     text = tools.clean(text, 240);
@@ -223,6 +224,15 @@ export function directHost(pc, emit, report) {
     if (chat.length > 25) chat.shift();
     emit({ cmd: "chat", chat });
     push();
+  }
+  function react(name, emoji) {
+    if (!new Set(["👍", "❤️", "😂", "👏", "😮"]).has(emoji)) return false;
+    const item = { name: tools.clean(name, 24) || "Гость", emoji, id: Date.now() + Math.random() };
+    reactions.push(item);
+    if (reactions.length > 24) reactions.shift();
+    emit({ cmd: "reaction", reaction: item });
+    push();
+    return true;
   }
   channel.onopen = () => {
     if (closed || !accepted) return;
@@ -252,6 +262,13 @@ export function directHost(pc, emit, report) {
       if (now - lastChat >= 250) {
         lastChat = now;
         say("Гость", m.text);
+      }
+      return;
+    }
+    if (m.cmd === "reaction") {
+      if (now - lastChat >= 250) {
+        lastChat = now;
+        react("Гость", m.emoji);
       }
       return;
     }
@@ -348,6 +365,8 @@ export function directHost(pc, emit, report) {
       else if (cmd === "say") {
         say("Ведущий", data);
         return true;
+      } else if (cmd === "reaction") {
+        return react("Ведущий", data);
       } else if (cmd === "state") {
         // Explicit projection prevents unintended sharing of source/playlist fields.
         const {

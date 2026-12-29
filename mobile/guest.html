@@ -160,6 +160,14 @@
               required
             /><button class="primary">Отправить</button>
           </form>
+          <div class="reactions" aria-label="Реакции">
+            <button type="button" data-reaction="👍" aria-label="Нравится">👍</button>
+            <button type="button" data-reaction="❤️" aria-label="Любовь">❤️</button>
+            <button type="button" data-reaction="😂" aria-label="Смешно">😂</button>
+            <button type="button" data-reaction="👏" aria-label="Аплодисменты">👏</button>
+            <button type="button" data-reaction="😮" aria-label="Удивление">😮</button>
+          </div>
+          <div id="reactionStatus" role="status" aria-live="polite"></div>
           <small id="error" role="alert"></small>
         </section>
       </div>

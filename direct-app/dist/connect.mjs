@@ -57,6 +57,12 @@ export function setupConnect(ctx) {
   chooseMode.append(internet, pairMode, lan);
   const callRoom = (cmd, data) =>
     direct ? direct.invoke(cmd, data) : api.room(cmd, data);
+  const reactionBar = el("div", "room-reactions");
+  for (const emoji of ["👍", "❤️", "😂", "👏", "😮"]) {
+    const b = button(emoji, () => callRoom("reaction", emoji));
+    b.setAttribute("aria-label", "Отправить реакцию " + emoji);
+    reactionBar.append(b);
+  }
   const note = description(""),
     role = el("div", "room-roster"),
     inviteText = description(""),
@@ -353,6 +359,7 @@ export function setupConnect(ctx) {
     share.label,
     control.label,
     line(host, start, cancel),
+    reactionBar,
   );
   mode(false);
   const url = input("Ссылка для подключения"),
@@ -759,6 +766,11 @@ export function setupConnect(ctx) {
         $("watchParty").textContent = "Комната · " + ++unread;
         ctx.notice(chat.lastChild.textContent);
       }
+    }
+    if (m.cmd === "reaction" && m.reaction?.emoji) {
+      const r = m.reaction;
+      ctx.notice((r.name || "Гость") + " " + r.emoji);
+      return;
     }
     if (m.cmd === "voice" || m.cmd === "seek") {
       const now = snapshot(state());

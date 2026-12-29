@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PMjRRrTrlt0jRlNyndBRAvNRNZRNBiHGDZ6T+eVZ7KU='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vvsEZ2hWwZvAqebX9TC/rdctf54Q+5x4Mggq/CPvzG4='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -519,6 +519,14 @@ video {
               required
             /><button class="primary">Отправить</button>
           </form>
+          <div class="reactions" aria-label="Реакции">
+            <button type="button" data-reaction="👍" aria-label="Нравится">👍</button>
+            <button type="button" data-reaction="❤️" aria-label="Любовь">❤️</button>
+            <button type="button" data-reaction="😂" aria-label="Смешно">😂</button>
+            <button type="button" data-reaction="👏" aria-label="Аплодисменты">👏</button>
+            <button type="button" data-reaction="😮" aria-label="Удивление">😮</button>
+          </div>
+          <div id="reactionStatus" role="status" aria-live="polite"></div>
           <small id="error" role="alert"></small>
         </section>
       </div>
@@ -1049,6 +1057,7 @@ let peer = null,
   timer,
   deadline,
   lastChat = "",
+  lastReaction = "",
   live = false;
 function status(text) {
   $("directStatus").textContent = text;
@@ -1130,6 +1139,11 @@ function display(data) {
     ? "В комнате пауза."
     : "В комнате идёт просмотр.";
   const messages = JSON.stringify(data.chat);
+  const recent = Array.isArray(data.reactions) ? data.reactions.at(-1) : null;
+  if (recent && JSON.stringify(recent) !== lastReaction) {
+    lastReaction = JSON.stringify(recent);
+    $("reactionStatus").textContent = (recent.name || "Гость") + " " + recent.emoji;
+  }
   if (messages !== lastChat) {
     lastChat = messages;
     const box = $("messages");
@@ -1146,6 +1160,9 @@ function display(data) {
   }
   player.update(v, data.control === true, player.checkpoint());
 }
+document.querySelectorAll("[data-reaction]").forEach((b) =>
+  b.addEventListener("click", () => tools.send(channel, { cmd: "reaction", emoji: b.dataset.reaction })),
+);
 function attach(pc, dc) {
   const valid = () => pc === peer && dc === channel;
   dc.onopen = () => {
