@@ -188,6 +188,29 @@ test("mixed seasons are rejected as a unit without any media registration", asyn
     );
 });
 
+test("Russian season labels with ordinal suffixes and number signs are detected before import", async () => {
+  const { matchVoiceFiles } = await matcher;
+  assert.throws(
+    () =>
+      matchVoiceFiles(
+        [
+          { group: "2-й сезон AniDub", name: "01.mkv" },
+          { group: "Сезон № 3 AniDub", name: "02.mkv" },
+        ],
+        { folder: true },
+      ),
+    /одного сезона/,
+  );
+  const result = matchVoiceFiles(
+    [
+      { group: "2-й сезон AniDub", name: "01.mkv" },
+      { group: "2-й сезон AniDub", name: "02.mkv" },
+    ],
+    { folder: true, total: 2 },
+  );
+  assert.deepEqual(result.matched.map((row) => row.number), [1, 2]);
+});
+
 test("single, multiple and folder selections share IDs by full path without mutating saved media", async () => {
   const { matchVoiceFiles } = await matcher;
   const a = path.join("AniDub", "01.mkv");
