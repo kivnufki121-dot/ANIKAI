@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IA2L9sZSrzRRwDmmJkqVSYZo5ZCT/tOew6xEfZcY7f8='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qMQJm3q7gws9+uAuWTD//mfiHbiqQvQzG+rvkPo6GGo='; style-src 'sha256-855VjA4S8K5OFFaiZhKF3L99Iaw13DeL8PNrtkx6c/w='; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -557,6 +557,11 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     seeking = null,
     trackKey = "",
     disconnected = false;
+  function roomSyncRate(drift, speed = 1) {
+    const base = Number.isFinite(speed) ? Math.min(4, Math.max(0.25, speed)) : 1;
+    if (!Number.isFinite(drift)) return base;
+    return Math.min(4, Math.max(0.25, base + Math.min(0.08, Math.max(-0.08, drift * 0.12))));
+  }
   function clock(t) {
     t = Math.max(0, Math.floor(t));
     const pad = (n) => String(n).padStart(2, "0");
@@ -690,9 +695,11 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
       video.readyState >= 1
     ) {
       const target = position();
-      if (Math.abs(video.currentTime - target) > (view.paused ? 0.1 : 0.65))
+      const drift = target - video.currentTime,
+        speed = view.speed || 1;
+      if (Math.abs(drift) > (view.paused ? 0.1 : 0.65))
         video.currentTime = target;
-      video.playbackRate = view.speed || 1;
+      video.playbackRate = view.paused ? speed : roomSyncRate(drift, speed);
     }
     if (stopped()) {
       if (!video.paused) video.pause();
