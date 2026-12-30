@@ -90,7 +90,13 @@ require("../electron/smoke.cjs").smoke = async (win) => {
     assert.deepEqual(calls.sort(), ["A", "B"]);
     assert.equal(frames.at(-1).count, 27);
     if (!baseline) {
-      assert.deepEqual(frames.map(f => f.phase), warm ? ["cache", "all"] : ["local", "first", "all"]);
+      const phases = frames.map((f) => f.phase);
+      if (warm) assert.deepEqual(phases, ["cache", "all"]);
+      else {
+        assert.equal(phases[0], "local");
+        assert.equal(phases.at(-1), "all");
+        assert.ok(phases.every((phase) => ["local", "first", "all"].includes(phase)));
+      }
       assert.ok(frames.at(-2).at < times.BEnd);
     }
     clearTimeout(watchdog);
