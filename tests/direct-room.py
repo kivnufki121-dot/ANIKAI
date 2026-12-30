@@ -18,7 +18,7 @@ def until(page, condition, label, timeout=16):
 isolated="""
 const OriginalPC = window.RTCPeerConnection;
 window.RTCPeerConnection = class extends OriginalPC {
-  constructor(opts){ super({...opts,iceServers:[]}); }
+  constructor(opts){ super({...opts,iceServers:[]}); window.testConnection=this; }
 };
 """
 def diagnostics(page):
@@ -130,6 +130,40 @@ def check_guest(page):
     l("#messages").filter(has_text="готово").wait_for()
     print("PASS guest video, audio, private controls and chat",flush=True)
 
+def check_guest_microphone(host, guest):
+    """Exercise the explicit consent path with a real WebRTC sender/receiver."""
+    guest.wait_for_function("() => !document.querySelector('#microphone').hidden")
+    guest.evaluate("""() => {
+      const media = navigator.mediaDevices;
+      const original = media.getUserMedia.bind(media);
+      window.__micCalls = 0;
+      window.__denyMic = true;
+      media.getUserMedia = constraints => {
+        window.__micCalls++;
+        if (window.__denyMic)
+          return Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+        return original(constraints);
+      };
+    }""")
+    guest.locator("#microphone").tap()
+    guest.locator("#error, #info").filter(has_text="Не удалось включить микрофон").wait_for()
+    assert guest.evaluate("window.__micCalls") == 1
+    assert guest.locator("#muteMicrophone").is_hidden()
+    guest.evaluate("window.__denyMic=false")
+    guest.locator("#microphone").tap()
+    guest.locator("#muteMicrophone").wait_for()
+    guest.wait_for_function("""() =>
+      window.testConnection?.getSenders().some(s => s.track?.kind === 'audio' && s.track.readyState === 'live')
+    """)
+    host.wait_for_function("""() => [...document.querySelectorAll('audio')].some(a =>
+      a.srcObject?.getAudioTracks().some(t => t.readyState === 'live'))
+    """, timeout=20000)
+    assert guest.evaluate("window.__micCalls") == 2
+    guest.locator("#muteMicrophone").tap()
+    guest.locator("#muteMicrophone").filter(has_text="Включить звук микрофона").wait_for()
+    assert guest.evaluate("() => window.testConnection.getSenders().find(s => s.track?.kind === 'audio').track.enabled === false")
+    print("PASS microphone denial, opt-in capture, guest sender and host receiver",flush=True)
+
 def enable_controls(host):
     if android_peer:
         # Check the receiver's RTCP reports for audio and video before enabling
@@ -170,6 +204,7 @@ def loopback(browser,mode):
     print("Signal sizes",len(code),len(reply),flush=True)
     accept(host,reply)
     check_guest(guest)
+    check_guest_microphone(host,guest)
     enable_controls(host)
     guest.locator("[data-cmd=pause]").tap()
     guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
@@ -231,7 +266,11 @@ if __name__=="__main__" and len(sys.argv)==3:
 elif __name__=="__main__":
     subprocess.run(["node","scripts/build-guest.cjs","dist"],cwd=root,check=True)
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--disable-features=WebRtcHideLocalIpsWithMdns"])
+        browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=[
+            "--disable-features=WebRtcHideLocalIpsWithMdns",
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream",
+        ])
         loopback(browser,"file")
         if os.getenv("ANIKAI_TEST_APK"):loopback(browser,"apk")
         browser.close()
