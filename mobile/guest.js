@@ -16,7 +16,10 @@ let joined = false,
   lastReaction = "",
   online = false,
   live = false,
-  retries = 0;
+  retries = 0,
+  microphone = null,
+  microphoneSender = null,
+  microphoneMuted = false;
 let reactionsHidden = false;
 $("hideReactions").onclick = () => {
   reactionsHidden = !reactionsHidden;
@@ -62,12 +65,23 @@ function clearPeer() {
   old?.close();
   if (video.srcObject) video.srcObject = null;
 }
+function stopMicrophone() {
+  if (microphone) for (const track of microphone.getTracks()) track.stop();
+  microphone = null;
+  microphoneSender?.replaceTrack(null).catch(() => {});
+  microphoneSender = null;
+  microphoneMuted = false;
+  $("microphone").hidden = true;
+  $("muteMicrophone").hidden = true;
+  $("microphone").textContent = "Включить микрофон";
+}
 function leave(
   notify = true,
   reason = "Вы вышли из комнаты. Чтобы вернуться, откройте приглашение.",
 ) {
   if (done) return;
   done = true;
+  stopMicrophone();
   if (notify && key) request({ cmd: "leave" }, key, true).catch(() => {});
   clearPeer();
   video.pause();
@@ -111,6 +125,28 @@ $("listen").onclick = async () => {
     $("listen").hidden = false;
     info.textContent = "Нажмите кнопку воспроизведения на видео.";
   }
+};
+$("microphone").onclick = async () => {
+  if (!microphoneSender || microphone) return;
+  try {
+    microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await microphoneSender.replaceTrack(microphone.getAudioTracks()[0]);
+    microphone.getAudioTracks()[0].enabled = true;
+    $("microphone").textContent = "Выключить микрофон";
+    $("muteMicrophone").hidden = false;
+  } catch {
+    microphone = null;
+    info.textContent = "Не удалось включить микрофон. Проверьте разрешение браузера.";
+  }
+};
+$("muteMicrophone").onclick = () => {
+  const track = microphone?.getAudioTracks()[0];
+  if (!track) return;
+  microphoneMuted = !microphoneMuted;
+  track.enabled = !microphoneMuted;
+  $("muteMicrophone").textContent = microphoneMuted
+    ? "Включить звук микрофона"
+    : "Выключить микрофон";
 };
 function failed() {
   if (!peer || local || done) return;
@@ -178,6 +214,14 @@ async function connect(signal) {
   };
   try {
     await pc.setRemoteDescription(signal.offer);
+    const voice = pc.getTransceivers().find(
+      (tx) => tx.receiver?.track?.kind === "audio" && tx.direction === "recvonly",
+    );
+    if (voice) {
+      voice.setDirection("sendonly");
+      microphoneSender = voice.sender;
+      $("microphone").hidden = false;
+    }
     if (!valid()) return;
     await pc.setLocalDescription(await pc.createAnswer());
     if (!valid()) return;

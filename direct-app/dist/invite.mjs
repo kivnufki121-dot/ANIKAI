@@ -4,6 +4,7 @@ export function liveHost(video, call, status, config) {
   let serial = Date.now(),
     stream = null,
     microphone = null,
+    remoteVoice = new Map(),
     closed = false,
     watched = null;
   function release() {
@@ -19,6 +20,12 @@ export function liveHost(video, call, status, config) {
     const peer = links.get(id);
     if (!peer) return;
     links.delete(id);
+    const audio = remoteVoice.get(id);
+    if (audio) {
+      audio.srcObject = null;
+      audio.remove();
+      remoteVoice.delete(id);
+    }
     peer.pc.close();
   }
   function replace() {
@@ -28,7 +35,7 @@ export function liveHost(video, call, status, config) {
         stream?.getAudioTracks().find((t) => t.readyState === "live") || null,
         microphone?.getAudioTracks().find((t) => t.readyState === "live") || null,
       ];
-      p.transceivers?.forEach((tx, i) => {
+      p.transceivers?.slice(0, 3).forEach((tx, i) => {
         const track = tracks[i] || null;
         if (tx.sender.track !== track)
           tx.sender.replaceTrack(track).catch(() => {
@@ -70,6 +77,25 @@ export function liveHost(video, call, status, config) {
         status("", e.message);
       }
   }
+  function receiveVoice(id, track) {
+    if (track.kind !== "audio" || !globalThis.document?.createElement || !globalThis.MediaStream)
+      return;
+    const old = remoteVoice.get(id);
+    if (old) old.srcObject = null;
+    const audio = document.createElement("audio");
+    audio.autoplay = true;
+    audio.playsInline = true;
+    audio.srcObject = new MediaStream([track]);
+    remoteVoice.set(id, audio);
+    audio.play().catch(() => {});
+    track.onended = () => {
+      if (remoteVoice.get(id) === audio) {
+        audio.srcObject = null;
+        audio.remove();
+        remoteVoice.delete(id);
+      }
+    };
+  }
   video.addEventListener("loadeddata", refresh);
   video.addEventListener("playing", refresh);
   video.addEventListener("emptied", detach);
@@ -94,6 +120,7 @@ export function liveHost(video, call, status, config) {
         ];
       transceivers.push(pc.addTransceiver(track || kind, init));
     }
+    transceivers.push(pc.addTransceiver("audio", { direction: "recvonly" }));
     return transceivers;
   }
   function connection() {
@@ -128,6 +155,9 @@ export function liveHost(video, call, status, config) {
         if (sent) emit(c.toJSON());
         else pending.push(c.toJSON());
       }
+    };
+    pc.ontrack = ({ track }) => {
+      if (valid()) receiveVoice(id, track);
     };
     pc.onconnectionstatechange = () => {
       if (!valid()) return;
@@ -189,6 +219,7 @@ export function liveHost(video, call, status, config) {
       const pc = connection();
       const p = { pc, transceivers: [] };
       links.set("direct", p);
+      pc.ontrack = ({ track }) => receiveVoice("direct", track);
       p.transceivers = attach(pc);
       return pc;
     },

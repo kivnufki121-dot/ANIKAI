@@ -12,7 +12,10 @@ let peer = null,
   deadline,
   lastChat = "",
   lastReaction = "",
-  live = false;
+  live = false,
+  microphone = null,
+  microphoneSender = null,
+  microphoneMuted = false;
 let reactionsHidden = false;
 $("hideReactions").onclick = () => {
   reactionsHidden = !reactionsHidden;
@@ -25,6 +28,7 @@ function status(text) {
 }
 function leave(reason = "Соединение закрыто. Для входа нужен новый код.") {
   attempt?.abort();
+  stopMicrophone();
   attempt = null;
   clearTimeout(timer);
   clearTimeout(deadline);
@@ -50,6 +54,16 @@ function leave(reason = "Соединение закрыто. Для входа 
   $("cancel").hidden = true;
   status(reason);
 }
+function stopMicrophone() {
+  if (microphone) for (const track of microphone.getTracks()) track.stop();
+  microphone = null;
+  microphoneSender?.replaceTrack(null).catch(() => {});
+  microphoneSender = null;
+  microphoneMuted = false;
+  $("microphone").hidden = true;
+  $("muteMicrophone").hidden = true;
+  $("microphone").textContent = "Включить микрофон";
+}
 $("cancel").onclick = $("leave").onclick = () => leave();
 window.addEventListener("pagehide", () => leave());
 function startMedia() {
@@ -69,6 +83,27 @@ $("listen").onclick = async () => {
   } catch {
     $("error").textContent = "Нажмите кнопку воспроизведения на видео.";
   }
+};
+$("microphone").onclick = async () => {
+  if (!microphoneSender || microphone) return;
+  try {
+    microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await microphoneSender.replaceTrack(microphone.getAudioTracks()[0]);
+    $("microphone").textContent = "Выключить микрофон";
+    $("muteMicrophone").hidden = false;
+  } catch {
+    microphone = null;
+    $("error").textContent = "Не удалось включить микрофон. Проверьте разрешение браузера.";
+  }
+};
+$("muteMicrophone").onclick = () => {
+  const track = microphone?.getAudioTracks()[0];
+  if (!track) return;
+  microphoneMuted = !microphoneMuted;
+  track.enabled = !microphoneMuted;
+  $("muteMicrophone").textContent = microphoneMuted
+    ? "Включить звук микрофона"
+    : "Выключить микрофон";
 };
 $("send").onsubmit = (e) => {
   e.preventDefault();
@@ -225,6 +260,14 @@ $("joinForm").onsubmit = async (e) => {
     };
     status("Создаём ответ…");
     await pc.setRemoteDescription(code.description);
+    const voice = pc.getTransceivers().find(
+      (tx) => tx.receiver?.track?.kind === "audio" && tx.direction === "recvonly",
+    );
+    if (voice) {
+      voice.setDirection("sendonly");
+      microphoneSender = voice.sender;
+      $("microphone").hidden = false;
+    }
     const reply = await tools.local(pc, await pc.createAnswer(), run.signal);
     const text = await tools.encode(reply, code.key, code.until);
     if (!valid()) return;

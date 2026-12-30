@@ -27,9 +27,9 @@ test("microphone capture is opt-in, replaceable and stopped when the room closes
   };
   class Peer {
     constructor() { this.transceivers = []; }
-    addTransceiver(track) {
+    addTransceiver(track, init = {}) {
       const sender = { track, replaceTrack: async (next) => { sender.track = next; } };
-      const tx = { sender, receiver: { track: { kind: typeof track === "string" ? track : track.kind } } };
+      const tx = { sender, direction: init.direction || "sendonly", receiver: { track: { kind: typeof track === "string" ? track : track.kind } } };
       this.transceivers.push(tx);
       return tx;
     }
@@ -47,8 +47,9 @@ test("microphone capture is opt-in, replaceable and stopped when the room closes
     const host = liveHost(video, () => Promise.resolve(true), () => {}, null);
     host.prepare();
     const pc = host.direct();
-    assert.equal(pc.transceivers.length, 3);
+    assert.equal(pc.transceivers.length, 4);
     assert.equal(pc.transceivers[2].sender.track, "audio");
+    assert.equal(pc.transceivers[3].direction, "recvonly");
     await host.enableMicrophone();
     assert.equal(host.microphoneEnabled(), true);
     assert.equal(pc.transceivers[2].sender.track, mic);

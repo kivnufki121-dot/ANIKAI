@@ -79,8 +79,9 @@
             /><button class="primary" id="join">Запросить вход</button>
           </form>
           <p class="fine" id="privacy">
-            Камера и микрофон не нужны. При прямой передаче видео ведущий и
-            зритель могут видеть сетевые адреса друг друга.
+            Камера не нужна. Микрофон можно включить отдельно после входа в
+            комнату; при прямой передаче видео ведущий и зритель могут видеть
+            сетевые адреса друг друга.
           </p>
           <button id="cancel" hidden>Отменить заявку</button>
         </div>
@@ -134,6 +135,8 @@
             <p id="info" role="status"></p>
             <div class="row">
               <button id="listen" class="primary" hidden>Включить звук</button
+              ><button id="microphone" hidden>Включить микрофон</button
+              ><button id="muteMicrophone" hidden>Выключить микрофон</button
               ><button id="retry" hidden>Переподключиться</button>
               <label class="file" id="own"
                 >Своя копия серии<input

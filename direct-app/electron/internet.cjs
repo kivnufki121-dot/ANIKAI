@@ -121,7 +121,7 @@ function inviteRoom({
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader(
       "Permissions-Policy",
-      "camera=(), microphone=(), geolocation=()",
+      "camera=(), microphone=(self), geolocation=()",
     );
     res.setHeader(
       "Content-Security-Policy",
