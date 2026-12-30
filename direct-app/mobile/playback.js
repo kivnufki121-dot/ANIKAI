@@ -23,6 +23,11 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
     seeking = null,
     trackKey = "",
     disconnected = false;
+  function roomSyncRate(drift, speed = 1) {
+    const base = Number.isFinite(speed) ? Math.min(4, Math.max(0.25, speed)) : 1;
+    if (!Number.isFinite(drift)) return base;
+    return Math.min(4, Math.max(0.25, base + Math.min(0.08, Math.max(-0.08, drift * 0.12))));
+  }
   function clock(t) {
     t = Math.max(0, Math.floor(t));
     const pad = (n) => String(n).padStart(2, "0");
@@ -156,9 +161,11 @@ window.createRoomPlayer = function (video, { send, play, available, copy }) {
       video.readyState >= 1
     ) {
       const target = position();
-      if (Math.abs(video.currentTime - target) > (view.paused ? 0.1 : 0.65))
+      const drift = target - video.currentTime,
+        speed = view.speed || 1;
+      if (Math.abs(drift) > (view.paused ? 0.1 : 0.65))
         video.currentTime = target;
-      video.playbackRate = view.speed || 1;
+      video.playbackRate = view.paused ? speed : roomSyncRate(drift, speed);
     }
     if (stopped()) {
       if (!video.paused) video.pause();
