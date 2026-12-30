@@ -384,3 +384,23 @@ test("rooms with private copies never expose or accept the host's track list", a
     403,
   );
 });
+
+test("guest retry preserves admission and participant identity without duplication", async (t) => {
+  const { room, events, post, join } = await start(t);
+  const guest = await join("Возврат");
+  await room.invoke("admit", guest);
+  assert.equal(
+    await room.invoke("offer", { id: guest.id, rev: 1, value: { type: "offer", sdp: "v=0\\r\\n" } }),
+    true,
+  );
+  assert.equal((await post(guest.key, "retry")).status, 204);
+  const list = (await room.invoke("info")).list.filter((p) => p.approved);
+  assert.deepEqual(list.map((p) => p.id), [guest.id]);
+  assert.equal(events.at(-1).cmd, "reconnect");
+  assert.equal(events.at(-1).id, guest.id);
+  assert.equal(
+    await room.invoke("offer", { id: guest.id, rev: 2, value: { type: "offer", sdp: "v=0\\r\\n" } }),
+    true,
+  );
+  assert.equal((await post(guest.key, "poll")).status, 200);
+});
