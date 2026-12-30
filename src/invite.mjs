@@ -1,15 +1,19 @@
-// The only media input is the player. Never ask for camera, microphone or screen permission.
+// The player is the default media input. Microphone capture is opt-in only.
 export function liveHost(video, call, status, config) {
   const links = new Map();
   let serial = Date.now(),
     stream = null,
+    microphone = null,
     closed = false,
     watched = null;
   function release() {
-    if (!stream) return;
-    stream.onaddtrack = stream.onremovetrack = null;
-    for (const t of stream.getTracks()) t.stop();
-    stream = null;
+    if (stream) {
+      stream.onaddtrack = stream.onremovetrack = null;
+      for (const t of stream.getTracks()) t.stop();
+      stream = null;
+    }
+    if (microphone) for (const t of microphone.getTracks()) t.stop();
+    microphone = null;
   }
   function disconnect(id) {
     const peer = links.get(id);
@@ -18,20 +22,20 @@ export function liveHost(video, call, status, config) {
     peer.pc.close();
   }
   function replace() {
-    for (const [id, p] of links)
-      for (const tx of p.pc.getTransceivers()) {
-        const track =
-          stream
-            ?.getTracks()
-            .find(
-              (t) =>
-                t.kind === tx.receiver.track.kind && t.readyState === "live",
-            ) || null;
+    for (const [id, p] of links) {
+      const tracks = [
+        stream?.getVideoTracks().find((t) => t.readyState === "live") || null,
+        stream?.getAudioTracks().find((t) => t.readyState === "live") || null,
+        microphone?.getAudioTracks().find((t) => t.readyState === "live") || null,
+      ];
+      p.transceivers?.forEach((tx, i) => {
+        const track = tracks[i] || null;
         if (tx.sender.track !== track)
           tx.sender.replaceTrack(track).catch(() => {
             if (links.get(id) === p) status(id, "Переподключите плеер");
           });
-      }
+      });
+    }
   }
   function detach() {
     release();
@@ -70,8 +74,12 @@ export function liveHost(video, call, status, config) {
   video.addEventListener("playing", refresh);
   video.addEventListener("emptied", detach);
   function attach(pc) {
-    for (const kind of ["video", "audio"]) {
-      const track = stream?.getTracks().find((t) => t.kind === kind);
+    const transceivers = [];
+    for (const [kind, track] of [
+      ["video", stream?.getVideoTracks()[0]],
+      ["audio", stream?.getAudioTracks()[0]],
+      ["audio", microphone?.getAudioTracks()[0]],
+    ]) {
       const init = { direction: "sendonly" };
       if (kind === "video")
         init.sendEncodings = [
@@ -84,8 +92,9 @@ export function liveHost(video, call, status, config) {
             ),
           },
         ];
-      pc.addTransceiver(track || kind, init);
+      transceivers.push(pc.addTransceiver(track || kind, init));
     }
+    return transceivers;
   }
   function connection() {
     const servers = [
@@ -105,7 +114,7 @@ export function liveHost(video, call, status, config) {
     disconnect(id);
     const pc = connection();
     const rev = ++serial,
-      p = { pc, rev, remote: [] };
+      p = { pc, rev, remote: [], transceivers: [] };
     links.set(id, p);
     const valid = () => links.get(id) === p && !closed;
     status(id, "Соединяемся…");
@@ -132,7 +141,7 @@ export function liveHost(video, call, status, config) {
       );
     };
     try {
-      attach(pc);
+      p.transceivers = attach(pc);
       await pc.setLocalDescription(await pc.createOffer());
       if (!valid()) return;
       if (
@@ -178,8 +187,9 @@ export function liveHost(video, call, status, config) {
     direct() {
       if (closed || links.size) throw Error("Закройте предыдущую комнату.");
       const pc = connection();
-      links.set("direct", { pc });
-      attach(pc);
+      const p = { pc, transceivers: [] };
+      links.set("direct", p);
+      p.transceivers = attach(pc);
       return pc;
     },
     update(people) {
@@ -188,6 +198,29 @@ export function liveHost(video, call, status, config) {
       for (const id of ids) if (!links.has(id)) void connect(id);
     },
     signal,
+    async enableMicrophone() {
+      if (closed) throw Error("Комната уже закрыта.");
+      if (!globalThis.navigator?.mediaDevices?.getUserMedia)
+        throw Error("Браузер не поддерживает микрофон.");
+      if (microphone) return true;
+      microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (closed) {
+        for (const t of microphone.getTracks()) t.stop();
+        microphone = null;
+        return false;
+      }
+      replace();
+      return true;
+    },
+    disableMicrophone() {
+      if (microphone) for (const t of microphone.getTracks()) t.stop();
+      microphone = null;
+      replace();
+      return true;
+    },
+    microphoneEnabled() {
+      return !!microphone?.getAudioTracks().some((t) => t.readyState === "live");
+    },
     detach,
     close() {
       closed = true;

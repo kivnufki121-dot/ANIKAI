@@ -70,6 +70,27 @@ export function setupConnect(ctx) {
   err.setAttribute("role", "status");
   const live = checkbox("Передавать видео и звук плеера");
   live.f.checked = true;
+  const microphone = button("Включить микрофон", async () => {
+    if (!cast || microphone.disabled) return;
+    microphone.disabled = true;
+    try {
+      if (cast.microphoneEnabled()) {
+        cast.disableMicrophone();
+        microphone.textContent = "Включить микрофон";
+        ctx.notice("Микрофон отключён");
+      } else {
+        await cast.enableMicrophone();
+        microphone.textContent = "Выключить микрофон";
+        ctx.notice("Микрофон включён для гостей");
+      }
+    } catch (e) {
+      err.textContent = e.message;
+    } finally {
+      microphone.disabled = false;
+    }
+  });
+  microphone.id = "roomMicrophone";
+  microphone.hidden = true;
   const remoteOptions = el("div"),
     advanced = el("details"),
     turn = input("turns:turn.example.org:5349"),
@@ -89,7 +110,7 @@ export function setupConnect(ctx) {
   const help = description("");
   live.f.onchange = () => {
     help.textContent = live.f.checked
-      ? "Зрители получат изображение и звук через WebRTC. Камера и микрофон не используются."
+      ? "Зрители получат изображение и звук через WebRTC. Камера не используется; микрофон включается отдельной кнопкой после создания комнаты."
       : "Каждый зритель открывает свой видеофайл. Паузы и перемотка будут общими.";
     advanced.hidden = !live.f.checked;
   };
@@ -582,6 +603,7 @@ export function setupConnect(ctx) {
     permissions,
     guestVoice.label,
     voiceNote,
+    microphone,
     linkNote,
     linkActions,
     inviteText,
@@ -668,6 +690,8 @@ export function setupConnect(ctx) {
     video.addEventListener(event, broadcast);
   function show(r) {
     session = r;
+    microphone.hidden = !r?.live;
+    if (!r) microphone.textContent = "Включить микрофон";
     showPermissions();
     clearInterval(timer);
     unread = 0;
