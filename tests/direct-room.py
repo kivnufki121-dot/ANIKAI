@@ -179,6 +179,51 @@ def enable_controls(host):
         host.locator("#connect .chat-scroll").filter(has_text="готово").wait_for(timeout=28000)
     host.locator("#guestControl").check()
 
+def check_av_sync(host, guest):
+    """Measure host/guest media clocks after pause, resume and a shared seek."""
+    def drift():
+        return guest.evaluate("""() => {
+          const host = window.__syncHostTime;
+          const value = document.querySelector('#video')?.currentTime;
+          return Number.isFinite(host) && Number.isFinite(value) ? Math.abs(value - host) : null;
+        }""")
+    def sample_host():
+        host_time = host.locator("#video").evaluate("v=>v.currentTime")
+        guest.evaluate("t=>window.__syncHostTime=t", host_time)
+        return host_time
+    guest.wait_for_function("() => document.querySelector('#video').readyState >= 2")
+    guest.wait_for_timeout(900)
+    sample_host()
+    assert drift() is not None and drift() < .75
+    guest.locator("[data-cmd=pause]").tap()
+    guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
+    host.wait_for_function("() => document.querySelector('#video').paused")
+    guest.wait_for_timeout(350)
+    sample_host()
+    assert drift() < .25
+    guest.locator("[data-cmd=play]").tap()
+    guest.locator("#info").filter(has_text="идёт просмотр").wait_for()
+    host.wait_for_function("() => !document.querySelector('#video').paused")
+    guest.wait_for_timeout(900)
+    sample_host()
+    assert drift() < .75
+    guest.locator("[data-cmd=pause]").tap()
+    guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
+    host.wait_for_function("() => document.querySelector('#video').paused")
+    guest.locator("#roomSeek:enabled").wait_for()
+    guest.evaluate("""() => {
+      const seek = document.querySelector('#roomSeek');
+      seek.value = '1';
+      seek.dispatchEvent(new Event('input', { bubbles: true }));
+      seek.dispatchEvent(new Event('change', { bubbles: true }));
+    }""")
+    host.wait_for_function("() => Math.abs(document.querySelector('#video').currentTime - 1) < .35", timeout=10000)
+    guest.wait_for_function("() => Math.abs(document.querySelector('#video').currentTime - 1) < .35", timeout=10000)
+    sample_host()
+    assert drift() < .25
+    assert guest.evaluate("() => document.querySelector('video').srcObject?.getAudioTracks().some(t => t.readyState === 'live')")
+    print("PASS A/V clock drift after pause, resume and shared seek",flush=True)
+
 def check_pause(page):
     l=page.locator
     l("[data-cmd=pause]").tap()
@@ -206,6 +251,7 @@ def loopback(browser,mode):
     check_guest(guest)
     check_guest_microphone(host,guest)
     enable_controls(host)
+    check_av_sync(host,guest)
     guest.locator("[data-cmd=pause]").tap()
     guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
     assert host.locator("#video").evaluate("v=>v.paused")

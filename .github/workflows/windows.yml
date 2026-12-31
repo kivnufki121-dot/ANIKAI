@@ -60,6 +60,7 @@ jobs:
           python tests/picture-in-picture-ui.py
           python tests/seek-preview-ui.py
           python tests/stream-recovery-ui.py
+          python tests/direct-room.py
       - name: Verify native local media, imported studio folders and exported guest
         shell: pwsh
         run: |
