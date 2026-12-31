@@ -14,13 +14,10 @@ def until(page, condition, label, timeout=16):
             raise TimeoutError(label)
         page.wait_for_timeout(80)
 
-# Disable STUN only for the loopback test. A remote test uses production ICE.
-isolated="""
-const OriginalPC = window.RTCPeerConnection;
-window.RTCPeerConnection = class extends OriginalPC {
-  constructor(opts){ super({...opts,iceServers:[]}); window.testConnection=this; }
-};
-"""
+# Keep the browser's normal ICE gathering for the loopback test.  The Windows
+# runner may expose no host candidate when iceServers is forcibly emptied,
+# making the production SDP validator (correctly) reject the offer.
+isolated = ""
 def diagnostics(page):
     # Log transport types and counters only. No addresses, codes, URLs, or keys.
     def log(msg):
