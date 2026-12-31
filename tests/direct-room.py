@@ -14,13 +14,10 @@ def until(page, condition, label, timeout=16):
             raise TimeoutError(label)
         page.wait_for_timeout(80)
 
-# Disable STUN only for the loopback test. A remote test uses production ICE.
-isolated="""
-const OriginalPC = window.RTCPeerConnection;
-window.RTCPeerConnection = class extends OriginalPC {
-  constructor(opts){ super({...opts,iceServers:[]}); window.testConnection=this; }
-};
-"""
+# Keep the browser's normal ICE gathering for the loopback test.  The Windows
+# runner may expose no host candidate when iceServers is forcibly emptied,
+# making the production SDP validator (correctly) reject the offer.
+isolated = ""
 def diagnostics(page):
     # Log transport types and counters only. No addresses, codes, URLs, or keys.
     def log(msg):
@@ -50,6 +47,7 @@ def diagnostics(page):
 def make_host(browser,remote=False):
     host=browser.new_page(viewport={"width":1280,"height":920})
     host.set_default_timeout(12000)
+    host.on("pageerror", lambda e: print("PAGEERROR", type(e).__name__, flush=True))
     def route(r):
         u=urlparse(r.request.url)
         path=(dist/u.path.lstrip("/")).resolve()
@@ -71,11 +69,20 @@ def make_host(browser,remote=False):
     l=host.locator
     l("#offlineDemo").evaluate("btn=>btn.click()")
     until(host,"document.querySelector('#video').readyState>=2","demo")
+    until(host,"document.querySelector('#video').videoWidth>0","demo dimensions",42)
     l("#video").evaluate("v=>{v.loop=true;return v.play()}")
     l("#watchParty").click()
     l("#pairMode").click()
     l("#connect").get_by_text("Создать код",exact=True).click()
-    until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer")
+    # A cold Windows runner may spend several seconds starting the fake-media
+    # capture and ICE stack before the local offer is encoded.  Keep this
+    # bounded, but allow the same margin used by the subsequent connection
+    # handshake instead of failing a healthy room on runner startup noise.
+    try:
+        until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer",42)
+    except TimeoutError:
+        print("ROOM DEBUG", host.locator("#connect").inner_text()[:400], flush=True)
+        raise
     assert not l("#roomQR").is_visible()
     return host,l("#connect input[readonly]").input_value()
 
@@ -179,6 +186,51 @@ def enable_controls(host):
         host.locator("#connect .chat-scroll").filter(has_text="готово").wait_for(timeout=28000)
     host.locator("#guestControl").check()
 
+def check_av_sync(host, guest):
+    """Measure host/guest media clocks after pause, resume and a shared seek."""
+    def drift():
+        return guest.evaluate("""() => {
+          const host = window.__syncHostTime;
+          const value = document.querySelector('#video')?.currentTime;
+          return Number.isFinite(host) && Number.isFinite(value) ? Math.abs(value - host) : null;
+        }""")
+    def sample_host():
+        host_time = host.locator("#video").evaluate("v=>v.currentTime")
+        guest.evaluate("t=>window.__syncHostTime=t", host_time)
+        return host_time
+    guest.wait_for_function("() => document.querySelector('#video').readyState >= 2")
+    guest.wait_for_timeout(900)
+    sample_host()
+    assert drift() is not None and drift() < .75
+    guest.locator("[data-cmd=pause]").tap()
+    guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
+    host.wait_for_function("() => document.querySelector('#video').paused")
+    guest.wait_for_timeout(350)
+    sample_host()
+    assert drift() < .25
+    guest.locator("[data-cmd=play]").tap()
+    guest.locator("#info").filter(has_text="идёт просмотр").wait_for()
+    host.wait_for_function("() => !document.querySelector('#video').paused")
+    guest.wait_for_timeout(900)
+    sample_host()
+    assert drift() < .75
+    guest.locator("[data-cmd=pause]").tap()
+    guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
+    host.wait_for_function("() => document.querySelector('#video').paused")
+    guest.locator("#roomSeek:enabled").wait_for()
+    guest.evaluate("""() => {
+      const seek = document.querySelector('#roomSeek');
+      seek.value = '1';
+      seek.dispatchEvent(new Event('input', { bubbles: true }));
+      seek.dispatchEvent(new Event('change', { bubbles: true }));
+    }""")
+    host.wait_for_function("() => Math.abs(document.querySelector('#video').currentTime - 1) < .35", timeout=10000)
+    guest.wait_for_function("() => Math.abs(document.querySelector('#video').currentTime - 1) < .35", timeout=10000)
+    sample_host()
+    assert drift() < .25
+    assert guest.evaluate("() => document.querySelector('video').srcObject?.getAudioTracks().some(t => t.readyState === 'live')")
+    print("PASS A/V clock drift after pause, resume and shared seek",flush=True)
+
 def check_pause(page):
     l=page.locator
     l("[data-cmd=pause]").tap()
@@ -206,6 +258,7 @@ def loopback(browser,mode):
     check_guest(guest)
     check_guest_microphone(host,guest)
     enable_controls(host)
+    check_av_sync(host,guest)
     guest.locator("[data-cmd=pause]").tap()
     guest.locator("#info").filter(has_text="В комнате пауза").wait_for()
     assert host.locator("#video").evaluate("v=>v.paused")
@@ -268,6 +321,7 @@ elif __name__=="__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=[
             "--disable-features=WebRtcHideLocalIpsWithMdns",
+            "--force-webrtc-ip-handling-policy=default_public_and_private_interfaces",
             "--use-fake-ui-for-media-stream",
             "--use-fake-device-for-media-stream",
         ])
