@@ -3488,3 +3488,19 @@ body.mini #playerStage:not(:fullscreen) #playerScreen {
   #voiceLibrary .voice-actions {flex:1 0 100%}
   #voiceLibrary .voice-actions button {flex-grow:1}
 }
+
+/* 8.8 mobile landscape: keep the player and room controls usable on short screens. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .wrap { padding: 10px 14px; }
+  .watchgrid { grid-template-columns: 1fr; gap: 12px; }
+  .screen { max-height: calc(100vh - 138px); }
+  .player-stage .controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .player-stage .controls select,
+  .player-stage .controls input { min-height: 36px; padding: 7px 8px; }
+  .player-stage .panel { padding: 10px; }
+  .player-stage .episodes { max-height: 180px; }
+}
