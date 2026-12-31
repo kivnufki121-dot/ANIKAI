@@ -50,6 +50,7 @@ def diagnostics(page):
 def make_host(browser,remote=False):
     host=browser.new_page(viewport={"width":1280,"height":920})
     host.set_default_timeout(12000)
+    host.on("pageerror", lambda e: print("PAGEERROR", type(e).__name__, flush=True))
     def route(r):
         u=urlparse(r.request.url)
         path=(dist/u.path.lstrip("/")).resolve()
@@ -80,7 +81,11 @@ def make_host(browser,remote=False):
     # capture and ICE stack before the local offer is encoded.  Keep this
     # bounded, but allow the same margin used by the subsequent connection
     # handshake instead of failing a healthy room on runner startup noise.
-    until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer",42)
+    try:
+        until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer",42)
+    except TimeoutError:
+        print("ROOM DEBUG", host.locator("#connect").inner_text()[:400], flush=True)
+        raise
     assert not l("#roomQR").is_visible()
     return host,l("#connect input[readonly]").input_value()
 
