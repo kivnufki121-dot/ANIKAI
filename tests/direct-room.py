@@ -321,6 +321,7 @@ elif __name__=="__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=[
             "--disable-features=WebRtcHideLocalIpsWithMdns",
+            "--force-webrtc-ip-handling-policy=default_public_and_private_interfaces",
             "--use-fake-ui-for-media-stream",
             "--use-fake-device-for-media-stream",
         ])
