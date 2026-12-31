@@ -71,6 +71,7 @@ def make_host(browser,remote=False):
     l=host.locator
     l("#offlineDemo").evaluate("btn=>btn.click()")
     until(host,"document.querySelector('#video').readyState>=2","demo")
+    until(host,"document.querySelector('#video').videoWidth>0","demo dimensions",42)
     l("#video").evaluate("v=>{v.loop=true;return v.play()}")
     l("#watchParty").click()
     l("#pairMode").click()
