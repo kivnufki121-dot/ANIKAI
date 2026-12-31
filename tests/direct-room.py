@@ -75,7 +75,11 @@ def make_host(browser,remote=False):
     l("#watchParty").click()
     l("#pairMode").click()
     l("#connect").get_by_text("Создать код",exact=True).click()
-    until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer")
+    # A cold Windows runner may spend several seconds starting the fake-media
+    # capture and ICE stack before the local offer is encoded.  Keep this
+    # bounded, but allow the same margin used by the subsequent connection
+    # handshake instead of failing a healthy room on runner startup noise.
+    until(host,"document.querySelector('#connect input[readonly]').value.startsWith('ANI1.')","offer",42)
     assert not l("#roomQR").is_visible()
     return host,l("#connect input[readonly]").input_value()
 
