@@ -67,6 +67,12 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'Аниме на телефоне' in page.locator('#rows').inner_text()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert not errors,errors
+            page.set_viewport_size({"width":844,"height":390})
+            page.wait_for_timeout(120)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.locator(".watchgrid").evaluate("(e) => getComputedStyle(e).gridTemplateColumns.split(' ').length === 1")
+            assert page.locator(".screen").evaluate("(e) => getComputedStyle(e).maxHeight !== 'none'")
+            print("PASS landscape mobile layout, single-column player and bounded controls")
             print("PASS mobile playback, timing, chat, mobile decryption and library")
     finally:
         proc.terminate()
